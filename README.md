@@ -1,16 +1,34 @@
-# React + Vite
+# KCF Consulting
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Static React/Vite website for Katalyst Consulting Forum.
 
-Currently, two official plugins are available:
+## Local Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Static Build
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run build
+npm run preview
+```
 
-## Expanding the Oxlint configuration
+The production artifact is generated in `dist/`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Cloudflare Pages
+
+Use these settings:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Root directory: repository root
+- Environment variables: none required
+
+`public/_redirects` provides the SPA fallback and `public/_headers` adds basic static asset/cache headers. The stock ticker uses a bundled static snapshot, so the deployed site does not need the Express API in `server/`.
+
+## Legacy Local API
+
+The `server/` folder contains the previous local stock ticker API. It is not required for Cloudflare static hosting.

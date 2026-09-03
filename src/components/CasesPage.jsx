@@ -277,7 +277,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
           </div>
         </div>
 
-        {/* Live Market 50-Stock Ticker Wheel for Valuation & Cases Context */}
+        {/* Static 50-stock ticker wheel for valuation & cases context */}
         <div className="mb-12 rounded-2xl overflow-hidden border border-zinc-800/90 shadow-2xl bg-[#060609]">
           <StockTickerBanner />
         </div>
