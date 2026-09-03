@@ -1,219 +1,183 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, Send, Mail, Copy, Check } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { Check, Copy, ExternalLink, Mail, Radio, Sparkles, X } from 'lucide-react';
+
+const channels = [
+  {
+    id: 'partners',
+    label: 'Partners',
+    title: 'Partner desk loading',
+    detail: 'A cleaner path for advisory collaborations, event partnerships, and sponsor conversations is being prepared.',
+  },
+  {
+    id: 'students',
+    label: 'Students',
+    title: 'Student connect queue',
+    detail: 'Event updates and public community channels will be routed here once the Connect hub is live.',
+  },
+  {
+    id: 'press',
+    label: 'Press',
+    title: 'Signal room pending',
+    detail: 'Official announcements, media notes, and public contact pathways are being organized for launch.',
+  },
+];
 
 export default function ContactModal({ isOpen, onClose }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    organization: '',
-    email: '',
-    projectType: 'Market Entry & GTM Strategy',
-    message: ''
-  });
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [activeChannel, setActiveChannel] = useState(channels[0]);
   const [copied, setCopied] = useState(false);
+  const [radarPosition, setRadarPosition] = useState({ x: 50, y: 50 });
 
   if (!isOpen) return null;
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText('kcf.consultations@gmail.com');
     setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+    setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setIsSubmitted(true);
-    confetti({
-      particleCount: 70,
-      spread: 60,
-      origin: { y: 0.5 }
+  const handleMove = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setRadarPosition({
+      x: ((event.clientX - rect.left) / rect.width) * 100,
+      y: ((event.clientY - rect.top) / rect.height) * 100,
     });
-  };
-
-  const handleReset = () => {
-    setIsSubmitted(false);
-    onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div 
-        className="relative w-full max-w-xl bg-[#0c0c11] border border-zinc-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl my-8"
-        onClick={(e) => e.stopPropagation()}
+      <div
+        onMouseMove={handleMove}
+        className="relative w-full max-w-3xl bg-[#0c0c11] border border-zinc-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl my-8 overflow-hidden"
+        onClick={(event) => event.stopPropagation()}
       >
-        {/* Glow */}
-        <div className="absolute top-0 right-0 w-80 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: `radial-gradient(460px circle at ${radarPosition.x}% ${radarPosition.y}%, rgba(239, 68, 68, 0.16), transparent 65%)`,
+          }}
+        />
+        <div className="absolute inset-0 bg-grid-pattern opacity-20 pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-80 h-80 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Modal Header */}
-        <div className="flex items-start justify-between pb-4 border-b border-zinc-800 relative z-10">
+        <div className="relative z-10 flex items-start justify-between pb-5 border-b border-zinc-800">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-red-400 font-bold mb-1">
-              <span>PARTNERSHIP & INQUIRIES</span>
+              <Radio className="w-3.5 h-3.5 animate-pulse" />
+              <span>CONNECT HUB STATUS</span>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Connect with KCF
+            <h3 className="text-2xl sm:text-4xl font-extrabold text-white">
+              Connect page coming soon.
             </h3>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
+            aria-label="Close Connect Modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Direct Email Pill Banner */}
-        <div className="my-4 p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between gap-3 text-xs font-mono">
-          <div className="flex items-center gap-2 text-zinc-300">
-            <Mail className="w-4 h-4 text-red-500 shrink-0" />
-            <span>Official:</span>
-            <a 
-              href="mailto:kcf.consultations@gmail.com" 
-              className="text-red-400 hover:underline font-bold"
-            >
-              kcf.consultations@gmail.com
-            </a>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyEmail}
-            className="flex items-center gap-1 px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] transition-colors cursor-pointer"
-            title="Copy Email Address"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3 h-3 text-emerald-400" />
-                <span className="text-emerald-400">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3 h-3 text-zinc-400" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {!isSubmitted ? (
-          <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Partner with KCF for strategic consulting advisory, event collaborations, or corporate engagements.
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-5 gap-6 pt-6">
+          <div className="lg:col-span-3 space-y-5">
+            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
+              KCF is rebuilding Connect into a focused hub for partnerships, student updates, and official communication. Until then, the official inbox remains active.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-zinc-400 block mb-1">Your Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Jane Doe"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
-                />
+            <div className="flex flex-wrap gap-2">
+              {channels.map((channel) => (
+                <button
+                  key={channel.id}
+                  onClick={() => setActiveChannel(channel)}
+                  className={`px-4 py-2 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
+                    activeChannel.id === channel.id
+                      ? 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-600/30'
+                      : 'bg-zinc-950/80 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  {channel.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-5">
+              <div className="text-xs font-mono uppercase tracking-widest text-red-400 mb-2">
+                {activeChannel.title}
               </div>
-
-              <div>
-                <label className="text-xs text-zinc-400 block mb-1">Organization / Company</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Apex Mobility / VC Fund"
-                  value={formData.organization}
-                  onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs text-zinc-400 block mb-1">Official Email</label>
-              <input
-                type="email"
-                required
-                placeholder="jane@company.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs text-zinc-400 block mb-1">Engagement Type</label>
-              <select
-                value={formData.projectType}
-                onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-red-500"
-              >
-                <option value="Market Entry & GTM Strategy">Pro-Bono Consulting Advisory</option>
-                <option value="Case Competition Sponsorship">Case Competition Sponsorship & Judging</option>
-                <option value="Workshop & Keynote Speaking">Guest Lecture / Workshop Hosting</option>
-                <option value="General Inquiry">General Strategic Collaboration</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs text-zinc-400 block mb-1">Project Scope or Message</label>
-              <textarea
-                rows="3"
-                required
-                placeholder="Describe what challenge or initiative you would like to explore..."
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 resize-none"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-zinc-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2.5 rounded-lg bg-zinc-900 text-zinc-300 hover:bg-zinc-800 text-sm font-medium transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-7 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-bold flex items-center gap-2 shadow-lg shadow-red-600/30 transition-all cursor-pointer"
-              >
-                <span>Send Message</span>
-                <Send className="w-4 h-4" />
-              </button>
-            </div>
-
-          </form>
-        ) : (
-          /* Confirmation */
-          <div className="text-center py-10 space-y-5 relative z-10">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/60 flex items-center justify-center mx-auto text-emerald-400">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-xs font-mono uppercase tracking-widest text-emerald-400 font-bold">
-                MESSAGE DELIVERED
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Thank You, {formData.name || 'Partner'}!
-              </h3>
-              <p className="text-zinc-400 max-w-md mx-auto text-sm leading-relaxed">
-                We have received your note for <span className="text-red-400 font-semibold">{formData.organization || 'your organization'}</span>. The KCF Executive Board will get in touch directly from <span className="text-red-400 font-mono">kcf.consultations@gmail.com</span> within 24–48 hours.
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                {activeChannel.detail}
               </p>
             </div>
 
-            <div className="pt-4">
+            <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-zinc-300 text-xs sm:text-sm font-mono">
+                <Mail className="w-4 h-4 text-red-500 shrink-0" />
+                <a href="mailto:kcf.consultations@gmail.com" className="text-red-400 hover:underline font-bold break-all">
+                  kcf.consultations@gmail.com
+                </a>
+              </div>
               <button
-                onClick={handleReset}
-                className="px-6 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-white font-medium text-sm hover:bg-zinc-800 transition-colors cursor-pointer"
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-mono transition-colors cursor-pointer"
+                title="Copy Email Address"
               >
-                Return to Website
+                {copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                    <span>Copy</span>
+                  </>
+                )}
               </button>
             </div>
-          </div>
-        )}
 
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="https://www.linkedin.com/company/kcf-kiit/posts/?feedView=all"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-mono transition-all"
+              >
+                <ExternalLink className="w-4 h-4 text-red-500" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href="https://www.instagram.com/kcf_kiit?igsi=MTU2cDVheHl3dTNiMg=="
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-mono transition-all"
+              >
+                <Sparkles className="w-4 h-4 text-red-500" />
+                <span>Instagram</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2 flex items-center justify-center">
+            <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-zinc-800 bg-zinc-950/70 overflow-hidden">
+              <div className="absolute inset-4 rounded-full border border-red-500/30 animate-spin-slow" />
+              <div className="absolute inset-10 rounded-full border border-dashed border-zinc-700 animate-spin-reverse-slow" />
+              <div className="absolute inset-16 rounded-full border border-zinc-800" />
+              <div className="absolute inset-0 animate-spin-slow">
+                <div className="w-1/2 h-1/2 bg-gradient-to-br from-red-600/35 via-red-600/5 to-transparent origin-bottom-right rounded-tl-full" />
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <img src="/kcf-logo.png" alt="KCF Logo" className="w-28 h-28 object-contain drop-shadow-[0_0_24px_rgba(239,68,68,0.55)]" />
+              </div>
+              <div className="absolute bottom-8 inset-x-0 text-center">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/70 border border-zinc-800 text-[10px] font-mono text-zinc-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                  COMING SOON
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

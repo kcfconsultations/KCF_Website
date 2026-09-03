@@ -17,6 +17,7 @@ dist-ssr
 # Local files
 *.local
 .agents/skills/
+.agents/input/
 
 # Environment variables
 .env

@@ -50,16 +50,15 @@ export default function RadarVisual() {
           <div className="w-6 h-6 rounded-full bg-zinc-900 border border-zinc-700/80 flex items-center justify-center">
             <Radio className="w-3.5 h-3.5 text-zinc-400 group-hover:text-red-400 transition-colors animate-pulse" />
           </div>
-          <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 group-hover:text-zinc-300">
-            SYSTEM.RADAR // ACTIVE
-          </span>
+          {/* <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400 group-hover:text-zinc-300">
+          </span> */}
         </div>
 
-        {/* Top-right telemetry info */}
+        {/* Top-right telemetry info
         <div className="absolute top-5 right-5 z-20 hidden sm:flex flex-col items-end">
-          <span className="text-[10px] font-mono text-zinc-500">2026 // Q3 INITIATIVE</span>
-          <span className="text-[9px] font-mono text-red-500/80">LAT 28.61° N • MBB STRATEGY</span>
-        </div>
+          <span className="text-[10px] font-mono text-zinc-500"></span>
+          <span className="text-[9px] font-mono text-red-500/80"></span>
+        </div> */}
 
         {/* Outer Circular Boundary */}
         <div className="relative w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] lg:w-[370px] lg:h-[370px] rounded-full border border-zinc-800 flex items-center justify-center">

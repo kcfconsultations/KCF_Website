@@ -141,7 +141,7 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
                   onClick={onOpenJoin} 
                   className="text-zinc-400 hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  Student Cohort Recruitment
+                  Event Registration
                 </button>
               </li>
             </ul>

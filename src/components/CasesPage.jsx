@@ -470,7 +470,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                       onClick={onOpenJoin}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg shadow-red-600/30 transition-all cursor-pointer"
                     >
-                      <span>Apply to KCF Consulting</span>
+                      <span>Join The Event</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>

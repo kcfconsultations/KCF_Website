@@ -3,24 +3,25 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import PillarsGrid from './components/PillarsGrid';
 import KineticKcfMarquee from './components/KineticKcfMarquee';
-import StockTickerBanner from './components/StockTickerBanner';
-import ImpactMetrics from './components/ImpactMetrics';
 import CallToAction from './components/CallToAction';
 import Footer from './components/Footer';
 import CasesPage from './components/CasesPage';
 import MembersPage from './components/MembersPage';
-import JoinModal from './components/JoinModal';
 import ContactModal from './components/ContactModal';
 import RupeeLoader from './components/RupeeLoader';
 import LogoIntroSequence from './components/LogoIntroSequence';
-import { Play } from 'lucide-react';
+
+const JOIN_EVENT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSelR1PLSiRE9iIvh2PcmKy1A5mb_sWOJ0aSbOoi81K3Imi1tQ/viewform';
 
 export default function App() {
   // App sequence state: 'loading_rupee' -> 'logo_fade' -> 'interactive'
   const [appState, setAppState] = useState('loading_rupee');
   const [currentPage, setCurrentPage] = useState('home'); // 'home' | 'cases' | 'members'
-  const [isJoinOpen, setIsJoinOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
+
+  const openJoinEventForm = () => {
+    window.open(JOIN_EVENT_FORM_URL, '_blank', 'noopener,noreferrer');
+  };
 
   const handleExplorePillars = () => {
     if (currentPage !== 'home') {
@@ -33,11 +34,6 @@ export default function App() {
       const el = document.getElementById('focus');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
-  };
-
-  const handleReplayIntro = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setAppState('loading_rupee');
   };
 
   return (
@@ -60,7 +56,7 @@ export default function App() {
           setCurrentPage(page);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenJoin={() => setIsJoinOpen(true)} 
+        onOpenJoin={openJoinEventForm} 
         onOpenContact={() => setIsContactOpen(true)} 
       />
 
@@ -70,7 +66,7 @@ export default function App() {
         {currentPage === 'home' && (
           <div>
             <Hero 
-              onOpenJoin={() => setIsJoinOpen(true)} 
+              onOpenJoin={openJoinEventForm} 
               onExplorePillars={handleExplorePillars} 
             />
 
@@ -79,11 +75,8 @@ export default function App() {
 
             {/* 4 Pillars Section (01 Learn, 02 Compete, 03 Consult, 04 Innovate) */}
             <PillarsGrid 
-              onOpenJoin={() => setIsJoinOpen(true)} 
+              onOpenJoin={openJoinEventForm} 
             />
-
-            {/* Impact Metrics Summary */}
-            <ImpactMetrics />
 
             {/* Pre-footer Call to Action */}
             <CallToAction 
@@ -95,7 +88,7 @@ export default function App() {
         {/* VIEW 2: CASES PAGE (Combines Case Studies & Interactive Simulator) */}
         {currentPage === 'cases' && (
           <CasesPage 
-            onOpenJoin={() => setIsJoinOpen(true)}
+            onOpenJoin={openJoinEventForm}
             onOpenContact={() => setIsContactOpen(true)}
           />
         )}
@@ -103,7 +96,7 @@ export default function App() {
         {/* VIEW 3: MEMBERS PAGE (Leadership, Directory, Alumni Network) */}
         {currentPage === 'members' && (
           <MembersPage 
-            onOpenJoin={() => setIsJoinOpen(true)}
+            onOpenJoin={openJoinEventForm}
             onOpenContact={() => setIsContactOpen(true)}
           />
         )}
@@ -115,30 +108,11 @@ export default function App() {
           setCurrentPage(page);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenJoin={() => setIsJoinOpen(true)} 
+        onOpenJoin={openJoinEventForm} 
         onOpenContact={() => setIsContactOpen(true)} 
       />
 
-      {/* Replay Intro Animation Floating Trigger */}
-      {appState === 'interactive' && (
-        <div className="fixed bottom-6 right-6 z-40">
-          <button
-            onClick={handleReplayIntro}
-            title="Replay Rupee Loader & Logo Fade Sequence"
-            className="group flex items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-400 hover:text-white text-xs font-mono shadow-xl backdrop-blur-md transition-all hover:border-red-500/60 cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5 text-red-500 group-hover:scale-110 transition-transform" />
-            <span className="hidden sm:inline">Replay Intro</span>
-          </button>
-        </div>
-      )}
-
       {/* Interactive Modals */}
-      <JoinModal 
-        isOpen={isJoinOpen} 
-        onClose={() => setIsJoinOpen(false)} 
-      />
-      
       <ContactModal 
         isOpen={isContactOpen} 
         onClose={() => setIsContactOpen(false)} 
