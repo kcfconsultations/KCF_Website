@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, TrendingUp } from 'lucide-react';
 
 export default function RupeeLoader({ onComplete }) {
   const [progress, setProgress] = useState(0);
@@ -14,6 +13,7 @@ export default function RupeeLoader({ onComplete }) {
     ];
 
     let currentProgress = 0;
+    let completeTimer;
     const interval = setInterval(() => {
       currentProgress += 3;
       if (currentProgress > 100) currentProgress = 100;
@@ -27,17 +27,20 @@ export default function RupeeLoader({ onComplete }) {
 
       if (currentProgress >= 100) {
         clearInterval(interval);
-        setTimeout(() => {
+        completeTimer = setTimeout(() => {
           onComplete();
         }, 300);
       }
     }, 35);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(completeTimer);
+    };
   }, [onComplete]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#050508] flex flex-col items-center justify-center select-none overflow-hidden">
+    <div data-component="rupee-loader" role="status" aria-label="Loading KCF" className="fixed inset-0 z-50 bg-[#050508] flex flex-col items-center justify-center select-none overflow-hidden">
       
       {/* Background ambient crimson & gold glow */}
       <div className="absolute w-[450px] h-[450px] rounded-full bg-red-600/15 blur-[120px] pointer-events-none animate-pulse" />
@@ -96,7 +99,7 @@ export default function RupeeLoader({ onComplete }) {
 
         {/* High-Tech Progress Bar */}
         <div className="w-full max-w-[260px] space-y-2">
-          <div className="h-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden p-[1px]">
+          <div role="progressbar" aria-label="Introduction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden p-[1px]">
             <div 
               className="h-full bg-gradient-to-r from-red-600 via-red-500 to-amber-400 rounded-full transition-all duration-75 shadow-[0_0_12px_rgba(239,68,68,0.8)]"
               style={{ width: `${progress}%` }}

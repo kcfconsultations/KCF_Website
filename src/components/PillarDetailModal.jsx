@@ -1,14 +1,15 @@
 ﻿import React from 'react';
-import { X, CheckCircle2, ArrowRight, BookOpen, Trophy, Briefcase, Lightbulb, Sparkles } from 'lucide-react';
+import { X, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
+import ModalDialog from './ModalDialog';
 
 export default function PillarDetailModal({ pillar, onClose, onApply }) {
   if (!pillar) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <ModalDialog isOpen={Boolean(pillar)} onClose={onClose} labelledBy="pillar-dialog-title" component="pillar-detail-dialog">
       <div 
+        data-part="panel"
         className="relative w-full max-w-2xl bg-[#0e0e13] border border-zinc-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Glow accent */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -19,10 +20,11 @@ export default function PillarDetailModal({ pillar, onClose, onApply }) {
             <span className="text-2xl sm:text-3xl font-mono font-bold text-red-500">{pillar.id}</span>
             <div>
               <div className="text-xs uppercase font-mono tracking-widest text-zinc-400">Pillar Deep Dive</div>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">{pillar.title}</h3>
+              <h2 id="pillar-dialog-title" className="text-2xl sm:text-3xl font-extrabold text-white">{pillar.title}</h2>
             </div>
           </div>
           <button 
+            aria-label="Close pillar details"
             onClick={onClose}
             className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors"
           >
@@ -38,18 +40,18 @@ export default function PillarDetailModal({ pillar, onClose, onApply }) {
 
           {/* Key Deliverables & Highlights */}
           <div className="space-y-3 bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-4 sm:p-5">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-red-400 font-semibold flex items-center gap-2">
+            <h3 className="text-xs font-mono uppercase tracking-wider text-red-400 font-semibold flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
               <span>Core Modules & Capabilities</span>
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            </h3>
+            <ul data-part="highlights" className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {pillar.highlights?.map((item, idx) => (
-                <div key={idx} className="flex items-start gap-2 text-sm text-zinc-200">
+                <li key={idx} className="flex items-start gap-2 text-sm text-zinc-200">
                   <CheckCircle2 className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                   <span>{item}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           {/* Real World Impact Snippet */}
@@ -80,6 +82,6 @@ export default function PillarDetailModal({ pillar, onClose, onApply }) {
         </div>
 
       </div>
-    </div>
+    </ModalDialog>
   );
 }

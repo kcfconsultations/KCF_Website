@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Mail, Users, Briefcase, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Mail } from 'lucide-react';
 
 export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
   const [email, setEmail] = useState('');
@@ -15,14 +15,14 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
   };
 
   return (
-    <footer className="bg-[#050507] border-t border-zinc-800 text-zinc-400 text-sm">
+    <footer data-component="site-footer" className="bg-[#050507] border-t border-zinc-800 text-zinc-400 text-sm">
       
       {/* Top Footer with links and newsletter */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           
           {/* Brand Col */}
-          <div className="lg:col-span-2 space-y-4">
+          <div data-part="brand" className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
               <img src="/kcf-logo.png" alt="KCF Logo" className="w-8 h-8 object-contain" />
               <div className="flex flex-col">
@@ -74,10 +74,10 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
           </div>
 
           {/* Quick Links: Navigation Pages */}
-          <div>
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
+          <nav aria-labelledby="footer-navigation-title" data-part="page-navigation">
+            <h2 id="footer-navigation-title" className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
               Explore Pages
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
                 <button 
@@ -112,13 +112,13 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
                 </button>
               </li>
             </ul>
-          </div>
+          </nav>
 
           {/* Contact & Inquiries */}
-          <div>
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
+          <section aria-labelledby="footer-contact-title" data-part="contact">
+            <h2 id="footer-contact-title" className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
               Direct Contact
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
                 <a 
@@ -145,19 +145,23 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
                 </button>
               </li>
             </ul>
-          </div>
+          </section>
 
           {/* Newsletter */}
-          <div>
-            <h4 className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
+          <section aria-labelledby="newsletter-title" data-part="newsletter">
+            <h2 id="newsletter-title" className="text-xs font-mono uppercase tracking-widest text-white font-bold mb-4">
               Case Digests
-            </h4>
+            </h2>
             <p className="text-xs text-zinc-400 mb-3">
               Receive monthly consulting frameworks, case briefs, and strategy dispatches.
             </p>
-            <form onSubmit={handleSubscribe} className="space-y-2">
+            <form aria-labelledby="newsletter-title" onSubmit={handleSubscribe} className="space-y-2">
               <div className="relative">
+                <label htmlFor="newsletter-email" className="sr-only">Email address for case digests</label>
                 <input
+                  id="newsletter-email"
+                  name="email"
+                  autoComplete="email"
                   type="email"
                   placeholder="Enter your email"
                   value={email}
@@ -174,13 +178,13 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               {subscribed && (
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 pt-1">
+                <div role="status" className="flex items-center gap-1.5 text-xs text-emerald-400 pt-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Subscribed! Check your inbox.</span>
                 </div>
               )}
             </form>
-          </div>
+          </section>
 
         </div>
       </div>

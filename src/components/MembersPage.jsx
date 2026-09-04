@@ -35,12 +35,14 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
   };
 
   return (
-    <div className="min-h-screen pt-28 pb-24 text-zinc-100 relative overflow-hidden">
+    <div data-page="members" data-component="members-page" className="min-h-screen pt-28 pb-24 text-zinc-100 relative overflow-hidden">
       <div className="absolute top-16 left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-red-600/10 rounded-full blur-[150px] pointer-events-none -z-10" />
       <div className="absolute inset-0 bg-grid-pattern opacity-25 pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <section
+          aria-labelledby="members-title"
+          data-part="coming-soon"
           onMouseMove={handleMove}
           className="relative min-h-[72vh] rounded-3xl border border-zinc-800/90 bg-[#09090d]/90 overflow-hidden px-6 py-10 sm:p-12 lg:p-16"
         >
@@ -60,7 +62,7 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
               </div>
 
               <div className="space-y-5">
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.04]">
+                <h1 id="members-title" className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.04]">
                   Members page
                   <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-500">
                     coming soon.
@@ -71,10 +73,12 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div role="group" aria-label="Member preview" data-part="module-selector" className="flex flex-wrap gap-3">
                 {modules.map((module) => (
                   <button
                     key={module.id}
+                    aria-pressed={activeModule.id === module.id}
+                    aria-controls="member-module-detail"
                     onClick={() => setActiveModule(module)}
                     className={`px-4 py-2 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
                       activeModule.id === module.id
@@ -87,7 +91,7 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-5 sm:p-6 max-w-2xl">
+              <div id="member-module-detail" data-part="module-detail" aria-live="polite" className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-5 sm:p-6 max-w-2xl">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-red-400 mb-2">
                   <Radio className="w-3.5 h-3.5 animate-pulse" />
                   <span>{activeModule.title}</span>
@@ -116,7 +120,7 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div role="group" aria-label="Member network preview" data-part="network-visual" className="lg:col-span-5">
               <div className="relative aspect-square max-w-[440px] mx-auto rounded-3xl bg-[#0b0b10] border border-zinc-800 shadow-2xl overflow-hidden">
                 <div className="absolute inset-8 rounded-full border border-red-500/30 animate-spin-slow" />
                 <div className="absolute inset-16 rounded-full border border-dashed border-zinc-700 animate-spin-reverse-slow" />
@@ -132,6 +136,8 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
                   return (
                     <button
                       key={module.id}
+                      aria-pressed={activeModule.id === module.id}
+                      aria-controls="member-module-detail"
                       onClick={() => setActiveModule(module)}
                       className={`absolute ${positions[index]} flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-mono transition-all cursor-pointer ${
                         activeModule.id === module.id

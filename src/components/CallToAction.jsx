@@ -1,9 +1,9 @@
 ﻿import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export default function CallToAction({ onOpenContact }) {
   return (
-    <section className="relative py-16 sm:py-24 bg-[#070709] border-t border-zinc-800/80 overflow-hidden">
+    <section data-component="contact-call-to-action" aria-labelledby="contact-cta-title" className="relative py-16 sm:py-24 bg-[#070709] border-t border-zinc-800/80 overflow-hidden">
       
       {/* Background subtle radial glow */}
       <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-red-600/10 rounded-full blur-[140px] pointer-events-none -z-10" />
@@ -25,7 +25,7 @@ export default function CallToAction({ onOpenContact }) {
               </div>
 
               {/* Headline */}
-              <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
+              <h2 id="contact-cta-title" className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
                 Bring your curiosity. <br className="hidden sm:inline" />
                 Leave with momentum.
               </h2>

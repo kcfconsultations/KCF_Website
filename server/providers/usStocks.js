@@ -118,7 +118,7 @@ async function fetchSingleUSStock(def, isOpen, apiKey) {
       try {
         quote = await fetchFinnhubStock(def.symbol, apiKey);
         providerUsed = 'finnhub';
-      } catch (finnhubErr) {
+      } catch {
         // Fallback to Yahoo if Finnhub fails / rate limits
         quote = await fetchYahooStock(def.symbol);
       }

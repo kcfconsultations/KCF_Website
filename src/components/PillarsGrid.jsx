@@ -81,7 +81,8 @@ export default function PillarsGrid({ onOpenJoin }) {
   };
 
   return (
-    <section id="focus" className="relative py-20 lg:py-28 bg-[#070709] border-t border-zinc-900 overflow-hidden">
+    <section id="focus" data-component="pillars-grid" aria-labelledby="pillars-title" className="relative py-20 lg:py-28 bg-[#070709] border-t border-zinc-900 overflow-hidden">
+      <h2 id="pillars-title" className="sr-only">The four KCF pillars</h2>
       
       {/* Background ambient lighting */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-red-600/5 rounded-full blur-[160px] pointer-events-none -z-10" />
@@ -112,14 +113,16 @@ export default function PillarsGrid({ onOpenJoin }) {
         </div>
 
         {/* 2x2 Bento Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div data-part="cards" className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
           {pillarsData.map((pillar, index) => {
             const currentMouse = mousePos[index] || { x: 0, y: 0 };
 
             return (
-              <div
+              <article
                 key={pillar.id}
-                onClick={() => setSelectedPillar(pillar)}
+                data-component="pillar-card"
+                data-pillar={pillar.title.toLowerCase()}
+                aria-labelledby={`pillar-${pillar.id}-title`}
                 onMouseMove={(e) => handleMouseMove(e, index)}
                 className="group relative rounded-2xl bg-[#0c0c10] border border-zinc-800/90 p-8 sm:p-10 transition-all duration-300 hover:border-red-500/50 hover:shadow-2xl hover:shadow-red-950/30 cursor-pointer overflow-hidden flex flex-col justify-between min-h-[260px] sm:min-h-[290px]"
               >
@@ -149,12 +152,12 @@ export default function PillarsGrid({ onOpenJoin }) {
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-white mb-3 group-hover:text-red-400 transition-colors">
+                  <h3 id={`pillar-${pillar.id}-title`} className="text-2xl sm:text-3xl font-extrabold text-white mb-3 group-hover:text-red-400 transition-colors">
                     {pillar.title}
                   </h3>
 
                   {/* Description */}
-                  <p className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed">
+                  <p id={`pillar-${pillar.id}-description`} className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed">
                     {pillar.desc}
                   </p>
                 </div>
@@ -170,7 +173,16 @@ export default function PillarsGrid({ onOpenJoin }) {
                   </span>
                 </div>
 
-              </div>
+                <button
+                  type="button"
+                  data-part="open-details"
+                  className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-offset-[-4px]"
+                  aria-labelledby={`pillar-${pillar.id}-title`}
+                  aria-describedby={`pillar-${pillar.id}-description`}
+                  aria-haspopup="dialog"
+                  onClick={() => setSelectedPillar(pillar)}
+                />
+              </article>
             );
           })}
         </div>

@@ -1,34 +1,61 @@
 # KCF Consulting
 
-Static React/Vite website for Katalyst Consulting Forum.
+Katalyst Consulting Forum's React website: home, a consulting case simulator,
+case-study archive, and member/contact previews. The frontend builds to a static
+site; it does not require an API or database.
 
-## Local Development
+## Start locally
 
-```bash
-npm install
+Use Node.js **22.12+** (verified with Node 24) and npm.
+
+```sh
+npm ci
 npm run dev
 ```
 
-## Static Build
+Open the URL printed by Vite, usually port 5173. No environment variables are
+needed for the website.
 
-```bash
-npm run build
-npm run preview
-```
+## Commands
 
-The production artifact is generated in `dist/`.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Frontend development with hot reload |
+| `npm run lint` | JavaScript, React, and JSX accessibility checks |
+| `npm test` | Rendered DOM-contract and case-content tests |
+| `npm run build` | Production static files in `dist/` |
+| `npm run preview` | Inspect the production build locally |
+| `npm run server` | Optional legacy stock API, normally port 3001 |
+| `npm run dev:all` | Frontend and legacy API together; does not connect them |
 
-## Cloudflare Pages
+## Current product behavior
 
-Use these settings:
+- Navigation switches React state between Home, Cases, and Members. It is not URL
+  routing: reload returns to Home and browser Back does not switch views.
+- Home includes a timed introduction, Three.js globe, pillar dialogs, and contact CTA.
+- Cases includes two locally scored scenarios and four bundled case studies.
+- Members and Connect are intentionally **coming-soon previews**.
+- Join buttons open the Google Form configured in `src/App.jsx` in a new tab.
+- The ticker is a **50-stock static snapshot**, not live prices.
+- Newsletter submission only changes local UI state. It does not save addresses or
+  send messages, despite its existing success copy.
+- Case outcomes, globe metrics, and alumni claims are hardcoded, not independently
+  verified records. Have the content owner review them before publication.
 
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Root directory: repository root
-- Environment variables: none required
+## Project guide
 
-`public/_redirects` provides the SPA fallback and `public/_headers` adds basic static asset/cache headers. The stock ticker uses a bundled static snapshot, so the deployed site does not need the Express API in `server/`.
+- [Architecture and component ownership](docs/architecture.md)
+- [Semantic markup and identification conventions](docs/ui-conventions.md)
+- [Verification and browser checklist](docs/testing.md)
+- [Static deployment and legacy API](docs/deployment.md)
+- [Project memory map](.agents/codex-memory-map.md)
 
-## Legacy Local API
+Stack: React 19, Vite 8, Tailwind CSS 4, Lucide, canvas-confetti, and dynamically
+loaded Three.js. Installed versions are recorded in `package-lock.json`.
 
-The `server/` folder contains the previous local stock ticker API. It is not required for Cloudflare static hosting.
+## Deployment
+
+Build and publish `dist/`. Cloudflare Pages settings: repository root, build command
+`npm run build`, output directory `dist`, no frontend environment variables.
+`wrangler.jsonc` also describes a Workers static-assets deployment with SPA fallback.
+The production frontend does not use `server/`. See the deployment guide for details.

@@ -80,7 +80,7 @@ export default function FrameworkExplorer() {
   const currentFw = frameworks.find(f => f.id === activeTab) || frameworks[0];
 
   return (
-    <section id="frameworks" className="relative py-20 lg:py-28 bg-[#070709] border-t border-zinc-800/80">
+    <section id="frameworks" data-component="framework-explorer" aria-labelledby="frameworks-title" className="relative py-20 lg:py-28 bg-[#070709] border-t border-zinc-800/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -89,7 +89,7 @@ export default function FrameworkExplorer() {
             <div className="text-xs sm:text-sm font-mono font-bold tracking-[0.18em] uppercase text-red-500 mb-2">
               METHODOLOGY & TOOLKIT
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+            <h2 id="frameworks-title" className="text-3xl sm:text-4xl font-extrabold text-white">
               Structured Frameworks in Action
             </h2>
           </div>
@@ -99,10 +99,12 @@ export default function FrameworkExplorer() {
         </div>
 
         {/* Tab Selector */}
-        <div className="flex flex-wrap gap-2 sm:gap-3 mb-8">
+        <div role="group" aria-label="Framework" data-part="framework-selector" className="flex flex-wrap gap-2 sm:gap-3 mb-8">
           {frameworks.map((fw) => (
             <button
               key={fw.id}
+              aria-pressed={activeTab === fw.id}
+              aria-controls="framework-detail"
               onClick={() => setActiveTab(fw.id)}
               className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === fw.id
@@ -116,7 +118,7 @@ export default function FrameworkExplorer() {
         </div>
 
         {/* Framework Interactive Canvas Card */}
-        <div className="rounded-2xl bg-[#0d0d12] border border-zinc-800 p-6 sm:p-10 shadow-2xl">
+        <div id="framework-detail" data-part="framework-detail" aria-live="polite" className="rounded-2xl bg-[#0d0d12] border border-zinc-800 p-6 sm:p-10 shadow-2xl">
           
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-6 border-b border-zinc-800/80">
             <div>

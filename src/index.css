@@ -19,6 +19,43 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.03em;
 }
 
+/* DOM identity uses data attributes; visual styling stays in utilities. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #f87171;
+  outline-offset: 4px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: #18181b;
+  color: white;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+.site-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.site-dialog[open] { display: flex; align-items: center; justify-content: center; }
+.site-dialog::backdrop { background: rgb(0 0 0 / 85%); backdrop-filter: blur(12px); }
+.site-dialog > [data-part="panel"] { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+
+#focus { scroll-margin-top: 6rem; }
+
 /* Custom glowing effects and glass styling */
 .glow-red {
   box-shadow: 0 0 50px -10px rgba(239, 68, 68, 0.35);
@@ -122,4 +159,11 @@ h1, h2, h3, h4, h5, h6 {
 
 .glass-card:hover {
   border-color: rgba(239, 68, 68, 0.35);
+}
+
+/* Keep after animation definitions so the preference wins the cascade. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-marquee, .animate-spin-slow, .animate-spin-reverse-slow,
+  .animate-spin-fast-pulse, .glow-red-pulse { animation: none; }
 }

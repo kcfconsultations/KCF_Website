@@ -4,7 +4,6 @@ import { Menu, X, ArrowRight, ChevronRight, Briefcase, Users, Home, Mail, Sparkl
 export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, onOpenContact }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [islandExpanded, setIslandExpanded] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,41 +26,42 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
   };
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+    <header data-component="site-header" className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
       isScrolled ? 'bg-[#070709]/85 backdrop-blur-xl border-b border-zinc-800/80 py-3 shadow-2xl' : 'bg-transparent py-4'
     }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         
         {/* Left Side (Static Brand): KCF Logo, KCF, and Katalyst Consulting Forum */}
-        <div 
+        <button
+          type="button"
+          data-part="brand-home"
+          aria-label="KCF home"
           onClick={() => handleTabClick('home')}
           className="flex items-center gap-3 cursor-pointer select-none shrink-0 group"
         >
-          <div className="relative w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 transition-all duration-300 shadow-md">
+          <span className="relative w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 transition-all duration-300 shadow-md">
             <img 
               src="/kcf-logo.png" 
               alt="KCF Logo" 
               className="w-7 h-7 object-contain group-hover:scale-105 transition-transform duration-300"
             />
-            <div className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
+            <span aria-hidden="true" className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </span>
 
-          <div className="flex flex-col text-left">
+          <span className="flex flex-col text-left">
             <span className="font-extrabold tracking-wider text-lg text-white group-hover:text-red-400 transition-colors leading-tight">
               KCF
             </span>
             <span className="text-[9px] uppercase tracking-wider text-zinc-400 font-medium whitespace-nowrap font-mono">
               KATALYST CONSULTING FORUM
             </span>
-          </div>
-        </div>
+          </span>
+        </button>
 
         {/* Middle Part: Dynamic Island Theme (iPhone Style Floating Pill) */}
-        <div className="hidden md:flex items-center justify-center flex-1 mx-4 lg:mx-8">
+        <nav aria-label="Primary" data-part="desktop-navigation" className="hidden md:flex items-center justify-center flex-1 mx-4 lg:mx-8">
           <div 
             className="group/island relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/95 border border-zinc-800/90 shadow-2xl shadow-black/90 backdrop-blur-2xl transition-all duration-300 hover:border-zinc-700 hover:shadow-red-950/20"
-            onMouseEnter={() => setIslandExpanded(true)}
-            onMouseLeave={() => setIslandExpanded(false)}
           >
             {/* Ambient Island Inner Glow */}
             <div className="absolute inset-0 rounded-full bg-gradient-to-r from-red-600/5 via-transparent to-red-600/5 pointer-events-none" />
@@ -73,6 +73,8 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
               return (
                 <button
                   key={tab.id}
+                  aria-current={isActive ? 'page' : undefined}
+                  data-page-target={tab.id}
                   onClick={() => handleTabClick(tab.id)}
                   className={`relative flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all duration-200 cursor-pointer ${
                     isActive
@@ -98,7 +100,7 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
               <span>Connect</span>
             </button>
           </div>
-        </div>
+        </nav>
 
         {/* Right Side: Static "Join The Event" Action Button */}
         <div className="hidden md:flex items-center gap-3 shrink-0">
@@ -124,7 +126,9 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white"
-            aria-label="Toggle Menu"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -133,8 +137,7 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
       </div>
 
       {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-[#09090d]/95 backdrop-blur-2xl border-b border-zinc-800 px-4 py-6 space-y-3">
+        <nav id="mobile-navigation" aria-label="Mobile" hidden={!mobileMenuOpen} data-part="mobile-navigation" className="md:hidden bg-[#09090d]/95 backdrop-blur-2xl border-b border-zinc-800 px-4 py-6 space-y-3">
           <div className="space-y-1">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
@@ -142,15 +145,17 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
               return (
                 <button
                   key={tab.id}
+                  aria-current={isActive ? 'page' : undefined}
+                  data-page-target={tab.id}
                   onClick={() => handleTabClick(tab.id)}
                   className={`w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-mono transition-colors text-left ${
                     isActive ? 'bg-zinc-800 text-white font-bold' : 'text-zinc-300 hover:bg-zinc-900'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-2.5">
                     <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
                     <span>{tab.label}</span>
-                  </div>
+                  </span>
                   <ChevronRight className="w-4 h-4 text-zinc-500" />
                 </button>
               );
@@ -183,8 +188,7 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      )}
+        </nav>
     </header>
   );
 }

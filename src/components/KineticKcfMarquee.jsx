@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
-import { Sparkles, ArrowRight, Compass } from 'lucide-react';
+import React from 'react';
 
 export default function KineticKcfMarquee() {
-  const [speedMultiplier, setSpeedMultiplier] = useState(1);
 
   return (
     <div 
-      onMouseEnter={() => setSpeedMultiplier(2)}
-      onMouseLeave={() => setSpeedMultiplier(1)}
+      data-component="strategy-marquee"
       className="relative py-6 bg-[#040407] border-y border-zinc-800/80 overflow-hidden select-none group cursor-crosshair"
     >
       {/* Ambient Red Glows on sides */}
@@ -17,7 +14,7 @@ export default function KineticKcfMarquee() {
       {/* Infinite scrolling animated marquee */}
       <div className="flex whitespace-nowrap animate-marquee">
         {[1, 2, 3, 4].map((set) => (
-          <div key={set} className="flex items-center gap-8 mx-4 text-xs sm:text-sm font-mono tracking-widest uppercase">
+          <div key={set} data-part="repeat" aria-hidden={set !== 1} className="flex items-center gap-8 mx-4 text-xs sm:text-sm font-mono tracking-widest uppercase">
             
             <div className="flex items-center gap-2 text-white font-extrabold">
               <span className="w-2 h-2 rounded-full bg-red-500" />

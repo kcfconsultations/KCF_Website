@@ -1,5 +1,4 @@
 ﻿import React from 'react';
-import { Trophy, Award, TrendingUp, Users, Building, ShieldCheck } from 'lucide-react';
 
 const alumniFirms = [
   'McKinsey & Company',
@@ -16,14 +15,14 @@ const alumniFirms = [
 
 export default function ImpactMetrics() {
   return (
-    <section className="relative py-16 bg-[#070709] border-t border-zinc-800/80 overflow-hidden">
+    <section data-component="impact-metrics" aria-labelledby="impact-title" className="relative py-16 bg-[#070709] border-t border-zinc-800/80 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Ticker: Alumni Placements */}
         <div className="mb-12">
-          <div className="text-center text-xs font-mono uppercase tracking-[0.2em] text-zinc-400 mb-6">
+          <h2 id="impact-title" className="text-center text-xs font-mono uppercase tracking-[0.2em] text-zinc-400 mb-6">
             KCF MEMBERS & ALUMNI ADVANCE TO GLOBAL LEADERS
-          </div>
+          </h2>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-5xl mx-auto">
             {alumniFirms.map((firm, idx) => (

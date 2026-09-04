@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import PillarsGrid from './components/PillarsGrid';
@@ -18,6 +18,17 @@ export default function App() {
   const [appState, setAppState] = useState('loading_rupee');
   const [currentPage, setCurrentPage] = useState('home'); // 'home' | 'cases' | 'members'
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const mainRef = useRef(null);
+  const previousPage = useRef(currentPage);
+  const finishRupeeIntro = useCallback(() => setAppState('logo_fade'), []);
+  const finishLogoIntro = useCallback(() => setAppState('interactive'), []);
+
+  useEffect(() => {
+    if (previousPage.current !== currentPage) {
+      mainRef.current?.focus({ preventScroll: true });
+      previousPage.current = currentPage;
+    }
+  }, [currentPage]);
 
   const openJoinEventForm = () => {
     window.open(JOIN_EVENT_FORM_URL, '_blank', 'noopener,noreferrer');
@@ -37,16 +48,17 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-hidden">
+    <div data-component="app-shell" className="min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-hidden">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       
       {/* 1. Loading Screen with Big Animated Rupee Symbol (₹) */}
       {appState === 'loading_rupee' && (
-        <RupeeLoader onComplete={() => setAppState('logo_fade')} />
+        <RupeeLoader onComplete={finishRupeeIntro} />
       )}
 
       {/* 2. Full-Screen KCF Logo Smooth 2-Second Fade-Out & Disappear */}
       {appState === 'logo_fade' && (
-        <LogoIntroSequence onComplete={() => setAppState('interactive')} />
+        <LogoIntroSequence onComplete={finishLogoIntro} />
       )}
 
       {/* Navigation Header with Dynamic Island & Static Left/Right */}
@@ -61,12 +73,11 @@ export default function App() {
       />
 
       {/* Multi-Layer Main Views */}
-      <main>
+      <main id="main-content" ref={mainRef} tabIndex={-1} aria-label={`${currentPage[0].toUpperCase()}${currentPage.slice(1)}`}>
         {/* VIEW 1: HOME / OVERVIEW PAGE */}
         {currentPage === 'home' && (
-          <div>
+          <div data-page="home">
             <Hero 
-              onOpenJoin={openJoinEventForm} 
               onExplorePillars={handleExplorePillars} 
             />
 
@@ -89,11 +100,10 @@ export default function App() {
         {currentPage === 'cases' && (
           <CasesPage 
             onOpenJoin={openJoinEventForm}
-            onOpenContact={() => setIsContactOpen(true)}
           />
         )}
 
-        {/* VIEW 3: MEMBERS PAGE (Leadership, Directory, Alumni Network) */}
+        {/* VIEW 3: MEMBERS PAGE (coming-soon directory/network previews) */}
         {currentPage === 'members' && (
           <MembersPage 
             onOpenJoin={openJoinEventForm}

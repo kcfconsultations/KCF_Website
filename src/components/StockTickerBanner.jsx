@@ -86,7 +86,7 @@ const stocks = [
 
 export default function StockTickerBanner() {
   return (
-    <div className="relative py-2.5 bg-[#060609] border-b border-zinc-800/80 overflow-hidden select-none">
+    <section data-component="stock-ticker" aria-label="Static market snapshot — not live prices" className="relative py-2.5 bg-[#060609] border-b border-zinc-800/80 overflow-hidden select-none">
       
       {/* Side gradient feathering */}
       <div className="absolute left-0 inset-y-0 w-20 sm:w-28 bg-gradient-to-r from-[#060609] via-[#060609]/95 to-transparent z-10 pointer-events-none" />
@@ -96,7 +96,7 @@ export default function StockTickerBanner() {
       <div className="flex items-center">
 
         {/* Scrolling Continuous Ticker Track */}
-        <div className="flex whitespace-nowrap animate-marquee hover:[animation-play-state:paused] cursor-pointer">
+        <ul data-part="ticker-track" className="flex whitespace-nowrap animate-marquee hover:[animation-play-state:paused] cursor-pointer">
           {/* Duplicated list creates the infinite looping ticker */}
           {[...stocks, ...stocks].map((stock, idx) => {
             const isIndian = stock.market === 'IN';
@@ -110,8 +110,11 @@ export default function StockTickerBanner() {
             const formattedPercent = (stock.changePercent >= 0 ? '+' : '') + stock.changePercent.toFixed(2) + '%';
 
             return (
-              <div
+              <li
                 key={`${stock.market}-${stock.symbol}-${idx}`}
+                data-part="stock-quote"
+                data-symbol={stock.symbol}
+                aria-hidden={idx >= stocks.length}
                 className="inline-flex items-center gap-2.5 mx-3 px-3 py-1.5 rounded-lg bg-zinc-950/70 border border-zinc-800/70 hover:border-zinc-700 hover:bg-zinc-900/80 transition-colors text-xs font-mono group"
                 title={`${stock.name} (${stock.market === 'IN' ? 'National Stock Exchange of India' : 'US Market'}) - ${stock.lastUpdated}`}
               >
@@ -154,13 +157,13 @@ export default function StockTickerBanner() {
                   )}
                   <span>{formattedPercent}</span>
                 </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
       </div>
 
-    </div>
+    </section>
   );
 }

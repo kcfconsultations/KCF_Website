@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, Radio, Sparkles, X } from 'lucide-react';
+import ModalDialog from './ModalDialog';
 
 const channels = [
   {
@@ -25,14 +26,33 @@ const channels = [
 export default function ContactModal({ isOpen, onClose }) {
   const [activeChannel, setActiveChannel] = useState(channels[0]);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
+  const copyTimer = useRef(null);
   const [radarPosition, setRadarPosition] = useState({ x: 50, y: 50 });
+
+  useEffect(() => {
+    return () => clearTimeout(copyTimer.current);
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setCopied(false);
+    setCopyError('');
+    onClose();
+  };
 
   if (!isOpen) return null;
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText('kcf.consultations@gmail.com');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('kcf.consultations@gmail.com');
+      setCopied(true);
+      setCopyError('');
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+      setCopyError('Copy unavailable. Select the email address or use the email link.');
+    }
   };
 
   const handleMove = (event) => {
@@ -44,11 +64,11 @@ export default function ContactModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+    <ModalDialog isOpen={isOpen} onClose={handleClose} labelledBy="contact-dialog-title" component="contact-dialog">
       <div
+        data-part="panel"
         onMouseMove={handleMove}
         className="relative w-full max-w-3xl bg-[#0c0c11] border border-zinc-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl my-8 overflow-hidden"
-        onClick={(event) => event.stopPropagation()}
       >
         <div
           className="absolute inset-0 pointer-events-none"
@@ -65,12 +85,12 @@ export default function ContactModal({ isOpen, onClose }) {
               <Radio className="w-3.5 h-3.5 animate-pulse" />
               <span>CONNECT HUB STATUS</span>
             </div>
-            <h3 className="text-2xl sm:text-4xl font-extrabold text-white">
+            <h2 id="contact-dialog-title" className="text-2xl sm:text-4xl font-extrabold text-white">
               Connect page coming soon.
-            </h3>
+            </h2>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
             aria-label="Close Connect Modal"
           >
@@ -84,10 +104,12 @@ export default function ContactModal({ isOpen, onClose }) {
               KCF is rebuilding Connect into a focused hub for partnerships, student updates, and official communication. Until then, the official inbox remains active.
             </p>
 
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Contact audience" data-part="channel-selector" className="flex flex-wrap gap-2">
               {channels.map((channel) => (
                 <button
                   key={channel.id}
+                  aria-pressed={activeChannel.id === channel.id}
+                  aria-controls="contact-channel-detail"
                   onClick={() => setActiveChannel(channel)}
                   className={`px-4 py-2 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
                     activeChannel.id === channel.id
@@ -100,7 +122,7 @@ export default function ContactModal({ isOpen, onClose }) {
               ))}
             </div>
 
-            <div className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-5">
+            <div id="contact-channel-detail" data-part="channel-detail" aria-live="polite" className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-5">
               <div className="text-xs font-mono uppercase tracking-widest text-red-400 mb-2">
                 {activeChannel.title}
               </div>
@@ -136,7 +158,9 @@ export default function ContactModal({ isOpen, onClose }) {
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <p role="status" className="text-xs text-zinc-300">{copyError || (copied ? 'Email address copied.' : '')}</p>
+
+            <div data-part="social-links" className="flex flex-wrap gap-3">
               <a
                 href="https://www.linkedin.com/company/kcf-kiit/posts/?feedView=all"
                 target="_blank"
@@ -158,7 +182,7 @@ export default function ContactModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          <div className="lg:col-span-2 flex items-center justify-center">
+          <div data-part="decorative-radar" aria-hidden="true" className="lg:col-span-2 flex items-center justify-center">
             <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-zinc-800 bg-zinc-950/70 overflow-hidden">
               <div className="absolute inset-4 rounded-full border border-red-500/30 animate-spin-slow" />
               <div className="absolute inset-10 rounded-full border border-dashed border-zinc-700 animate-spin-reverse-slow" />
@@ -179,6 +203,6 @@ export default function ContactModal({ isOpen, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

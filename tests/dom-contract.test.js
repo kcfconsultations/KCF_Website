@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import { caseStudies, simulatorCases } from '../src/data/cases.js';
+
+let vite;
+before(async () => {
+  vite = await createServer({ server: { middlewareMode: true, watch: null }, appType: 'custom' });
+});
+after(async () => { await vite?.close(); });
+
+async function render(module, props = {}) {
+  const { default: Component } = await vite.ssrLoadModule(`/src/${module}.jsx`);
+  return renderToStaticMarkup(createElement(Component, props));
+}
+
+function checkReferences(markup) {
+  const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'IDs must be unique');
+  for (const match of markup.matchAll(/aria-(?:labelledby|describedby|controls)="([^"]+)"/g)) {
+    for (const id of match[1].split(/\s+/)) assert.ok(ids.includes(id), `Missing ARIA target: ${id}`);
+  }
+}
+
+test('home has one main landmark, a skip target, and valid ID references', async () => {
+  const markup = await render('App');
+  assert.equal((markup.match(/<main\b/g) || []).length, 1);
+  assert.equal((markup.match(/<h1\b/g) || []).length, 1);
+  assert.match(markup, /href="#main-content"/);
+  assert.match(markup, /data-page="home"/);
+  checkReferences(markup);
+});
+
+test('pillar cards expose four named native dialog triggers', async () => {
+  const markup = await render('components/PillarsGrid');
+  assert.equal((markup.match(/<article\b/g) || []).length, 4);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) || []).length, 4);
+  assert.equal((markup.match(/data-part="open-details"/g) || []).length, 4);
+  checkReferences(markup);
+});
+
+test('Cases renders native answers, archive articles, and valid labels', async () => {
+  const markup = await render('components/CasesPage');
+  assert.match(markup, /data-component="case-simulator"/);
+  assert.match(markup, /data-component="case-archive"/);
+  assert.equal((markup.match(/data-part="answer-option"/g) || []).length, simulatorCases[0].steps[0].options.length);
+  assert.equal((markup.match(/<article\b/g) || []).length, caseStudies.length);
+  assert.match(markup, /role="progressbar"/);
+  checkReferences(markup);
+});
+
+test('Members preview controls reference the shared detail region', async () => {
+  const markup = await render('components/MembersPage');
+  assert.match(markup, /data-page="members"/);
+  assert.equal((markup.match(/aria-controls="member-module-detail"/g) || []).length, 6);
+  checkReferences(markup);
+});
+
+test('ticker exposes 50 quotes and hides only its duplicate track', async () => {
+  const markup = await render('components/StockTickerBanner');
+  assert.equal((markup.match(/<li\b/g) || []).length, 100);
+  assert.equal((markup.match(/<li\b[^>]*aria-hidden="true"/g) || []).length, 50);
+  assert.match(markup, /Static market snapshot/);
+});
+
+test('retained standalone components also render with valid identifiers', async () => {
+  for (const name of ['CaseStudies', 'CaseSimulator', 'FrameworkExplorer', 'ImpactMetrics']) {
+    checkReferences(await render(`components/${name}`));
+  }
+});
+
+test('case content has stable IDs and one correct answer per decision', () => {
+  assert.equal(new Set(simulatorCases.map(({ id }) => id)).size, simulatorCases.length);
+  assert.equal(new Set(caseStudies.map(({ id }) => id)).size, caseStudies.length);
+  for (const scenario of simulatorCases) {
+    assert.ok(scenario.steps.length > 0);
+    for (const step of scenario.steps) {
+      assert.equal(step.options.filter(({ correct }) => correct).length, 1);
+      assert.ok(step.options.every(({ text, feedback }) => text && feedback));
+    }
+  }
+});

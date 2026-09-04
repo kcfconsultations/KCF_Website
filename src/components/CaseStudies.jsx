@@ -1,5 +1,5 @@
-﻿import React, { useState } from 'react';
-import { Briefcase, TrendingUp, Users, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 
 const projects = [
   {
@@ -35,10 +35,9 @@ const projects = [
 ];
 
 export default function CaseStudies() {
-  const [selectedCase, setSelectedCase] = useState(projects[0]);
 
   return (
-    <section id="cases" className="relative py-20 lg:py-28 bg-[#09090d] border-t border-zinc-800/80">
+    <section id="cases" data-component="legacy-case-studies" aria-labelledby="legacy-cases-title" className="relative py-20 lg:py-28 bg-[#09090d] border-t border-zinc-800/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -47,7 +46,7 @@ export default function CaseStudies() {
             <div className="text-xs sm:text-sm font-mono font-bold tracking-[0.18em] uppercase text-red-500 mb-2">
               CLIENT IMPACT & WORK
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+            <h2 id="legacy-cases-title" className="text-3xl sm:text-4xl font-extrabold text-white">
               Selected Engagements
             </h2>
           </div>
@@ -59,8 +58,10 @@ export default function CaseStudies() {
         {/* Projects Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {projects.map((proj) => (
-            <div
+            <article
               key={proj.id}
+              data-component="legacy-case-card"
+              aria-labelledby={`legacy-case-${proj.id}-title`}
               className="rounded-2xl bg-[#0e0e14] border border-zinc-800 p-6 sm:p-8 flex flex-col justify-between hover:border-red-500/50 hover:shadow-xl hover:shadow-red-950/20 transition-all duration-300 group"
             >
               <div>
@@ -73,7 +74,7 @@ export default function CaseStudies() {
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold text-white mb-3 group-hover:text-red-400 transition-colors">
+                <h3 id={`legacy-case-${proj.id}-title`} className="text-xl font-bold text-white mb-3 group-hover:text-red-400 transition-colors">
                   {proj.title}
                 </h3>
 
@@ -109,7 +110,7 @@ export default function CaseStudies() {
                 ))}
               </div>
 
-            </div>
+            </article>
           ))}
         </div>
 

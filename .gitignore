@@ -13,6 +13,8 @@ node_modules
 # Build
 dist
 dist-ssr
+output/playwright/
+.playwright-cli/
 
 # Local files
 *.local

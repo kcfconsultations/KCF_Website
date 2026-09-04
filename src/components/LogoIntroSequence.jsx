@@ -22,6 +22,8 @@ export default function LogoIntroSequence({ onComplete }) {
 
   return (
     <div 
+      data-component="logo-intro"
+      aria-hidden="true"
       className={`fixed inset-0 z-50 pointer-events-none flex items-center justify-center transition-all duration-[2000ms] ease-out ${
         isFading ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
       }`}

@@ -1,176 +1,11 @@
-import React, { useState } from 'react';
-import { Briefcase, BrainCircuit, CheckCircle2, ArrowRight, RefreshCw, Award, Sparkles, TrendingUp, Filter, ChevronRight, Layers } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Briefcase, BrainCircuit, CheckCircle2, ArrowRight, RefreshCw, Award, Layers } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import StockTickerBanner from './StockTickerBanner';
 
-// Interactive Simulator Scenarios
-const simulatorCases = [
-  {
-    id: 'voltdrive',
-    client: 'VoltDrive EV Charging',
-    industry: 'CleanTech / Infrastructure',
-    difficulty: 'Senior Consultant Level',
-    problem: 'VoltDrive expanded to 350 urban stations, but station operating margin plummeted from +18% to -4% over the last two quarters despite high vehicle footfall.',
-    steps: [
-      {
-        question: 'Step 1: How do you structure the initial root-cause diagnosis using a MECE framework?',
-        options: [
-          {
-            text: 'Launch an aggressive digital marketing & voucher campaign immediately to boost volume.',
-            correct: false,
-            feedback: 'Premature recommendation without diagnosing revenue vs. cost drivers first.'
-          },
-          {
-            text: 'Deconstruct Operating Margin into Revenue Drivers (Utilization Rate × Tariff/kWh) vs. Cost Drivers (Grid Peak Electricity Fees + Maintenance Downtime).',
-            correct: true,
-            feedback: 'Spot on! This isolates price, volume, variable electricity demand surcharges, and fixed hardware maintenance.'
-          },
-          {
-            text: 'Lay off 50% of the maintenance team to quickly cut fixed operating expenses.',
-            correct: false,
-            feedback: 'Dangerous! Cutting maintenance increases charger downtime and exacerbates driver churn.'
-          }
-        ]
-      },
-      {
-        question: 'Step 2: Analysis shows Station Utilization is steady at 65%, but electricity peak-demand surcharges surged by 42%. What is your strategic hypothesis?',
-        options: [
-          {
-            text: 'Drivers are charging primarily during local utility peak hours (4 PM - 9 PM), triggering steep surge tariffs that VoltDrive absorbs.',
-            correct: true,
-            feedback: 'Exact analytical insight. Peak demand charges from local utilities are eroding unit margins.'
-          },
-          {
-            text: 'VoltDrive should immediately shut down stations during the evening hours.',
-            correct: false,
-            feedback: 'Turning off chargers during peak driver demand destroys customer trust and market share.'
-          },
-          {
-            text: 'VoltDrive should exit all 350 locations and sell hardware assets.',
-            correct: false,
-            feedback: 'Overreaction without testing operational or pricing levers.'
-          }
-        ]
-      },
-      {
-        question: 'Step 3: What actionable, high-ROI solution do you present to the Board of Directors?',
-        options: [
-          {
-            text: 'Deploy on-site Battery Energy Storage Systems (BESS) for peak shaving + introduce dynamic off-peak driver pricing incentives.',
-            correct: true,
-            feedback: 'Outstanding! BESS shaves demand spikes by 35% and dynamic pricing shifts 20% of charging to green off-peak hours, returning margins to +22%.'
-          },
-          {
-            text: 'Double the charging price across all hours immediately.',
-            correct: false,
-            feedback: 'Elasticity analysis indicates a 2x price hike causes 45% driver churn to rival networks.'
-          }
-        ]
-      }
-    ]
-  },
-  {
-    id: 'fintech',
-    client: 'NeoPay Digital Banking',
-    industry: 'FinTech / Payments',
-    difficulty: 'Engagement Manager Level',
-    problem: 'NeoPay acquired 2.4M users across Southeast Asia, but customer acquisition cost (CAC) jumped from $14 to $48 while 90-day retention fell to 19%.',
-    steps: [
-      {
-        question: 'Step 1: Which cohort metric should you investigate first to pinpoint the leak?',
-        options: [
-          {
-            text: 'Analyze channel-specific CAC vs. 90-day LTV and user onboarding drop-off funnels by acquisition source.',
-            correct: true,
-            feedback: 'Correct! Paid influencer ads brought low-intent bounty seekers who uninstalled after collecting sign-up bonuses.'
-          },
-          {
-            text: 'Spend more budget on nationwide television advertising.',
-            correct: false,
-            feedback: 'This accelerates cash burn without fixing the funnel leak.'
-          }
-        ]
-      },
-      {
-        question: 'Step 2: You discover that organic referral users have a 4.2x higher 6-month retention than paid ad users. What is your recommendation?',
-        options: [
-          {
-            text: 'Reallocate 60% of paid ad spend into high-utility merchant cashback loops and peer-to-peer split bill referral rewards.',
-            correct: true,
-            feedback: 'Excellent strategic shift. Organic viral coefficient k-factor improves to 1.35 and CAC drops by 58%.'
-          },
-          {
-            text: 'Eliminate all merchant partnerships and focus purely on crypto trading.',
-            correct: false,
-            feedback: 'Shifting to high-volatility products alienates the core digital banking user base.'
-          }
-        ]
-      }
-    ]
-  }
-];
+import { caseStudies, simulatorCases } from '../data/cases';
 
-// Real Client Case Studies Archive
-const caseStudies = [
-  {
-    id: 1,
-    title: 'Enterprise SaaS Pricing & Market Expansion',
-    client: 'Series B AI Data Platform',
-    industry: 'Enterprise Software / AI',
-    metric: '+38% Net Revenue Retention',
-    overview: 'Restructured usage-based tier pricing, formulated sales playbooks for Fortune 500 procurement, and eliminated 22% customer drop-off.',
-    tags: ['Pricing Architecture', 'GTM Strategy', 'B2B Enterprise'],
-    impact: [
-      'Shifted 40% of customer base to annual committed contracts',
-      'Expanded Average Contract Value (ACV) by $45,000',
-      'Delivered strategic pitch deck to Board of Directors & Lead VC'
-    ]
-  },
-  {
-    id: 2,
-    title: 'Sustainable Energy Grid & Storage Optimization',
-    client: 'CleanTech Infrastructure Firm',
-    industry: 'Renewables & Utilities',
-    metric: '$1.4M Annualized Cost Savings',
-    overview: 'Modeled dynamic regional electricity tariffs, designed battery storage peak-shaving strategies, and negotiated pro-forma utility agreements.',
-    tags: ['Unit Economics', 'Operational Turnaround', 'CleanTech'],
-    impact: [
-      'Prevented peak surge penalty fees across 120 urban hubs',
-      'Shortened hardware payback period from 4.2 to 2.6 years',
-      'Adopted as standard corporate operating blueprint'
-    ]
-  },
-  {
-    id: 3,
-    title: 'National Digital Skilling & Career Placement Model',
-    client: 'Non-Profit EdTech Alliance',
-    industry: 'Social Impact & Education',
-    metric: '14,000+ Students Upskilled',
-    overview: 'Conducted cross-state baseline labor surveys, streamlined employer interview pathways, and structured low-cost credentialing curricula.',
-    tags: ['Social Impact', 'Public Sector', 'Scaling Model'],
-    impact: [
-      '82% verified job placement within 90 days of graduation',
-      'Secured $1.2M multi-year foundation grant',
-      'Expanded organizational footprint across 6 regional state chapters'
-    ]
-  },
-  {
-    id: 4,
-    title: 'Omnichannel Retail Supply Chain & Inventory Turnaround',
-    client: 'D2C Consumer Brands Group',
-    industry: 'Retail & Consumer Goods',
-    metric: '-26% Working Capital Tied Up',
-    overview: 'Engineered automated safety stock algorithms across 8 regional fulfilment centers, reducing stockouts by 34% during peak festive quarter.',
-    tags: ['Supply Chain', 'Inventory Economics', 'Operations'],
-    impact: [
-      'Reduced lead times from 5.4 days to 1.8 days nationwide',
-      'Eliminated $680,000 in seasonal dead-stock write-downs',
-      'Enhanced gross margin by 310 basis points'
-    ]
-  }
-];
-
-export default function CasesPage({ onOpenJoin, onOpenContact }) {
+export default function CasesPage({ onOpenJoin }) {
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'simulator' | 'archive'
   
   // Simulator State
@@ -179,6 +14,15 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [score, setScore] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+  const decisionHeadingRef = useRef(null);
+  const focusDecision = useRef(false);
+
+  useEffect(() => {
+    if (focusDecision.current) {
+      decisionHeadingRef.current?.focus({ preventScroll: true });
+      focusDecision.current = false;
+    }
+  }, [currentStep, isCompleted, selectedCaseIdx]);
 
   const activeCase = simulatorCases[selectedCaseIdx];
 
@@ -192,6 +36,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
   };
 
   const handleNext = () => {
+    focusDecision.current = true;
     if (currentStep < activeCase.steps.length - 1) {
       setCurrentStep(prev => prev + 1);
       setSelectedOption(null);
@@ -206,6 +51,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
   };
 
   const handleReset = (newCaseIdx = selectedCaseIdx) => {
+    focusDecision.current = true;
     setSelectedCaseIdx(newCaseIdx);
     setCurrentStep(0);
     setSelectedOption(null);
@@ -214,7 +60,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
   };
 
   return (
-    <div className="min-h-screen pt-28 pb-24 text-zinc-100 relative">
+    <div data-page="cases" data-component="cases-page" className="min-h-screen pt-28 pb-24 text-zinc-100 relative">
       
       {/* Ambient background glow */}
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-red-600/10 rounded-full blur-[140px] pointer-events-none -z-10" />
@@ -223,13 +69,13 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Page Hero Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
+        <header data-part="page-heading" className="text-center max-w-3xl mx-auto mb-12 space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-xs font-mono text-red-400">
             <Briefcase className="w-3.5 h-3.5" />
             <span>KCF CASES & SIMULATOR</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight">
+          <h1 id="cases-title" className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight">
             Real Cases. <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400">
               Measurable Business Impact.
@@ -241,8 +87,9 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
           </p>
 
           {/* Section Sub-Nav Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+          <div role="group" aria-label="Case view filters" data-part="view-filters" className="flex flex-wrap items-center justify-center gap-2 pt-4">
             <button
+              aria-pressed={activeTab === 'all'}
               onClick={() => setActiveTab('all')}
               className={`px-5 py-2 rounded-full text-xs font-mono transition-all cursor-pointer ${
                 activeTab === 'all'
@@ -253,6 +100,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
               All Cases ({caseStudies.length + simulatorCases.length})
             </button>
             <button
+              aria-pressed={activeTab === 'simulator'}
               onClick={() => setActiveTab('simulator')}
               className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-mono transition-all cursor-pointer ${
                 activeTab === 'simulator'
@@ -264,6 +112,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
               <span>Interactive Simulator</span>
             </button>
             <button
+              aria-pressed={activeTab === 'archive'}
               onClick={() => setActiveTab('archive')}
               className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-mono transition-all cursor-pointer ${
                 activeTab === 'archive'
@@ -275,7 +124,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
               <span>Client Case Studies ({caseStudies.length})</span>
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Static 50-stock ticker wheel for valuation & cases context */}
         <div className="mb-12 rounded-2xl overflow-hidden border border-zinc-800/90 shadow-2xl bg-[#060609]">
@@ -284,13 +133,13 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
 
         {/* 1. Interactive Consulting Simulator Section */}
         {(activeTab === 'all' || activeTab === 'simulator') && (
-          <div className="mb-20">
+          <section id="case-simulator" data-component="case-simulator" aria-labelledby="case-simulator-title" className="mb-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-800/80 pb-4 mb-8">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-red-500 font-bold block">
                   01. INTERACTIVE BENCHMARK
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
+                <h2 id="case-simulator-title" className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
                   <span>Live Case Simulator</span>
                   <span className="text-xs font-mono px-2 py-0.5 rounded bg-red-950/40 text-red-400 border border-red-800/40">
                     INTERACTIVE
@@ -301,10 +150,12 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
               {/* Case Selector Switcher */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono text-zinc-500">SCENARIO:</span>
-                <div className="flex gap-1 bg-zinc-900 p-1 rounded-lg border border-zinc-800">
+                <div role="group" aria-label="Simulator scenario" data-part="scenario-selector" className="flex gap-1 bg-zinc-900 p-1 rounded-lg border border-zinc-800">
                   {simulatorCases.map((c, idx) => (
                     <button
                       key={c.id}
+                      aria-pressed={selectedCaseIdx === idx}
+                      aria-label={`Case ${idx + 1}: ${c.client}`}
                       onClick={() => handleReset(idx)}
                       className={`px-3 py-1 rounded text-xs font-mono transition-all cursor-pointer ${
                         selectedCaseIdx === idx
@@ -320,7 +171,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
             </div>
 
             {/* Interactive Box */}
-            <div className="bg-[#0f0f15] border border-zinc-800 rounded-2xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+            <div data-part="scenario" data-scenario={activeCase.id} className="bg-[#0f0f15] border border-zinc-800 rounded-2xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
               
               {/* Header inside simulator */}
               <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b border-zinc-800 text-xs font-mono">
@@ -334,7 +185,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-zinc-500">PROGRESS:</span>
-                  <div className="flex gap-1.5">
+                  <div role="progressbar" aria-label="Case completion" aria-valuemin={0} aria-valuemax={activeCase.steps.length} aria-valuenow={isCompleted ? activeCase.steps.length : currentStep} aria-valuetext={isCompleted ? 'Complete' : `Decision ${currentStep + 1} of ${activeCase.steps.length}`} className="flex gap-1.5">
                     {activeCase.steps.map((_, idx) => (
                       <span
                         key={idx}
@@ -369,13 +220,13 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                     <span className="text-xs font-mono uppercase tracking-widest text-red-500 font-bold">
                       DECISION POINT {currentStep + 1} OF {activeCase.steps.length}
                     </span>
-                    <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
+                    <h3 id="case-question" ref={decisionHeadingRef} tabIndex={-1} className="text-lg sm:text-xl font-bold text-white mt-1">
                       {activeCase.steps[currentStep].question}
                     </h3>
                   </div>
 
                   {/* Options */}
-                  <div className="space-y-3 pt-2">
+                  <div role="group" aria-labelledby="case-question" data-part="answer-options" className="space-y-3 pt-2">
                     {activeCase.steps[currentStep].options.map((option, idx) => {
                       const isSelected = selectedOption === idx;
                       const showResult = selectedOption !== null;
@@ -392,31 +243,40 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                       }
 
                       return (
-                        <div
+                        <button
                           key={idx}
+                          type="button"
+                          data-part="answer-option"
+                          aria-pressed={isSelected}
+                          aria-disabled={showResult}
+                          aria-labelledby={`case-answer-${idx}`}
                           onClick={() => handleSelectOption(idx)}
-                          className={`p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer text-sm sm:text-base ${cardStyle}`}
+                          className={`block w-full text-left p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer text-sm sm:text-base ${cardStyle}`}
                         >
-                          <div className="flex items-start gap-3">
-                            <div className="w-6 h-6 rounded-full border border-current flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">
+                          <span className="flex items-start gap-3">
+                            <span aria-hidden="true" className="w-6 h-6 rounded-full border border-current flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">
                               {String.fromCharCode(65 + idx)}
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-medium">{option.text}</p>
+                            </span>
+                            <span className="flex-1">
+                              <span id={`case-answer-${idx}`} className="block font-medium">{option.text}</span>
                               
                               {showResult && (isSelected || option.correct) && (
-                                <p className={`mt-2 text-xs sm:text-sm font-normal ${
+                                <span className={`block mt-2 text-xs sm:text-sm font-normal ${
                                   option.correct ? 'text-emerald-300' : 'text-red-300'
                                 }`}>
                                   {option.feedback}
-                                </p>
+                                </span>
                               )}
-                            </div>
-                          </div>
-                        </div>
+                            </span>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
+
+                  <p role="status" className="sr-only">
+                    {selectedOption !== null && activeCase.steps[currentStep].options[selectedOption].feedback}
+                  </p>
 
                   {/* Next Step Action */}
                   {selectedOption !== null && (
@@ -434,7 +294,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                 </div>
               ) : (
                 /* Results Screen */
-                <div className="text-center py-8 space-y-6">
+                <div data-part="evaluation" className="text-center py-8 space-y-6">
                   <div className="w-16 h-16 rounded-full bg-red-600/20 border border-red-500/60 flex items-center justify-center mx-auto text-red-400">
                     <Award className="w-8 h-8" />
                   </div>
@@ -443,14 +303,14 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                     <span className="text-xs font-mono uppercase tracking-widest text-zinc-400">
                       CASE EVALUATION COMPLETE
                     </span>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    <h3 ref={decisionHeadingRef} tabIndex={-1} aria-describedby="case-score" className="text-2xl sm:text-3xl font-extrabold text-white">
                       {score === activeCase.steps.length
                         ? 'Distinction: Strategic Leadership Readiness'
                         : score >= 1
                         ? 'Strong Analytical Problem-Solving'
                         : 'Foundational Frameworks in Progress'}
                     </h3>
-                    <p className="text-zinc-400 max-w-lg mx-auto text-sm sm:text-base">
+                    <p id="case-score" className="text-zinc-400 max-w-lg mx-auto text-sm sm:text-base">
                       You scored <span className="text-red-400 font-bold">{score} / {activeCase.steps.length}</span> on {activeCase.client}.
                       {score === activeCase.steps.length 
                         ? ' You demonstrated structured MECE root-cause isolation and executive board presentation skills.' 
@@ -478,18 +338,18 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
               )}
 
             </div>
-          </div>
+          </section>
         )}
 
         {/* 2. Client Case Studies Archive */}
         {(activeTab === 'all' || activeTab === 'archive') && (
-          <div className="mb-16">
+          <section id="case-archive" data-component="case-archive" aria-labelledby="case-archive-title" className="mb-16">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-800/80 pb-4 mb-8">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-red-500 font-bold block">
                   02. ENGAGEMENTS ARCHIVE
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                <h2 id="case-archive-title" className="text-2xl sm:text-3xl font-extrabold text-white">
                   Featured Client Case Studies
                 </h2>
               </div>
@@ -500,8 +360,11 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
               {caseStudies.map((proj) => (
-                <div
+                <article
                   key={proj.id}
+                  data-component="case-study-card"
+                  data-case={proj.id}
+                  aria-labelledby={`case-study-${proj.id}-title`}
                   className="rounded-2xl bg-[#0e0e14] border border-zinc-800/90 p-6 sm:p-8 flex flex-col justify-between hover:border-red-500/50 hover:shadow-2xl hover:shadow-red-950/20 transition-all duration-300 group"
                 >
                   <div>
@@ -514,7 +377,7 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                       </span>
                     </div>
 
-                    <h3 className="text-xl font-bold text-white mb-3 group-hover:text-red-400 transition-colors">
+                    <h3 id={`case-study-${proj.id}-title`} className="text-xl font-bold text-white mb-3 group-hover:text-red-400 transition-colors">
                       {proj.title}
                     </h3>
 
@@ -531,14 +394,14 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                     </div>
 
                     {/* Impact Bullets */}
-                    <div className="space-y-2 mb-6">
+                    <ul data-part="impact" className="space-y-2 mb-6">
                       {proj.impact.map((point, idx) => (
-                        <div key={idx} className="flex items-start gap-2 text-xs text-zinc-300">
+                        <li key={idx} className="flex items-start gap-2 text-xs text-zinc-300">
                           <CheckCircle2 className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
                           <span>{point}</span>
-                        </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </div>
 
                   {/* Tags */}
@@ -550,10 +413,10 @@ export default function CasesPage({ onOpenJoin, onOpenContact }) {
                     ))}
                   </div>
 
-                </div>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
       </div>

@@ -2,9 +2,9 @@
 import { ArrowRight } from 'lucide-react';
 import RadarVisual from './RadarVisual';
 
-export default function Hero({ onOpenJoin, onExplorePillars }) {
+export default function Hero({ onExplorePillars }) {
   return (
-    <section id="about" className="relative min-h-[90vh] pt-32 pb-20 lg:pt-40 lg:pb-32 flex items-center overflow-hidden">
+    <section id="about" data-component="home-hero" aria-labelledby="home-title" className="relative min-h-[90vh] pt-32 pb-20 lg:pt-40 lg:pb-32 flex items-center overflow-hidden">
       
       {/* Background ambient lighting */}
       <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-red-600/10 rounded-full blur-[140px] pointer-events-none -z-10" />
@@ -17,7 +17,7 @@ export default function Hero({ onOpenJoin, onExplorePillars }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
           {/* Left Column: Hero Content */}
-          <div className="lg:col-span-7 flex flex-col items-start text-left space-y-6 sm:space-y-8">
+          <div data-part="content" className="lg:col-span-7 flex flex-col items-start text-left space-y-6 sm:space-y-8">
             
             {/* Red Overline */}
             <div className="inline-flex items-center gap-2">
@@ -28,7 +28,7 @@ export default function Hero({ onOpenJoin, onExplorePillars }) {
             </div>
 
             {/* Display Headline matching mockup */}
-            <h1 className="text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white tracking-tight leading-[1.05] sm:leading-[1.04]">
+            <h1 id="home-title" className="text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white tracking-tight leading-[1.05] sm:leading-[1.04]">
               Where sharp <br className="hidden sm:inline" />
               minds move <br className="hidden sm:inline" />
               <span className="text-white">meaningful</span> <br className="hidden sm:inline" />
@@ -44,7 +44,7 @@ export default function Hero({ onOpenJoin, onExplorePillars }) {
             </p>
 
             {/* CTA Buttons & Badges */}
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2">
+            <div data-part="actions" className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2">
               
               {/* Primary Red Button: Meet KCF -> */}
               <button
@@ -69,7 +69,7 @@ export default function Hero({ onOpenJoin, onExplorePillars }) {
           </div>
 
           {/* Right Column: Interactive Radar Logo Visual */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <div data-part="strategy-visual" className="lg:col-span-5 flex justify-center lg:justify-end">
             <RadarVisual />
           </div>
 

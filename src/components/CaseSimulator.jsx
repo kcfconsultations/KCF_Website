@@ -106,7 +106,7 @@ export default function CaseSimulator({ onOpenJoin }) {
   };
 
   return (
-    <section id="simulator" className="relative py-20 lg:py-28 bg-[#09090d] border-t border-zinc-800/80">
+    <section id="simulator" data-component="legacy-case-simulator" aria-labelledby="legacy-simulator-title" className="relative py-20 lg:py-28 bg-[#09090d] border-t border-zinc-800/80">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
@@ -115,7 +115,7 @@ export default function CaseSimulator({ onOpenJoin }) {
             <BrainCircuit className="w-3.5 h-3.5" />
             <span>INTERACTIVE CONSULTING SIMULATOR</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
+          <h2 id="legacy-simulator-title" className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
             Think Like a KCF Consultant
           </h2>
           <p className="text-zinc-400 mt-3 text-base sm:text-lg">
@@ -171,7 +171,7 @@ export default function CaseSimulator({ onOpenJoin }) {
                 <span className="text-xs font-mono uppercase tracking-widest text-red-500 font-bold">
                   DECISION POINT {currentStep + 1} OF {activeCase.steps.length}
                 </span>
-                <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
+                <h3 id="legacy-case-question" className="text-lg sm:text-xl font-bold text-white mt-1">
                   {activeCase.steps[currentStep].question}
                 </h3>
               </div>
@@ -194,29 +194,34 @@ export default function CaseSimulator({ onOpenJoin }) {
                   }
 
                   return (
-                    <div
+                    <button
                       key={idx}
+                      type="button"
+                      data-part="answer-option"
+                      aria-label={option.text}
+                      aria-pressed={isSelected}
+                      aria-disabled={showResult}
                       onClick={() => handleSelectOption(idx)}
-                      className={`p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer text-sm sm:text-base ${cardStyle}`}
+                      className={`block w-full text-left p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer text-sm sm:text-base ${cardStyle}`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="w-6 h-6 rounded-full border border-current flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">
+                      <span className="flex items-start gap-3">
+                        <span aria-hidden="true" className="w-6 h-6 rounded-full border border-current flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">
                           {String.fromCharCode(65 + idx)}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium">{option.text}</p>
+                        </span>
+                        <span className="flex-1">
+                          <span className="block font-medium">{option.text}</span>
                           
                           {/* Feedback text */}
                           {showResult && (isSelected || option.correct) && (
-                            <p className={`mt-2 text-xs sm:text-sm font-normal ${
+                            <span className={`block mt-2 text-xs sm:text-sm font-normal ${
                               option.correct ? 'text-emerald-300' : 'text-red-300'
                             }`}>
                               {option.feedback}
-                            </p>
+                            </span>
                           )}
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
