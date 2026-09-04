@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio } from 'lucide-react';
+import { GLOBE_STAND, getGlobeStandGeometry } from '../lib/globeStandGeometry';
+import { RADAR_LAYOUT, getRadarLayout } from '../lib/radarLayout';
 
 const BRAND_RED = '#ef233c';
 const BRAND_RED_LIGHT = '#ff4d6d';
 const WORLD_MAP_SRC = '/world-map.png';
+const STAND_GEOMETRY = getGlobeStandGeometry();
 
 const HOTSPOTS = [
   {
@@ -107,8 +110,12 @@ function Tooltip({ tooltip }) {
 
   return (
     <div
-      className="pointer-events-none absolute z-50 -translate-x-1/2 -translate-y-[125%] whitespace-nowrap rounded-lg border border-red-500/80 bg-[#0e080a]/95 px-2.5 py-2 font-mono text-white shadow-[0_16px_36px_rgba(239,35,60,0.38),0_4px_14px_rgba(0,0,0,0.95)] backdrop-blur-md"
-      style={{ left: tooltip.x, top: tooltip.y }}
+      data-part="globe-tooltip"
+      className="pointer-events-none absolute z-50 w-48 -translate-x-1/2 -translate-y-[125%] rounded-lg border border-red-500/80 bg-[#0e080a]/95 px-2.5 py-2 font-mono text-white shadow-[0_16px_36px_rgba(239,35,60,0.38),0_4px_14px_rgba(0,0,0,0.95)] backdrop-blur-md"
+      style={{
+        left: tooltip.x,
+        top: tooltip.y,
+      }}
     >
       <div className="mb-1 flex items-center justify-between gap-2.5">
         <span className="text-[9px] font-bold uppercase text-red-400">{tooltip.hotspot.category}</span>
@@ -122,24 +129,25 @@ function Tooltip({ tooltip }) {
   );
 }
 
-function ThreeGlobe({ expanded, onToggle }) {
+function ThreeGlobe({ onToggle, onTooltipChange, renderScale }) {
   const mountRef = useRef(null);
-  const expandedRef = useRef(expanded);
   const onToggleRef = useRef(onToggle);
-  const [tooltip, setTooltip] = useState({
-    visible: false,
-    x: 0,
-    y: 0,
-    hotspot: null,
-  });
-
-  useEffect(() => {
-    expandedRef.current = expanded;
-  }, [expanded]);
+  const onTooltipChangeRef = useRef(onTooltipChange);
+  const renderScaleRef = useRef(renderScale);
+  const resizeRendererRef = useRef(null);
 
   useEffect(() => {
     onToggleRef.current = onToggle;
   }, [onToggle]);
+
+  useEffect(() => {
+    onTooltipChangeRef.current = onTooltipChange;
+  }, [onTooltipChange]);
+
+  useEffect(() => {
+    renderScaleRef.current = renderScale;
+    resizeRendererRef.current?.();
+  }, [renderScale]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -156,7 +164,8 @@ function ThreeGlobe({ expanded, onToggle }) {
       if (disposed || !mountRef.current) return;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+      const halfSpan = GLOBE_STAND.cameraHalfSpan;
+      const camera = new THREE.OrthographicCamera(-halfSpan, halfSpan, halfSpan, -halfSpan, 0.1, 100);
       const renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: true,
@@ -176,9 +185,12 @@ function ThreeGlobe({ expanded, onToggle }) {
 
       camera.position.set(0, 0, 3.15);
 
+      // The stand's bearings fix the axle. Only the child spins about its local Y.
+      const axleGroup = new THREE.Group();
+      axleGroup.rotation.z = STAND_GEOMETRY.axisTilt;
+      scene.add(axleGroup);
       const globeGroup = new THREE.Group();
-      globeGroup.rotation.z = 0.18;
-      scene.add(globeGroup);
+      axleGroup.add(globeGroup);
 
       const textureLoader = new THREE.TextureLoader();
       const mapTexture = textureLoader.load(WORLD_MAP_SRC);
@@ -186,8 +198,15 @@ function ThreeGlobe({ expanded, onToggle }) {
       mapTexture.wrapS = THREE.RepeatWrapping;
       mapTexture.wrapT = THREE.ClampToEdgeWrapping;
 
+      // Keep the radar visible behind the canvas, but never through the globe.
+      // Only the texture overlay and atmosphere may blend; the ocean core is solid.
+      globeGroup.add(new THREE.Mesh(
+        new THREE.SphereGeometry(GLOBE_STAND.sphereRadius, 64, 64),
+        new THREE.MeshBasicMaterial({ color: '#070709', transparent: false, opacity: 1, depthWrite: true }),
+      ));
+
       const earth = new THREE.Mesh(
-        new THREE.SphereGeometry(0.9, 64, 64),
+        new THREE.SphereGeometry(GLOBE_STAND.sphereRadius + 0.001, 64, 64),
         new THREE.MeshBasicMaterial({
           map: mapTexture,
           transparent: true,
@@ -197,7 +216,7 @@ function ThreeGlobe({ expanded, onToggle }) {
       globeGroup.add(earth);
 
       const atmosphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.99, 40, 40),
+        new THREE.SphereGeometry(0.93, 40, 40),
         new THREE.ShaderMaterial({
           side: THREE.BackSide,
           transparent: true,
@@ -217,7 +236,7 @@ function ThreeGlobe({ expanded, onToggle }) {
             uniform vec3 glowColor;
 
             void main() {
-              float intensity = pow(0.72 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.35);
+              float intensity = pow(max(0.0, 0.72 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.35);
               gl_FragColor = vec4(glowColor, intensity * 0.82);
             }
           `,
@@ -235,18 +254,6 @@ function ThreeGlobe({ expanded, onToggle }) {
         }),
       );
       globeGroup.add(wireframe);
-
-      const orbit = new THREE.Mesh(
-        new THREE.RingGeometry(1.08, 1.095, 96),
-        new THREE.MeshBasicMaterial({
-          color: BRAND_RED_LIGHT,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.32,
-        }),
-      );
-      orbit.rotation.x = Math.PI / 2.45;
-      globeGroup.add(orbit);
 
       const hotspotMeshes = HOTSPOTS.map((hotspot) => {
         const position = latLonToVector3(THREE, hotspot.lat, hotspot.lon, 0.925);
@@ -273,16 +280,26 @@ function ThreeGlobe({ expanded, onToggle }) {
         globeGroup.add(pin);
         globeGroup.add(halo);
 
-        return pin;
+        // Invisible, slightly larger mesh keeps the data-dot target comfortable to hit.
+        const hitArea = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 16, 16),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+        );
+        hitArea.position.copy(position);
+        hitArea.userData.hotspot = hotspot;
+        hitArea.userData.pin = pin;
+        hitArea.userData.halo = halo;
+        globeGroup.add(hitArea);
+
+        return hitArea;
       });
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
-      const clock = new THREE.Clock();
+      let previousFrameTime;
+      let elapsed = 0;
       const rotation = {
-        currentX: 0.2,
         currentY: 0.85,
-        targetX: 0.2,
         targetY: 0.85,
       };
       const drag = {
@@ -290,16 +307,17 @@ function ThreeGlobe({ expanded, onToggle }) {
         moved: false,
         x: 0,
         y: 0,
+        startX: 0,
+        startY: 0,
       };
-      let globeScale = expandedRef.current ? 1.22 : 0.98;
-
       function syncSize() {
         const width = container.clientWidth || 160;
         const height = container.clientHeight || 160;
 
-        camera.aspect = width / height;
+        camera.left = -halfSpan * width / height;
+        camera.right = halfSpan * width / height;
         camera.updateProjectionMatrix();
-        renderer.setSize(width, height, false);
+        renderer.setSize(width * renderScaleRef.current, height * renderScaleRef.current, false);
       }
 
       function updatePointer(event) {
@@ -316,20 +334,21 @@ function ThreeGlobe({ expanded, onToggle }) {
         raycaster.setFromCamera(pointer, camera);
 
         const [hit] = raycaster.intersectObjects(hotspotMeshes);
-        hotspotMeshes.forEach((mesh) => mesh.scale.setScalar(1));
+        hotspotMeshes.forEach((mesh) => mesh.userData.pin.scale.setScalar(1));
 
         if (!hit) {
-          setTooltip((current) => (current.visible ? { ...current, visible: false } : current));
+          onTooltipChangeRef.current((current) => (current.visible ? { ...current, visible: false } : current));
           renderer.domElement.style.cursor = drag.active ? 'grabbing' : 'grab';
           return;
         }
 
-        hit.object.scale.setScalar(1.4);
+        hit.object.userData.pin.scale.setScalar(1.4);
         renderer.domElement.style.cursor = 'pointer';
-        setTooltip({
+        const viewportRect = container.closest('[data-part="radar-viewport"]')?.getBoundingClientRect() || rect;
+        onTooltipChangeRef.current({
           visible: true,
-          x: event.clientX - rect.left,
-          y: event.clientY - rect.top,
+          x: Math.min(Math.max(event.clientX - viewportRect.left, 104), viewportRect.width - 104),
+          y: Math.min(Math.max(event.clientY - viewportRect.top, 96), viewportRect.height - 16),
           hotspot: hit.object.userData.hotspot,
         });
       }
@@ -339,6 +358,8 @@ function ThreeGlobe({ expanded, onToggle }) {
         drag.moved = false;
         drag.x = event.clientX;
         drag.y = event.clientY;
+        drag.startX = event.clientX;
+        drag.startY = event.clientY;
         renderer.domElement.setPointerCapture(event.pointerId);
         renderer.domElement.style.cursor = 'grabbing';
       }
@@ -348,9 +369,8 @@ function ThreeGlobe({ expanded, onToggle }) {
           const dx = event.clientX - drag.x;
           const dy = event.clientY - drag.y;
 
-          rotation.targetY += dx * 0.008;
-          rotation.targetX += dy * 0.008;
-          drag.moved = drag.moved || Math.abs(dx) > 2 || Math.abs(dy) > 2;
+          rotation.targetY += (dx + dy * 0.25) * 0.008;
+          drag.moved = drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 4;
           drag.x = event.clientX;
           drag.y = event.clientY;
         }
@@ -367,20 +387,19 @@ function ThreeGlobe({ expanded, onToggle }) {
       }
 
       function onPointerLeave() {
-        drag.active = false;
-        setTooltip((current) => (current.visible ? { ...current, visible: false } : current));
+        // Pointer capture keeps an ongoing drag valid beyond the canvas bounds.
+        onTooltipChangeRef.current((current) => (current.visible ? { ...current, visible: false } : current));
       }
 
       function onWheel(event) {
         event.preventDefault();
         const factor = 0.0032;
-        rotation.targetY += (event.deltaX || (event.shiftKey ? event.deltaY : 0)) * factor;
-        rotation.targetX += event.deltaY * factor;
+        rotation.targetY += (event.deltaX + event.deltaY) * factor;
       }
 
-      function onClick() {
-        raycaster.setFromCamera(pointer, camera);
-        if (!drag.moved && raycaster.intersectObjects(hotspotMeshes).length === 0) {
+      function onClick(event) {
+        const travel = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+        if (!drag.moved && travel <= 4) {
           onToggleRef.current();
         }
       }
@@ -395,29 +414,26 @@ function ThreeGlobe({ expanded, onToggle }) {
 
       resizeObserver = new ResizeObserver(syncSize);
       resizeObserver.observe(container);
+      resizeRendererRef.current = syncSize;
       syncSize();
 
-      function animate() {
+      function animate(frameTime) {
         frameId = requestAnimationFrame(animate);
 
-        const delta = clock.getDelta();
-        const elapsed = clock.getElapsedTime();
-        const targetScale = expandedRef.current ? 1.24 : 0.98;
+        const delta = previousFrameTime === undefined ? 0 : Math.min((frameTime - previousFrameTime) / 1000, 0.05);
+        previousFrameTime = frameTime;
+        elapsed += delta;
 
         if (!drag.active) {
           rotation.targetY += delta * 0.16;
         }
 
-        rotation.currentX += (rotation.targetX - rotation.currentX) * 0.08;
         rotation.currentY += (rotation.targetY - rotation.currentY) * 0.08;
-        globeScale += (targetScale - globeScale) * 0.08;
-
-        globeGroup.rotation.x = rotation.currentX;
         globeGroup.rotation.y = rotation.currentY;
-        globeGroup.scale.setScalar(globeScale);
-        orbit.rotation.z += delta * 0.08;
 
         hotspotMeshes.forEach((mesh, index) => {
+          mesh.visible = true;
+          mesh.userData.halo.visible = true;
           const pulse = 1 + Math.sin(elapsed * 3.4 + index) * 0.24;
 
           mesh.userData.halo.scale.setScalar(pulse);
@@ -427,7 +443,7 @@ function ThreeGlobe({ expanded, onToggle }) {
         renderer.render(scene, camera);
       }
 
-      animate();
+      frameId = requestAnimationFrame(animate);
 
       cleanups.push(() => {
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -454,136 +470,88 @@ function ThreeGlobe({ expanded, onToggle }) {
         disposeThreeScene(sceneInstance, rendererInstance);
       }
 
+      resizeRendererRef.current = null;
+
       container.querySelectorAll('canvas').forEach((canvas) => canvas.remove());
     };
   }, []);
 
   return (
     <div ref={mountRef} data-part="globe-canvas" className="relative h-full w-full">
-      <Tooltip tooltip={tooltip} />
     </div>
   );
 }
 
 function KLetter() {
   return (
-    <div className="relative flex h-[68px] w-[58px] items-center justify-center sm:h-[86px] sm:w-[74px] lg:h-[96px] lg:w-[82px]">
-      <svg className="h-full w-full drop-shadow-[0_0_18px_rgba(239,35,60,0.18)]" fill="none" viewBox="0 0 100 110" aria-hidden="true">
-        <rect fill="#FFFFFF" height="90" width="14" x="12" y="10" />
-        <path d="M 26 58 L 74 12 L 90 12 L 38 60 Z" fill={BRAND_RED} />
-        <path d="M 32 50 L 86 100 L 70 100 L 22 56 Z" fill="#FFFFFF" />
-      </svg>
-    </div>
+    <svg data-part="logo-letter" data-letter="K" className="h-full w-0 min-w-0 flex-1" preserveAspectRatio="none" viewBox="12 10 78 90" aria-hidden="true">
+      <rect fill="#FFFFFF" height="90" width="14" x="12" y="10" />
+      <path d="M 26 58 L 74 12 L 90 12 L 38 60 Z" fill={BRAND_RED} />
+      <path d="M 32 50 L 86 100 L 70 100 L 22 56 Z" fill="#FFFFFF" />
+    </svg>
   );
 }
 
 function FLetter() {
   return (
-    <div className="relative flex h-[68px] w-[56px] items-center justify-center sm:h-[86px] sm:w-[72px] lg:h-[96px] lg:w-[80px]">
-      <svg className="h-full w-full drop-shadow-[0_0_18px_rgba(239,35,60,0.18)]" fill="none" viewBox="0 0 100 110" aria-hidden="true">
-        <rect fill={BRAND_RED} height="13.5" width="84" x="12" y="10" />
-        <rect fill="#FFFFFF" height="90" width="14" x="12" y="10" />
-        <rect fill="#FFFFFF" height="13.5" width="56" x="12" y="48" />
-      </svg>
-    </div>
+    <svg data-part="logo-letter" data-letter="F" className="h-full w-0 min-w-0 flex-1" preserveAspectRatio="none" viewBox="12 10 84 90" aria-hidden="true">
+      <rect fill={BRAND_RED} height="13.5" width="84" x="12" y="10" />
+      <rect fill="#FFFFFF" height="90" width="14" x="12" y="10" />
+      <rect fill="#FFFFFF" height="13.5" width="56" x="12" y="48" />
+    </svg>
   );
 }
 
-function GlobeHolder({ expanded, onToggle }) {
+function GlobeHolder({ layout }) {
+  return (
+    <span data-component="globe-stand" data-part="logo-letter" data-letter="C" className="relative block shrink-0" style={{ width: layout.standWidth, height: layout.standHeight, top: layout.standOffsetY }}>
+      <img
+        src="/globe-stand.png"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        data-part="stand-artwork"
+        className="pointer-events-none absolute select-none"
+        style={STAND_GEOMETRY.imageStyle}
+      />
+    </span>
+  );
+}
+
+function KcfMonogram({ layout, hidden, onToggle }) {
   return (
     <div
-      className={classNames(
-        'relative flex h-[92px] w-[92px] items-center justify-center sm:h-[116px] sm:w-[116px] lg:h-[128px] lg:w-[128px]',
-        expanded && 'z-40',
-      )}
+      data-part="monogram"
+      aria-hidden={hidden}
+      inert={hidden}
+      className="absolute inset-0 z-20 origin-center will-change-transform"
+      style={{
+        opacity: hidden ? 0 : 1,
+        transform: hidden ? 'translateY(-6px) scale(0.9)' : 'translateY(0) scale(1)',
+        transition: 'opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
     >
-      <svg
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible drop-shadow-[0_0_18px_rgba(239,35,60,0.28)]"
-        fill="none"
-        viewBox="0 0 128 128"
-        aria-hidden="true"
+      <button
+        type="button"
+        aria-label="Expand KCF globe"
+        onClick={onToggle}
+        data-part="monogram-letters"
+        className="absolute flex items-start cursor-pointer"
+        style={{ left: layout.rowLeft, top: layout.rowTop, width: layout.rowWidth, height: layout.letterHeight, gap: layout.gap }}
       >
-        <path
-          d="M 91 19 C 69 3 32 14 22 45 C 12 77 34 112 70 112 C 78 112 86 110 93 106"
-          stroke="rgba(255,255,255,0.98)"
-          strokeLinecap="round"
-          strokeWidth="11"
-        />
-        <path
-          d="M 93 15 C 67 -6 22 8 10 45 C -3 84 25 124 68 124 C 79 124 90 121 99 116"
-          stroke="rgba(239,35,60,0.42)"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <path d="M 48 25 L 77 105" stroke="rgba(255,255,255,0.9)" strokeLinecap="round" strokeWidth="3.5" />
-        <circle cx="48" cy="25" fill={BRAND_RED} r="5.5" />
-        <circle cx="77" cy="105" fill={BRAND_RED} r="5.5" />
-        <path d="M 70 108 L 58 123" stroke="rgba(255,255,255,0.9)" strokeLinecap="round" strokeWidth="4" />
-        <path d="M 35 124 L 82 124" stroke={BRAND_RED} strokeLinecap="round" strokeWidth="6" />
-      </svg>
-
-      <div
-        className={classNames(
-          'relative z-10 rounded-full transition-[height,width,filter] duration-700 ease-out',
-          expanded
-            ? 'h-[126px] w-[126px] sm:h-[160px] sm:w-[160px] lg:h-[178px] lg:w-[178px] drop-shadow-[0_0_34px_rgba(239,35,60,0.34)]'
-            : 'h-[74px] w-[74px] sm:h-[94px] sm:w-[94px] lg:h-[104px] lg:w-[104px] drop-shadow-[0_0_18px_rgba(239,35,60,0.24)]',
-        )}
-      >
-        <ThreeGlobe expanded={expanded} onToggle={onToggle} />
-      </div>
-
-      <svg
-        className="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible"
-        fill="none"
-        viewBox="0 0 128 128"
-        aria-hidden="true"
-      >
-        <path
-          d="M 21 45 C 13 72 28 100 54 109"
-          stroke="rgba(255,255,255,0.42)"
-          strokeLinecap="round"
-          strokeWidth="5"
-        />
-        <path
-          d="M 12 47 C 5 75 20 107 49 119"
-          stroke="rgba(239,35,60,0.35)"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-      </svg>
-    </div>
-  );
-}
-
-function KcfWordmark() {
-  return (
-    <div className="mt-3 flex select-none flex-col items-start space-y-1 font-mono text-[9px] font-bold tracking-[0.24em] sm:mt-4 sm:text-[10px] sm:tracking-[0.28em] lg:text-[11px]">
-      {['KATALYST', 'CONSULTING', 'FORUM'].map((word) => (
-        <div key={word} className="flex items-center">
-          <span className="w-4 font-black text-[#ff2442]">{word[0]}</span>
-          <span className="text-white">{word.slice(1)}</span>
-        </div>
-      ))}
-      <div className="mt-1 h-0.5 w-full bg-[#ff2442] shadow-[0_0_10px_#ff2442]" />
-    </div>
-  );
-}
-
-function KcfMonogram({ expanded, onToggle }) {
-  return (
-    <div
-      className={classNames(
-        'relative flex flex-col items-center justify-center transition-transform duration-700 ease-out',
-        expanded ? 'scale-[1.12]' : 'scale-100',
-      )}
-    >
-      <div className="flex select-none items-center justify-center gap-1 sm:gap-2">
         <KLetter />
-        <GlobeHolder expanded={expanded} onToggle={onToggle} />
+        <GlobeHolder layout={layout} />
         <FLetter />
+      </button>
+      <div data-part="wordmark" className="absolute inset-x-0 top-[58%] flex flex-col items-center font-mono text-[11px] font-bold tracking-[0.24em] sm:text-[12px]">
+        {['KATALYST', 'CONSULTING', 'FORUM'].map((word) => (
+          <span key={word} className="leading-relaxed">
+            <span className="text-[#ff2442]">{word[0]}</span>
+            <span className="text-white">{word.slice(1)}</span>
+          </span>
+        ))}
+        <span className="mt-2 h-0.5 w-24 bg-[#ff2442] shadow-[0_0_10px_#ff2442]" />
       </div>
-      <KcfWordmark />
     </div>
   );
 }
@@ -609,98 +577,117 @@ function RadarBadge({ badge }) {
 }
 
 export default function RadarVisual() {
-  const [rotateX, setRotateX] = useState(0);
-  const [rotateY, setRotateY] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const containerRef = useRef(null);
+  const [phase, setPhase] = useState('collapsed');
+  const [diameter, setDiameter] = useState(280);
+  const [tooltip, setTooltip] = useState({ visible: false, x: 0, y: 0, hotspot: null });
+  const ringRef = useRef(null);
+  const isolated = phase !== 'collapsed';
+  const layout = getRadarLayout(diameter);
+  const globeScale = phase === 'expanded' ? layout.expansionScale : 1;
+  // Preserve detail while the CSS transform scales the visual canvas.
+  const renderScale = phase === 'collapsed' ? 1 : layout.expansionScale;
+  const center = isolated ? { x: diameter / 2, y: diameter / 2 } : layout.globeCenter;
 
-  const updateTilt = useCallback((event) => {
-    if (!containerRef.current) return;
-
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = event.clientX - rect.left - rect.width / 2;
-    const y = event.clientY - rect.top - rect.height / 2;
-
-    setRotateX(-(y / rect.height) * 16);
-    setRotateY((x / rect.width) * 16);
+  useEffect(() => {
+    const ring = ringRef.current;
+    const updateSize = () => setDiameter(ring.clientWidth);
+    const observer = new ResizeObserver(updateSize);
+    updateSize();
+    observer.observe(ring);
+    return () => observer.disconnect();
   }, []);
 
-  const resetTilt = useCallback(() => {
-    setRotateX(0);
-    setRotateY(0);
-    setIsHovered(false);
-  }, []);
+  // Keep one live canvas: move first, grow second; reverse that sequence on close.
+  useEffect(() => {
+    if (phase === 'centering') {
+      const timer = setTimeout(() => setPhase('expanded'), RADAR_LAYOUT.centerDuration);
+      return () => clearTimeout(timer);
+    }
+    if (phase === 'shrinking') {
+      const timer = setTimeout(() => setPhase('collapsed'), RADAR_LAYOUT.expandDuration);
+      return () => clearTimeout(timer);
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    if (!isolated) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setPhase('shrinking');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isolated]);
 
   const toggleExpanded = useCallback(() => {
-    setIsExpanded((current) => !current);
+    setPhase((current) => current === 'collapsed' || current === 'shrinking' ? 'centering' : 'shrinking');
   }, []);
 
+  const badgeStyle = {
+    opacity: isolated ? 0 : 1,
+    transform: isolated ? 'scale(0.88)' : 'scale(1)',
+    transformOrigin: 'center',
+    transition: 'opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1)',
+    willChange: 'opacity, transform',
+    pointerEvents: 'none',
+  };
+
   return (
-    <figure data-component="strategy-radar" className="relative flex select-none items-center justify-center p-4">
-      <figcaption className="sr-only">KCF strategy engine: interactive globe and advisory themes.</figcaption>
-      <div className="pointer-events-none absolute -z-10 h-72 w-72 rounded-full bg-red-600/15 blur-3xl sm:h-96 sm:w-96" />
-
-      <div
-        ref={containerRef}
-        id="strategy-engine"
-        data-part="engine-card"
-        onMouseMove={updateTilt}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={resetTilt}
-        style={{
-          perspective: '1000px',
-          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
-          transition: isHovered ? 'transform 0.1s ease-out' : 'transform 0.5s ease-out',
-        }}
-        className={classNames(
-          'group relative flex h-[340px] w-[340px] items-center justify-center overflow-hidden rounded-3xl border border-zinc-800/80 bg-[#0c0c10]/90 p-6 shadow-2xl sm:h-[420px] sm:w-[420px] lg:h-[460px] lg:w-[460px]',
-          isExpanded && 'border-red-500/45 shadow-red-950/40 lg:h-[500px] lg:w-[500px]',
-        )}
-      >
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,36,66,0.16)_0%,rgba(12,12,16,0.18)_62%,rgba(12,12,16,0.92)_100%)]" />
-
-        <div className="absolute left-5 top-5 z-30 flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-900/90">
-            <Radio className="h-4 w-4 animate-pulse text-red-400 transition-colors" />
-          </div>
+    <figure data-component="strategy-radar" data-phase={phase} className="relative flex select-none items-center justify-center p-4">
+      <figcaption className="sr-only">KCF strategy engine. Click the globe to expand or restore the logo. Escape also restores the logo.</figcaption>
+      <div id="strategy-engine" data-part="engine-card" className="relative flex h-[340px] w-[340px] items-center justify-center overflow-hidden rounded-3xl border border-zinc-800/80 bg-[#0c0c10]/90 p-6 shadow-2xl sm:h-[420px] sm:w-[420px] lg:h-[460px] lg:w-[460px]">
+        <div data-part="radar-grid" aria-hidden="true" className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40" />
+        <div aria-hidden="true" className="pointer-events-none absolute left-5 top-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-900/90">
+          <Radio className="h-4 w-4 text-red-400" />
         </div>
 
-        <div className="relative flex h-[280px] w-[280px] items-center justify-center rounded-full border border-zinc-800 sm:h-[340px] sm:w-[340px] lg:h-[370px] lg:w-[370px]">
-          <div className="absolute inset-0 rounded-full border border-red-500/30 transition-colors group-hover:border-red-500/50" />
-          <div className="absolute inset-4 rounded-full border border-dashed border-zinc-700/60 animate-spin-slow" />
-          <div className="absolute inset-10 rounded-full border border-zinc-800/80 border-b-red-500/40 border-t-red-500/60 animate-spin-reverse-slow" />
-          <div className="absolute inset-16 rounded-full border border-zinc-800 bg-zinc-950/70 backdrop-blur-sm" />
-
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full" style={{ animation: 'spinSlow 6s linear infinite' }}>
-            <div className="h-1/2 w-1/2 origin-bottom-right rounded-tl-full bg-gradient-to-br from-red-600/35 via-red-600/5 to-transparent" />
+        <div ref={ringRef} data-part="radar-viewport" className="relative h-[280px] w-[280px] shrink-0 sm:h-[340px] sm:w-[340px] lg:h-[370px] lg:w-[370px]">
+          <div data-part="radar-decoration" aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {/* A is the outermost circle; B is the next circle, 16px inside it. */}
+            <div data-ring="A" className="absolute inset-0 rounded-full border border-red-500/30" />
+            <div data-ring="B" style={{ inset: RADAR_LAYOUT.ringBInset }} className="absolute rounded-full border border-dashed border-zinc-700/60" />
+            <div className="absolute inset-10 rounded-full border border-zinc-800/80 border-b-red-500/40 border-t-red-500/60 animate-spin-reverse-slow" />
+            <div className="absolute inset-16 rounded-full border border-zinc-800 bg-zinc-950/70" />
+            <div className="absolute inset-0 overflow-hidden rounded-full animate-spin-slow">
+              <div className="h-1/2 w-1/2 origin-bottom-right rounded-tl-full bg-gradient-to-br from-red-600/25 via-red-600/5 to-transparent" />
+            </div>
+          </div>
+          <div data-part="radar-badges" aria-hidden="true" className="absolute inset-0" style={badgeStyle}>
+            {RADAR_BADGES.map((badge) => <RadarBadge key={badge.label} badge={badge} />)}
           </div>
 
-          {RADAR_BADGES.map((badge) => (
-            <RadarBadge key={badge.label} badge={badge} />
-          ))}
+          <KcfMonogram layout={layout} hidden={isolated} onToggle={toggleExpanded} />
 
-          <div className="relative z-30 flex h-[210px] w-[240px] items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] sm:h-[250px] sm:w-[300px] lg:h-[270px] lg:w-[330px]">
-            <div className="pointer-events-none absolute inset-x-8 bottom-6 top-6 rounded-full bg-red-600/10 blur-xl" />
-            <KcfMonogram expanded={isExpanded} onToggle={toggleExpanded} />
+          <div
+            data-part="mounted-globe"
+            data-rendered-diameter={phase === 'expanded' ? layout.expandedDiameter : layout.collapsedCanvasSize * GLOBE_STAND.sphereRadius / GLOBE_STAND.cameraHalfSpan}
+            className="absolute z-30 origin-center will-change-transform"
+            style={{
+              left: center.x,
+              top: center.y,
+              width: layout.collapsedCanvasSize,
+              height: layout.collapsedCanvasSize,
+              transform: `translate(-50%, -50%) scale(${globeScale})`,
+              transition: `left ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, top ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, transform ${RADAR_LAYOUT.expandDuration}ms ${RADAR_LAYOUT.motionEasing}`,
+            }}
+          >
+            <ThreeGlobe onToggle={toggleExpanded} onTooltipChange={setTooltip} renderScale={renderScale} />
           </div>
-
-          <div className="pointer-events-none absolute h-px w-full bg-gradient-to-r from-transparent via-zinc-800 to-transparent" />
-          <div className="pointer-events-none absolute h-full w-px bg-gradient-to-b from-transparent via-zinc-800 to-transparent" />
+          <Tooltip tooltip={tooltip} />
         </div>
 
         <div className="absolute inset-x-0 bottom-4 z-40 flex items-center justify-center">
           <button
             type="button"
-            aria-expanded={isExpanded}
+            aria-expanded={isolated}
             aria-controls="strategy-engine"
             data-part="expand-engine"
             onClick={toggleExpanded}
-            className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 font-mono text-[11px] text-zinc-300 shadow-md transition-colors hover:border-red-500/50 hover:bg-red-950/60"
+            className={classNames(
+              'items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 font-mono text-[11px] text-zinc-300 hover:border-red-500/50',
+              isolated ? 'sr-only focus-visible:not-sr-only focus-visible:inline-flex' : 'inline-flex',
+            )}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-            <span>{isExpanded ? 'COLLAPSE STRATEGY ENGINE' : 'KATALYST STRATEGY ENGINE'}</span>
+            {isolated ? 'Restore KCF logo' : 'KATALYST STRATEGY ENGINE'}
           </button>
         </div>
       </div>

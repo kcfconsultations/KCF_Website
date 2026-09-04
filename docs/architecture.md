@@ -69,6 +69,31 @@ Answers are shipped to the browser: this is practice, not a secure exam.
 - `index.html` loads Google Fonts with local fallbacks.
 - `/kcf-logo.png` is used throughout. The current globe loads `/world-map.png`;
   `public/world-map.svg` is available but not the active texture.
+- The hero's C uses the supplied transparent image, copied without alteration to
+  `public/globe-stand.png`. `src/lib/globeStandGeometry.js` records the 1254-pixel
+  artwork coordinates: main C-band bounds y=190–1110 (excluding the knob/bracket),
+  bearing contacts (678, 401) and (720, 925), a 3-pixel overlap
+  under the connector caps, and the crop/framing ratios. The globe uses an
+  orthographic camera, a fixed tilted axle parent, and a spinning child. The image
+  aligns the globe to both caps while collapsed. Drag/wheel change axial rotation.
+  Recalibrate these coordinates if the stand artwork changes.
+- `src/lib/radarLayout.js` defines the outer ring A, ring B (16px inset), and the
+  third background ring (40px inset).
+  K/F and the main C band's outer top/bottom edges share a height of 27% of A's
+  diameter and fit inside B. The PNG is scaled by that band, not its image bounds;
+  its knob and lower hardware protrude naturally. K/F width is 20% of A's diameter.
+  The full name is 11px on mobile and 12px from the small breakpoint. The live canvas
+  is a sibling of the static mark, positioned in the same ring coordinate space.
+  Expansion uses `collapsed → centering (560ms) → expanded (1100ms growth)` with a
+  CSS transform scale and symmetric ease-in-out curve; the globe's target diameter
+  is exactly the third ring's diameter. The canvas increases its internal render
+  resolution during that transform, preserving globe detail. Data pins, halos and
+  hover details remain available in both collapsed and expanded states. Tooltip cards
+  are fixed-width, unscaled overlays constrained to the radar viewport. The monogram,
+  full name and three badges fade and contract independently, while the grid, rings and radar sweep remain
+  intact. An opaque sphere under the map blocks background bleed-through; canvas
+  space outside the globe remains transparent. Click/Escape reverses through `shrinking` before returning
+  to the stand. The card/rings keep their dimensions and the canvas is not remounted.
 - `src/App.css` and starter Vite/React SVGs are retained but not imported by the app.
 
 ## Retained but not mounted

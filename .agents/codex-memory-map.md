@@ -25,6 +25,27 @@ repository files are the shared project context, not a transcript of CLI session
 - `RadarVisual` contains the current dynamic Three.js globe, hover hotspots and tilt;
   `/world-map.png` is its texture. Preserve scene disposal, pointer handling and
   existing visual work when editing semantics. `/kcf-logo.png` is the shared brand asset.
+- The hero monogram's C is now `public/globe-stand.png`, copied unchanged from the
+  supplied transparent stand image in `.agents/input/`. `src/lib/globeStandGeometry.js`
+  calibrates its two bearing contacts, crop, globe center/radius and orthographic camera.
+  Keep the axle fixed; drag/wheel/autospin rotate only around it. Collapsed mounting
+  remains calibrated to the stand. Expansion now deliberately detaches the globe:
+  `src/lib/radarLayout.js` defines ring A, ring B (16px inset), and the third ring
+  (40px inset), plus common visible letter height and shared ring-space coordinates.
+  The mark fits inside B. A single canvas moves to center for 560ms, then grows for
+  1100ms to the third ring's edge (A minus 80px) using CSS transform scale and a
+  symmetric ease-in-out curve. Keep higher internal WebGL resolution while
+  transformed. Globe data pins, halos and hover details remain visible when expanded.
+  The hover card is a fixed-width, viewport-clamped sibling of the transformed globe;
+  do not place it in the scaled canvas. Marker hit areas are intentionally larger than
+  their visible dots.
+  Main C-band bounds are y=190–1110 in the source PNG; align those edges to K/F,
+  not the PNG box or knob. Shared band/K/F height is 27% of A, K/F width is 20%.
+  Keep artwork offsets and bearing coordinates in the same scale. Full name: 11/12px.
+  Stand, K/F, wordmark and badges fade/contract independently; grid/rings/sweep stay
+  visible behind an opaque globe core. Only the canvas outside the globe is transparent.
+  Click again or Escape shrinks then
+  restores the mark. Do not reintroduce whole-scene scaling or remount the canvas.
 
 ## Markup contract
 
@@ -68,6 +89,10 @@ repository files are the shared project context, not a transcript of CLI session
 - Run `npm run lint`, `npm test`, `npm run build` after changes.
 - `tests/dom-contract.test.js`: seven Node/Vite/React-render checks, no extra test
   dependencies. Browser checklist and limitations: `docs/testing.md`.
+- `tests/globe-stand.test.js`: three geometry/asset checks; 10 total tests. Stand
+  alignment was visually checked on desktop/mobile in the original mounted version.
+- `tests/radar-layout.test.js` adds four checks for B containment, third-ring sizing,
+  collapsed stand registration and main-band baseline alignment (14 tests total).
 - Large Three.js chunk warning is expected; dynamic import does not make that chunk small.
 - Update this map and relevant docs whenever composition, data ownership, deployment
   or DOM contracts change. Check `git status` and preserve unrelated working edits.
