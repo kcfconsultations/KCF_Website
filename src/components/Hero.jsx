@@ -23,12 +23,15 @@ export default function Hero({ onExplorePillars }) {
             <div className="inline-flex items-center gap-2">
               <span className="h-[2px] w-6 bg-red-600 inline-block" />
               <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-red-500 font-mono">
-                KATALYST CONSULTING FORUM
+                OFFICIAL CONSULTING SOCIETY OF KIIT UNIVERSITY
               </span>
             </div>
 
             {/* Display Headline matching mockup */}
             <h1 id="home-title" className="text-4xl sm:text-6xl xl:text-7xl font-extrabold text-white tracking-tight leading-[1.05] sm:leading-[1.04]">
+              <span className="block mb-3 text-xl sm:text-2xl xl:text-3xl text-red-500 font-mono font-bold tracking-[0.08em]">
+                KCF KIIT
+              </span>
               Where sharp <br className="hidden sm:inline" />
               minds move <br className="hidden sm:inline" />
               <span className="text-white">meaningful</span> <br className="hidden sm:inline" />
@@ -39,8 +42,7 @@ export default function Hero({ onExplorePillars }) {
 
             {/* Subtext Paragraph */}
             <p className="text-base sm:text-lg lg:text-xl text-zinc-400 font-normal leading-relaxed max-w-2xl">
-              KCF is a collective of ambitious problem-solvers. We bring analytical clarity, 
-              collaborative energy, and a bias toward action to the questions that matter.
+              Katalyst Consulting Forum (KCF) is the official student-led consulting society of KIIT University. We bring analytical clarity, collaborative energy, and a bias toward action to the questions that matter.
             </p>
 
             {/* CTA Buttons & Badges */}
