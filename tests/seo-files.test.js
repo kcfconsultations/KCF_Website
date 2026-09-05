@@ -9,14 +9,19 @@ test('homepage exposes canonical SEO metadata and valid Organization JSON-LD', a
 
   assert.match(html, /<title>KCF KIIT \| Katalyst Consulting Forum<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/kcfkiit\.in\/" \/>/);
-  assert.match(html, /name="description"/);
+  assert.match(
+    html,
+    /KCF KIIT, the Katalyst Consulting Forum at KIIT, brings students together for consulting, strategy, problem solving, case competitions, and industry exposure\./,
+  );
 
   const jsonLd = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(jsonLd.length, 2, 'Organization and WebSite JSON-LD must be present');
 
   const [organization, website] = jsonLd.map((match) => JSON.parse(match[1]));
   assert.equal(organization['@type'], 'Organization');
-  assert.equal(organization.url, 'https://kcfkiit.in/');
+  assert.equal(organization.name, 'Katalyst Consulting Forum');
+  assert.equal(organization.alternateName, 'KCF KIIT');
+  assert.equal(organization.url, 'https://kcfkiit.in');
   assert.equal(organization.parentOrganization.name, 'KIIT University');
   assert.equal(website['@type'], 'WebSite');
   assert.equal(website.name, 'KCF KIIT');

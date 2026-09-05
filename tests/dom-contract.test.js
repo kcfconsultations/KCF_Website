@@ -30,6 +30,8 @@ test('home has one main landmark, a skip target, and valid ID references', async
   assert.equal((markup.match(/<h1\b/g) || []).length, 1);
   assert.match(markup, /href="#main-content"/);
   assert.match(markup, /data-page="home"/);
+  assert.match(markup, /Katalyst Consulting Forum, KIIT/);
+  assert.match(markup, /KCF KIIT is the Katalyst Consulting Forum at KIIT\./);
   checkReferences(markup);
 });
 
