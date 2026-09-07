@@ -45,6 +45,7 @@ needed for the website.
 ## Project guide
 
 - [Architecture and component ownership](docs/architecture.md)
+- [Continuous integration and GitHub Actions](docs/continuous-integration.md)
 - [Semantic markup and identification conventions](docs/ui-conventions.md)
 - [Verification and browser checklist](docs/testing.md)
 - [Static deployment and legacy API](docs/deployment.md)

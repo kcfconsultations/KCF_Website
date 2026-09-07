@@ -102,6 +102,11 @@ repository files are the shared project context, not a transcript of CLI session
 ## Validation and maintenance
 
 - Run `npm run lint`, `npm test`, `npm run build` after changes.
+- `.github/workflows/ci.yml` runs those same checks on pull requests, pushes to
+  `main`, and manual dispatch. It is validation-only: Cloudflare Pages remains the
+  sole deployment owner and the workflow must not acquire deployment secrets.
+- `docs/continuous-integration.md` explains the CI stages, failure workflow, and the
+  manual branch-protection setup for future maintainers.
 - `tests/dom-contract.test.js` covers routed SSR markup and crawlable internal links.
   `tests/seo-files.test.js` covers the metadata registry, JSON-LD, robots and sitemap.
   Browser checklist and limitations: `docs/testing.md`.
