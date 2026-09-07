@@ -30,8 +30,8 @@ needed for the website.
 
 ## Current product behavior
 
-- Navigation switches React state between Home, Cases, and Members. It is not URL
-  routing: reload returns to Home and browser Back does not switch views.
+- Navigation uses clean client routes: `/`, `/cases`, and `/members`. Browser history,
+  direct loading, and refresh are supported. Connect remains a dialog, not a route.
 - Home includes a timed introduction, Three.js globe, pillar dialogs, and contact CTA.
 - Cases includes two locally scored scenarios and four bundled case studies.
 - Members and Connect are intentionally **coming-soon previews**.
@@ -55,7 +55,9 @@ loaded Three.js. Installed versions are recorded in `package-lock.json`.
 
 ## Deployment
 
-Build and publish `dist/`. Cloudflare Pages settings: repository root, build command
-`npm run build`, output directory `dist`, no frontend environment variables.
-`wrangler.jsonc` also describes a Workers static-assets deployment with SPA fallback.
+Build and publish `dist/`. The build emits `index.html`, `cases.html`, `members.html`,
+and `404.html`; Cloudflare serves the named pages at extensionless URLs. Cloudflare
+Pages settings: repository root, build command `npm run build`, output directory
+`dist`, no frontend environment variables. `wrangler.jsonc` also describes an
+equivalent Workers static-assets deployment with custom-404 handling.
 The production frontend does not use `server/`. See the deployment guide for details.

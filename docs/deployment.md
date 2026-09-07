@@ -14,15 +14,22 @@ Publish `dist/`, not source or `server/`. Vite copies `public/` assets. No front
 secrets/environment variables are required.
 
 Cloudflare Pages settings: repository root, `npm run build`, output `dist`.
-`wrangler.jsonc` describes the alternative Workers static-assets path at `./dist`,
-with `not_found_handling: single-page-application`. Neither runs Express. Wrangler
-is not installed as a project dependency.
+The build creates `index.html`, `cases.html`, and `members.html`; Cloudflare serves
+them as `/`, `/cases`, and `/members`. A top-level `404.html` gives unknown paths a
+real 404 response rather than a soft-404 homepage. `wrangler.jsonc` describes the
+alternative Workers static-assets path at `./dist`, with `404-page` handling and
+automatic extensionless HTML routing. Neither deployment runs Express. Wrangler is
+not installed as a project dependency.
 
 `public/_headers` configures immutable caching for hashed `/assets/*` and basic
-content-type/referrer headers. There is **no `public/_redirects`** in the current
-checkout; older docs incorrectly claimed one existed. Verify the chosen host's
-fallback before introducing URL routes; current navigation uses state, not paths.
-The commands above do not deploy anything.
+content-type/referrer headers. There is no `public/_redirects`: route documents are
+real static assets, so a wildcard SPA rewrite is unnecessary and would weaken 404
+handling. The commands above do not deploy anything.
+
+`src/config/site.js` is the canonical route/SEO registry. The build-time route script
+derives every static HTML shell from Vite's built `index.html`, so hashed assets remain
+shared. Keep route paths in that registry, React `Routes`, the sitemap, and tests in
+sync when adding a page.
 
 Three.js is dynamically imported, but its chunk currently exceeds Vite's 500 kB
 warning threshold. A successful build can include this warning.

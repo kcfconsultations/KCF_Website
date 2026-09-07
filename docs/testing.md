@@ -8,9 +8,9 @@ npm test
 npm run build
 ```
 
-`tests/dom-contract.test.js` uses Node's built-in runner, Vite's JSX loader, and
-React server rendering. No additional test dependency or external provider request
-is needed. Checks cover main/skip-link structure, unique IDs and ARIA targets,
+`tests/dom-contract.test.js` uses Node's built-in runner, Vite's JSX loader, React
+server rendering, and an in-memory router. No external provider request is needed.
+Checks cover routes, crawlable navigation, main/skip-link structure, unique IDs and ARIA targets,
 pillar buttons, case structure, Member controls, hidden duplicate ticker quotes,
 retained components, and case-data invariants.
 
@@ -23,8 +23,9 @@ Use desktop (1440 × 1000) and mobile (390 × 844).
 
 1. Let the intro finish. Confirm one main and one page-level h1; keyboard-activate
    the skip link and check focus/scroll position.
-2. Navigate Home → Cases → Members with header and footer. Check selected-page state
-   and main focus. Mobile menu state must match visibility and close after selection.
+2. Navigate `/` → `/cases` → `/members` with header and footer. Check URL, active-link
+   state, main focus, Back/Forward, and a direct refresh on each page. Mobile menu
+   state must match visibility and close after selection.
 3. Keyboard-open each pillar. Check dialog name, scrolling, Tab/Shift+Tab containment,
    Escape dismissal, and focus return to its trigger. Background must be inert.
 4. Open Connect; switch audiences and check pressed state/detail content. Test close,
@@ -38,13 +39,20 @@ Use desktop (1440 × 1000) and mobile (390 × 844).
    mailing-list integration test.
 8. Inspect globe expansion, card layout, dialog overflow, focus outlines, horizontal
    overflow and console errors. Also check reduced motion.
+9. Inspect the document head at every route: title, description, canonical, Open
+   Graph URL, and JSON-LD must match the current route. Check an unknown URL returns
+   the static 404 after deployment.
 
 Keep transient screenshots under `output/playwright/`.
 
-## Last verification: 2026-09-04
+## Last verification: 2026-09-07
 
-- Lint: clean. DOM-contract tests: 7/7 passed. Production build: passed with the
+- Lint: clean. Full test suite: 19/19 passed. Production build emits distinct home,
+  Cases, Members, and 404 HTML plus the 1200×630 social card. It passed with the
   existing large Three.js chunk warning.
+- Browser routing passed against the production preview: header navigation changed
+  `/` → `/cases` → `/members`, a direct Cases reload retained its page/title, and
+  Back/Forward restored the matching URL and title. No browser console errors appeared.
 - Browser: keyboard pillar opening, Tab containment, Escape and trigger focus
   restoration passed. Page navigation correctly focused main.
 - Simulator: answer locking, retry, scenario switching and filters passed; the

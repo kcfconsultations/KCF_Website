@@ -1,11 +1,11 @@
 # Architecture and ownership
 
-Last checked against working source: 2026-09-04.
+Last checked against working source: 2026-09-07.
 
 ## Runtime composition
 
 ```text
-index.html → src/main.jsx (StrictMode) → App.jsx
+index.html → src/main.jsx (StrictMode + BrowserRouter) → App.jsx
   ├─ RupeeLoader → LogoIntroSequence → interactive phase
   ├─ Navbar
   ├─ main#main-content
@@ -21,10 +21,18 @@ index.html → src/main.jsx (StrictMode) → App.jsx
   └─ ContactModal → ModalDialog (portal to document.body)
 ```
 
-App owns the selected page, introduction phase, contact visibility, and event-form
-URL. Navigation scrolls to the top and focuses main. `about` and `focus` IDs are
-preserved; “Meet KCF” scrolls to `focus`. There is no router/history integration,
-global store, authentication, database, or persistence layer.
+React Router owns the selected route: `/`, `/cases`, or `/members`. App owns the
+introduction phase, contact visibility, and event-form URL. Route changes scroll to
+the top and focus main; browser Back/Forward and direct loading are supported.
+`about` and `focus` remain home-page IDs; “Meet KCF” returns to `/#focus`. Connect is
+intentionally a dialog without a URL. There is no global store, authentication,
+database, or persistence layer.
+
+`src/config/site.js` is the single registry for routes, canonical site identity, and
+per-route metadata. `RouteSeo` updates the document head after client navigation;
+`scripts/generate-static-routes.mjs` uses the same registry to emit route-specific
+HTML shells at build time. This separation keeps future backend or SSR migration
+isolated from the page components.
 
 ## Component responsibilities
 
@@ -32,7 +40,7 @@ All component filenames below are under `src/components/`.
 
 | Source | Owns |
 | --- | --- |
-| `Navbar.jsx` | Desktop/mobile navigation, active page and mobile disclosure |
+| `Navbar.jsx` | Crawlable desktop/mobile route navigation and mobile disclosure |
 | `Hero.jsx` | Home heading, introduction, Meet KCF action and visual |
 | `RadarVisual.jsx` | WebGL globe, map texture, hotspots/tooltips, tilt, expansion and Three.js cleanup |
 | `PillarsGrid.jsx` | Four pillar definitions, decorative spotlight and selected pillar |
@@ -43,6 +51,7 @@ All component filenames below are under `src/components/`.
 | `MembersPage.jsx` | Directory/Network/Work preview and illustrative network controls |
 | `ContactModal.jsx` | Audience preview, email copy, social links; not an inquiry form |
 | `Footer.jsx` | Navigation/contact links and local-only newsletter demo |
+| `RouteSeo.jsx` | Title, canonical, social metadata and JSON-LD after client navigation |
 | `KineticKcfMarquee.jsx` | Strategy ribbon with accessible duplicate suppression |
 | `RupeeLoader.jsx`, `LogoIntroSequence.jsx` | Timed visual intro, not measured network/asset loading |
 
@@ -69,6 +78,8 @@ Answers are shipped to the browser: this is practice, not a secure exam.
 - `index.html` loads Google Fonts with local fallbacks.
 - `/kcf-logo.png` is used throughout. The current globe loads `/world-map.png`;
   `public/world-map.svg` is available but not the active texture.
+- `/kcf-social-card.png` is the 1200×630 Open Graph/Twitter preview; regenerate it
+  after brand changes with `scripts/generate-social-card.ps1`.
 - The hero's C uses the supplied transparent image, copied without alteration to
   `public/globe-stand.png`. `src/lib/globeStandGeometry.js` records the 1254-pixel
   artwork coordinates: main C-band bounds y=190–1110 (excluding the knob/bracket),

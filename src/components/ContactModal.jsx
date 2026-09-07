@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, Radio, Sparkles, X } from 'lucide-react';
 import ModalDialog from './ModalDialog';
+import { SITE } from '../config/site.js';
 
 const channels = [
   {
@@ -162,7 +163,7 @@ export default function ContactModal({ isOpen, onClose }) {
 
             <div data-part="social-links" className="flex flex-wrap gap-3">
               <a
-                href="https://www.linkedin.com/company/kcf-kiit/posts/?feedView=all"
+                href={SITE.linkedinUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-mono transition-all"
@@ -171,7 +172,7 @@ export default function ContactModal({ isOpen, onClose }) {
                 <span>LinkedIn</span>
               </a>
               <a
-                href="https://www.instagram.com/kcf_kiit?igsi=MTU2cDVheHl3dTNiMg=="
+                href={SITE.instagramUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-mono transition-all"

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Mail } from 'lucide-react';
+import { ROUTES, SITE } from '../config/site.js';
 
-export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
+export default function Footer({ onOpenJoin, onOpenContact }) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -37,7 +39,7 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
             {/* Social Icons & Email */}
             <div className="flex items-center gap-3 pt-2">
               <a 
-                href="https://www.linkedin.com/company/kcf-kiit/posts/?feedView=all" 
+                href={SITE.linkedinUrl}
                 target="_blank" 
                 rel="noreferrer"
                 aria-label="LinkedIn @kcf-kiit"
@@ -50,7 +52,7 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
               </a>
               
               <a 
-                href="https://www.instagram.com/kcf_kiit?igsi=MTU2cDVheHl3dTNiMg==" 
+                href={SITE.instagramUrl}
                 target="_blank" 
                 rel="noreferrer"
                 aria-label="Instagram @kcf_kiit"
@@ -80,28 +82,28 @@ export default function Footer({ onSelectPage, onOpenJoin, onOpenContact }) {
             </h2>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <button 
-                  onClick={() => onSelectPage && onSelectPage('home')}
+                <Link
+                  to={ROUTES.home.path}
                   className="hover:text-red-400 transition-colors cursor-pointer text-left"
                 >
                   Home / Overview
-                </button>
+                </Link>
               </li>
               <li>
-                <button 
-                  onClick={() => onSelectPage && onSelectPage('cases')}
+                <Link
+                  to={ROUTES.cases.path}
                   className="hover:text-red-400 transition-colors cursor-pointer text-left"
                 >
                   Cases & Simulator
-                </button>
+                </Link>
               </li>
               <li>
-                <button 
-                  onClick={() => onSelectPage && onSelectPage('members')}
+                <Link
+                  to={ROUTES.members.path}
                   className="hover:text-red-400 transition-colors cursor-pointer text-left"
                 >
                   Members & Leadership
-                </button>
+                </Link>
               </li>
               <li>
                 <button 

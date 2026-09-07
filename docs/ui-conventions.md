@@ -25,8 +25,9 @@ before rendering more than one instance in the same view.
   when their meaning fits. Major sections need a heading or accessible name.
 - A `div` is correct for layout only. It does not need an invented role, name, ID,
   or unique class. Name useful boundaries, not every gradient, spacer or flex wrapper.
-- Use buttons for actions and anchors for destinations. State-based navigation uses
-  buttons in named navigation landmarks with `aria-current="page"`.
+- Use buttons for actions and anchors for destinations. Internal page destinations
+  use `Link`/`NavLink`; dialogs such as Connect remain buttons. Active route links
+  use `aria-current="page"`.
 - Pillar cards pair an article with a full-card native button. Do not put nested
   interactive content below the button overlay without redesigning it.
 - Native buttons contain text, spans and icons, not headings, block paragraphs, or

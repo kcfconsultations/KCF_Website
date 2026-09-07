@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { Menu, X, ArrowRight, ChevronRight, Briefcase, Users, Home, Mail, Sparkles } from 'lucide-react';
+import { ROUTES } from '../config/site.js';
 
-export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, onOpenContact }) {
+export default function Navbar({ onOpenJoin, onOpenContact }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -14,14 +16,12 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
   }, []);
 
   const navTabs = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'cases', label: 'Cases', icon: Briefcase },
-    { id: 'members', label: 'Members', icon: Users },
+    { ...ROUTES.home, icon: Home },
+    { ...ROUTES.cases, icon: Briefcase },
+    { ...ROUTES.members, icon: Users },
   ];
 
-  const handleTabClick = (pageId) => {
-    onSelectPage(pageId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const closeMobileMenu = () => {
     setMobileMenuOpen(false);
   };
 
@@ -32,11 +32,11 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         
         {/* Left Side (Static Brand): KCF Logo, KCF, and Katalyst Consulting Forum */}
-        <button
-          type="button"
+        <Link
+          to="/"
           data-part="brand-home"
           aria-label="KCF home"
-          onClick={() => handleTabClick('home')}
+          onClick={closeMobileMenu}
           className="flex items-center gap-3 cursor-pointer select-none shrink-0 group"
         >
           <span className="relative w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 transition-all duration-300 shadow-md">
@@ -56,7 +56,7 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
               KATALYST CONSULTING FORUM
             </span>
           </span>
-        </button>
+        </Link>
 
         {/* Middle Part: Dynamic Island Theme (iPhone Style Floating Pill) */}
         <nav aria-label="Primary" data-part="desktop-navigation" className="hidden md:flex items-center justify-center flex-1 mx-4 lg:mx-8">
@@ -69,25 +69,26 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
             {/* Navigation Tabs */}
             {navTabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = activePage === tab.id;
               return (
-                <button
+                <NavLink
                   key={tab.id}
-                  aria-current={isActive ? 'page' : undefined}
+                  to={tab.path}
+                  end={tab.path === '/'}
                   data-page-target={tab.id}
-                  onClick={() => handleTabClick(tab.id)}
-                  className={`relative flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all duration-200 cursor-pointer ${
+                  className={({ isActive }) => `relative flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all duration-200 cursor-pointer ${
                     isActive
                       ? 'bg-zinc-800/90 text-white font-bold shadow-inner border border-zinc-700/80'
                       : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
-                  <span>{tab.label}</span>
-                  {isActive && (
-                    <span className="w-1 h-1 rounded-full bg-red-500" />
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
+                      <span>{tab.label}</span>
+                      {isActive && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-red-500" />}
+                    </>
                   )}
-                </button>
+                </NavLink>
               );
             })}
 
@@ -141,23 +142,27 @@ export default function Navbar({ activePage = 'home', onSelectPage, onOpenJoin, 
           <div className="space-y-1">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = activePage === tab.id;
               return (
-                <button
+                <NavLink
                   key={tab.id}
-                  aria-current={isActive ? 'page' : undefined}
+                  to={tab.path}
+                  end={tab.path === '/'}
                   data-page-target={tab.id}
-                  onClick={() => handleTabClick(tab.id)}
-                  className={`w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-mono transition-colors text-left ${
+                  onClick={closeMobileMenu}
+                  className={({ isActive }) => `w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-mono transition-colors text-left ${
                     isActive ? 'bg-zinc-800 text-white font-bold' : 'text-zinc-300 hover:bg-zinc-900'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
-                    <span>{tab.label}</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500" />
-                </button>
+                  {({ isActive }) => (
+                    <>
+                      <span className="flex items-center gap-2.5">
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
+                        <span>{tab.label}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-zinc-500" />
+                    </>
+                  )}
+                </NavLink>
               );
             })}
           </div>

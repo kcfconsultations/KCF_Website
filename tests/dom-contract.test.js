@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 import { caseStudies, simulatorCases } from '../src/data/cases.js';
 
@@ -16,6 +17,13 @@ async function render(module, props = {}) {
   return renderToStaticMarkup(createElement(Component, props));
 }
 
+async function renderAppAt(pathname) {
+  const { default: App } = await vite.ssrLoadModule('/src/App.jsx');
+  return renderToStaticMarkup(
+    createElement(MemoryRouter, { initialEntries: [pathname] }, createElement(App)),
+  );
+}
+
 function checkReferences(markup) {
   const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'IDs must be unique');
@@ -25,7 +33,7 @@ function checkReferences(markup) {
 }
 
 test('home has one main landmark, a skip target, and valid ID references', async () => {
-  const markup = await render('App');
+  const markup = await renderAppAt('/');
   assert.equal((markup.match(/<main\b/g) || []).length, 1);
   assert.equal((markup.match(/<h1\b/g) || []).length, 1);
   assert.match(markup, /href="#main-content"/);
@@ -33,6 +41,25 @@ test('home has one main landmark, a skip target, and valid ID references', async
   assert.match(markup, /Katalyst Consulting Forum, KIIT/);
   assert.match(markup, /KCF KIIT is the Katalyst Consulting Forum at KIIT\./);
   checkReferences(markup);
+});
+
+test('application routes render unique pages and crawlable navigation', async () => {
+  const casesMarkup = await renderAppAt('/cases');
+  const membersMarkup = await renderAppAt('/members');
+  const missingMarkup = await renderAppAt('/missing-page');
+
+  assert.match(casesMarkup, /data-page="cases"/);
+  assert.doesNotMatch(casesMarkup, /data-page="home"/);
+  assert.match(membersMarkup, /data-page="members"/);
+  assert.match(missingMarkup, /data-page="not-found"/);
+
+  for (const markup of [casesMarkup, membersMarkup]) {
+    assert.match(markup, /href="\/"/);
+    assert.match(markup, /href="\/cases"/);
+    assert.match(markup, /href="\/members"/);
+    assert.doesNotMatch(markup, /href="\/connect"/);
+    checkReferences(markup);
+  }
 });
 
 test('pillar cards expose four named native dialog triggers', async () => {
