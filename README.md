@@ -1,64 +1,53 @@
 # KCF Consulting
 
-Katalyst Consulting Forum's React website: home, a consulting case simulator,
-case-study archive, and member/contact previews. The frontend builds to a static
-site; it does not require an API or database.
+React/Vite website with a PostgreSQL-backed, invitation-only CMS. This branch adds the backend and plain functional admin without redesigning the public site.
 
-## Start locally
+## Local start
 
-Use Node.js **22.12+** (verified with Node 24) and npm.
+Requires Node.js 24, npm, and Docker Desktop/Compose.
 
 ```sh
 npm ci
-npm run dev
+docker compose up -d
+cp .env.example .env
+npm run db:migrate
+npm run db:seed
+npm run dev:all
 ```
 
-Open the URL printed by Vite, usually port 5173. No environment variables are
-needed for the website.
+On PowerShell, use `Copy-Item .env.example .env` instead of `cp`. Open [the website](http://localhost:5173) and [admin](http://localhost:5173/admin). API health: [ready](http://localhost:3001/health/ready). Seeding preserves existing entries and creates no fabricated members.
+
+To sign in, configure a Google web OAuth client in `.env`, set its callback to `http://localhost:3001/api/v1/auth/callback/google`, then run:
+
+```sh
+npm run admin:invite -- your-google-email@example.com
+```
+
+Sign in within seven days. There is no development password or authentication bypass. The initial owner can invite editors/owners through Admin → admins. Use localhost consistently during OAuth. Cloudinary and Resend credentials are required for real uploads and email delivery; inquiries remain stored if email is unavailable.
+
+## Daily workflow
+
+For optional fictional local data, run `npm run db:demo`. This fills the member/team directory, demo cases, revision history, inquiries, media placeholders and a safely expired editor invitation. It preserves existing content, is repeatable, and refuses production/remote databases. Demo email jobs cannot send messages even when retried. Media placeholders are bundled local files, not CDN uploads. Never promote demo entries to production.
+
+Admin → content → choose a collection → create/select → edit → Save draft → Publish saved revision. Order and enabled flags are versioned with the payload. Other users' changes produce a conflict instead of silently overwriting. Owners can restore and publish a historical revision.
+
+Site settings control every event CTA. Disabled actions are removed from the DOM; actions also fail closed while the public API is unavailable. Published content updates through the API (30-second browser refresh, short CDN cache); a queued Cloudflare hook refreshes static metadata and the bundled outage snapshot.
+
+Members are public directory entries, not accounts. Connect is a real persisted inquiry form. Newsletter signup has been removed. Public content never includes simulator answer keys or private notification recipients.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Frontend development with hot reload |
-| `npm run lint` | JavaScript, React, and JSX accessibility checks |
-| `npm test` | Rendered DOM-contract and case-content tests |
-| `npm run build` | Production static files in `dist/` |
-| `npm run preview` | Inspect the production build locally |
-| `npm run server` | Optional legacy stock API, normally port 3001 |
-| `npm run dev:all` | Frontend and legacy API together; does not connect them |
+| Command                          | Purpose                                                    |
+| -------------------------------- | ---------------------------------------------------------- |
+| `npm run dev:all`                | API and Vite together                                      |
+| `npm run db:migrate` / `db:seed` | Apply committed SQL / idempotent initial content           |
+| `npm run db:generate`            | Generate SQL after changing Drizzle schema                 |
+| `npm run lint` / `typecheck`     | Code and backend/shared type checks                        |
+| `npm test`                       | PostgreSQL integration, SSR/DOM, SEO and geometry tests    |
+| `npm run test:e2e`               | Real-browser admin/public flows and real session rejection |
+| `npm run build`                  | Public snapshot, web/static routes, TypeScript API         |
+| `npm start`                      | Compiled API; run migrations before starting               |
 
-## Current product behavior
+Browser tests use Chrome: `npx playwright install chrome`. Tests create and drop uniquely named `kcf_test_*` databases; never point `TEST_DATABASE_URL` at production.
 
-- Navigation uses clean client routes: `/`, `/cases`, and `/members`. Browser history,
-  direct loading, and refresh are supported. Connect remains a dialog, not a route.
-- Home includes a timed introduction, Three.js globe, pillar dialogs, and contact CTA.
-- Cases includes two locally scored scenarios and four bundled case studies.
-- Members and Connect are intentionally **coming-soon previews**.
-- Join buttons open the Google Form configured in `src/App.jsx` in a new tab.
-- The ticker is a **50-stock static snapshot**, not live prices.
-- Newsletter submission only changes local UI state. It does not save addresses or
-  send messages, despite its existing success copy.
-- Case outcomes, globe metrics, and alumni claims are hardcoded, not independently
-  verified records. Have the content owner review them before publication.
-
-## Project guide
-
-- [Architecture and component ownership](docs/architecture.md)
-- [Continuous integration and GitHub Actions](docs/continuous-integration.md)
-- [Semantic markup and identification conventions](docs/ui-conventions.md)
-- [Verification and browser checklist](docs/testing.md)
-- [Static deployment and legacy API](docs/deployment.md)
-- [Project memory map](.agents/codex-memory-map.md)
-
-Stack: React 19, Vite 8, Tailwind CSS 4, Lucide, canvas-confetti, and dynamically
-loaded Three.js. Installed versions are recorded in `package-lock.json`.
-
-## Deployment
-
-Build and publish `dist/`. The build emits `index.html`, `cases.html`, `members.html`,
-and `404.html`; Cloudflare serves the named pages at extensionless URLs. Cloudflare
-Pages settings: repository root, build command `npm run build`, output directory
-`dist`, no frontend environment variables. `wrangler.jsonc` also describes an
-equivalent Workers static-assets deployment with custom-404 handling.
-The production frontend does not use `server/`. See the deployment guide for details.
+See [architecture and content inventory](docs/architecture.md), [deployment and provider setup](docs/deployment.md), [testing](docs/testing.md), and [CI](docs/continuous-integration.md).

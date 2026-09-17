@@ -1,0 +1,138 @@
+.kcf-admin {
+  min-height: 100vh;
+  background: #111318;
+  color: #e8eaf0;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+.kcf-admin header,
+.kcf-admin nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid #39404e;
+}
+.kcf-admin main {
+  max-width: 1250px;
+  margin: auto;
+  padding: 28px;
+}
+.kcf-admin h1 {
+  font-size: 30px;
+  font-weight: 700;
+  text-transform: capitalize;
+  margin-bottom: 16px;
+}
+.kcf-admin h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 16px 0;
+}
+.kcf-admin p {
+  margin: 10px 0;
+}
+.kcf-admin button,
+.kcf-admin a {
+  cursor: pointer;
+  color: #fff;
+}
+.kcf-admin button {
+  border: 1px solid #687387;
+  background: #222936;
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+.kcf-admin button[aria-current] {
+  background: #9f1e2d;
+}
+.kcf-admin button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.kcf-admin label {
+  display: block;
+  margin: 14px 0;
+}
+.kcf-admin input:not([type="checkbox"]),
+.kcf-admin textarea,
+.kcf-admin select {
+  display: block;
+  background: #0b0e14;
+  color: white;
+  border: 1px solid #596474;
+  padding: 9px;
+  border-radius: 5px;
+  width: 100%;
+  margin-top: 6px;
+}
+.kcf-admin textarea {
+  resize: vertical;
+}
+.kcf-admin fieldset {
+  border: 1px solid #39404e;
+  padding: 16px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.kcf-admin legend {
+  padding: 0 8px;
+  font-weight: 600;
+}
+.kcf-admin .admin-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-content {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 26px;
+}
+.admin-content aside li {
+  margin: 8px 0;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+.admin-array-item {
+  border-left: 3px solid #596474;
+  padding-left: 12px;
+  margin: 18px 0;
+}
+.kcf-admin pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0a0b10;
+  padding: 16px;
+}
+.kcf-admin article,
+.kcf-admin details {
+  padding: 20px;
+  border: 1px solid #39404e;
+  border-radius: 6px;
+  margin: 16px 0;
+}
+.admin-error {
+  color: #ffa4aa;
+}
+.admin-message {
+  white-space: pre-wrap;
+}
+.kcf-admin :focus-visible {
+  outline: 3px solid #fca5a5;
+  outline-offset: 3px;
+}
+@media (max-width: 750px) {
+  .admin-content {
+    grid-template-columns: 1fr;
+  }
+  .kcf-admin main {
+    padding: 18px;
+  }
+}

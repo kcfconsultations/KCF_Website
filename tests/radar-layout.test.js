@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getRadarLayout } from '../src/lib/radarLayout.js';
-import { GLOBE_STAND, getGlobeStandGeometry } from '../src/lib/globeStandGeometry.js';
+import { getRadarLayout } from '../apps/web/src/lib/radarLayout.js';
+import { GLOBE_STAND, getGlobeStandGeometry } from '../apps/web/src/lib/globeStandGeometry.js';
 
 test('the complete letter row stays inside ring B at every breakpoint', () => {
   for (const diameter of [280, 340, 370]) {

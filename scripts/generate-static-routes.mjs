@@ -1,21 +1,84 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { ROUTE_LIST } from '../src/config/site.js';
-import { renderStaticSeo } from '../src/lib/seo.js';
-
-const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const distDirectory = join(projectRoot, 'dist');
-const baseHtml = await readFile(join(distDirectory, 'index.html'), 'utf8');
+import "dotenv/config";
+import { readFile, writeFile } from "node:fs/promises";
+import { renderStaticSeo } from "../apps/web/src/lib/seo.js";
+const dist = new URL("../dist/", import.meta.url);
+const entries = JSON.parse(
+  await readFile(
+    new URL("../.cache/published-seed.json", import.meta.url),
+    "utf8",
+  ),
+);
+const site = entries.find((e) => e.type === "site-settings").payload;
+const routes = entries
+  .filter((e) => e.type === "page" && e.enabled !== false && e.payload.enabled)
+  .map((e) => e.payload);
+const baseHtml = await readFile(new URL("index.html", dist), "utf8");
 const seoBlock = /<!-- route-seo:start -->[\s\S]*?<!-- route-seo:end -->/;
-
-if (!seoBlock.test(baseHtml)) {
-  throw new Error('The route SEO marker block is missing from dist/index.html');
+if (!seoBlock.test(baseHtml)) throw new Error("Route SEO markers missing");
+for (const route of routes) {
+  const name =
+    route.path === "/" ? "index.html" : route.path.slice(1) + ".html";
+  await writeFile(
+    new URL(name, dist),
+    baseHtml.replace(seoBlock, renderStaticSeo(route, site)),
+  );
 }
-
-for (const route of ROUTE_LIST) {
-  // Cloudflare Pages serves cases.html as /cases and members.html as /members.
-  const outputName = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
-  const routeHtml = baseHtml.replace(seoBlock, renderStaticSeo(route));
-  await writeFile(join(distDirectory, outputName), routeHtml, 'utf8');
-}
+const escape = (value) =>
+  String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+await writeFile(
+  new URL("sitemap.xml", dist),
+  '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    routes
+      .map(
+        (r) =>
+          "<url><loc>" +
+          escape(new URL(r.path, site.url + "/").href) +
+          "</loc></url>",
+      )
+      .join("") +
+    "</urlset>",
+);
+await writeFile(
+  new URL("robots.txt", dist),
+  "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: " +
+    site.url +
+    "/sitemap.xml\n",
+);
+await writeFile(
+  new URL("admin.html", dist),
+  baseHtml.replace(
+    seoBlock,
+    '<title>KCF Administration</title><meta name="robots" content="noindex, nofollow" />',
+  ),
+);
+await writeFile(
+  new URL("404.html", dist),
+  '<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>' +
+    escape(site.copy.notFoundTitle) +
+    '</title><meta name="robots" content="noindex, follow"/></head><body><main><h1>' +
+    escape(site.copy.notFoundTitle) +
+    "</h1><p>" +
+    escape(site.copy.notFoundDescription) +
+    '</p><a href="/">' +
+    escape(site.copy.notFoundAction) +
+    "</a></main></body></html>",
+);
+const apiOrigin = process.env.VITE_API_BASE_URL
+  ? new URL(process.env.VITE_API_BASE_URL).origin
+  : "";
+const policy =
+  "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com " +
+  new URL(site.url).origin +
+  "; connect-src 'self' " +
+  apiOrigin +
+  " https://api.cloudinary.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+await writeFile(
+  new URL("_headers", dist),
+  "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: " +
+    policy +
+    "\n",
+);

@@ -1,0 +1,690 @@
+[
+  {
+    "type": "site-settings",
+    "slug": "site",
+    "payload": {
+      "name": "KCF KIIT",
+      "legalName": "Katalyst Consulting Forum",
+      "url": "https://kcfkiit.in",
+      "locale": "en_IN",
+      "language": "en-IN",
+      "email": "kcf.consultations@gmail.com",
+      "logoUrl": "https://kcfkiit.in/kcf-logo.png",
+      "socialImageUrl": "https://kcfkiit.in/kcf-social-card.png",
+      "socialImageWidth": 1200,
+      "socialImageHeight": 630,
+      "instagramUrl": "https://www.instagram.com/kcf_kiit/",
+      "linkedinUrl": "https://www.linkedin.com/company/kcf-kiit/",
+      "shortName": "KCF",
+      "privacyUrl": "",
+      "eventCta": {
+        "enabled": true,
+        "label": "Join The Event",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLSelR1PLSiRE9iIvh2PcmKy1A5mb_sWOJ0aSbOoi81K3Imi1tQ/viewform"
+      },
+      "footerDescription": "Katalyst Consulting Forum is a premier student-led strategy collective dedicated to analytical problem solving, corporate consulting advisory, and competitive case excellence.",
+      "footerTagline": "Katalyst Consulting Forum — Ideas into action.",
+      "introMessages": [
+        "CALIBRATING VALUATION MODELS...",
+        "INDEXING MARKET INTELLIGENCE...",
+        "SYNTHESIZING MECE ISSUE TREES...",
+        "KATALYST CONSULTING SYSTEM READY"
+      ],
+      "introMetric": "METRIC // Q3 2026",
+      "introTagline": "WHERE SHARP MINDS MOVE FORWARD",
+      "copy": {
+        "footerExplore": "Explore Pages",
+        "footerContact": "Direct Contact",
+        "advisory": "Project Advisory Inquiries",
+        "official": "Official",
+        "notFoundTitle": "Page not found",
+        "notFoundDescription": "The page you requested does not exist or may have moved.",
+        "notFoundAction": "Return home"
+      }
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "page",
+    "slug": "home",
+    "payload": {
+      "id": "home",
+      "path": "/",
+      "label": "Home",
+      "mainLabel": "Home",
+      "title": "KCF KIIT | Katalyst Consulting Forum",
+      "description": "KCF KIIT, the Katalyst Consulting Forum at KIIT, brings students together for consulting, strategy, problem solving, case competitions, and industry exposure.",
+      "schemaType": "WebPage",
+      "enabled": true
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "page",
+    "slug": "cases",
+    "payload": {
+      "id": "cases",
+      "path": "/cases",
+      "label": "Cases",
+      "mainLabel": "Consulting cases and simulator",
+      "title": "Consulting Cases & Case Simulator | KCF KIIT",
+      "description": "Practice consulting decisions with KCF KIIT case simulations and explore student-focused strategy case studies across industries.",
+      "schemaType": "CollectionPage",
+      "enabled": true
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "page",
+    "slug": "members",
+    "payload": {
+      "id": "members",
+      "path": "/members",
+      "label": "Members",
+      "mainLabel": "Members and leadership",
+      "title": "Members & Leadership | KCF KIIT",
+      "description": "Meet KCF KIIT leadership, members, teams, mentors and alumni.",
+      "schemaType": "CollectionPage",
+      "enabled": true
+    },
+    "order": 2,
+    "enabled": true
+  },
+  {
+    "type": "page",
+    "slug": "connect",
+    "payload": {
+      "id": "connect",
+      "path": "/connect",
+      "label": "Connect",
+      "mainLabel": "Connect with KCF",
+      "title": "Connect with KCF KIIT",
+      "description": "Contact Katalyst Consulting Forum for partnerships, student inquiries and official communication.",
+      "schemaType": "ContactPage",
+      "enabled": true
+    },
+    "order": 3,
+    "enabled": true
+  },
+  {
+    "type": "home",
+    "slug": "home",
+    "payload": {
+      "overline": "Katalyst Consulting Forum, KIIT",
+      "title": "Where sharp\nminds move\nmeaningful\nwork forward.",
+      "description": "KCF KIIT is the Katalyst Consulting Forum at KIIT. As the university's official student-led consulting society, we bring analytical clarity, collaborative energy, and a bias toward action to the questions that matter.",
+      "meetLabel": "Meet KCF",
+      "badges": [
+        "2026",
+        "STUDENT-LED",
+        "IMPACT-DRIVEN"
+      ],
+      "pillarSubtitle": "Four ways we build sharper thinkers and stronger teams.",
+      "ctaOverline": "THE NEXT ROOM IS YOURS.",
+      "ctaTitle": "Bring your curiosity.\nLeave with momentum.",
+      "ctaDescription": "Whether you are an ambitious student aiming to break into top-tier strategy consulting or an organization seeking sharp analytical minds for your next strategic initiative, let’s talk.",
+      "ctaLabel": "Start a conversation",
+      "radarBadges": [
+        {
+          "label": "DEAL ADVISORY",
+          "active": true
+        },
+        {
+          "label": "IMPACT",
+          "active": false
+        },
+        {
+          "label": "GTM STRATEGY",
+          "active": true
+        }
+      ],
+      "copy": {
+        "pillarExplore": "Explore curriculum & cases",
+        "pillarLearn": "Learn more →",
+        "pillarDeepDive": "Pillar Deep Dive",
+        "pillarModules": "Core Modules & Capabilities",
+        "pillarTimeline": "TYPICAL TIMELINE / EFFORT:",
+        "globeExpand": "Explore global signals",
+        "globeCollapse": "Return to KCF"
+      }
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "pillar",
+    "slug": "learn",
+    "payload": {
+      "id": "01",
+      "title": "Learn",
+      "desc": "Practice structured thinking, business fundamentals, and the craft of clear recommendations.",
+      "longDescription": "Our foundational bootcamp equips members with management consulting rigor. Master MECE structuring, hypothesis-driven problem solving, financial valuation, and executive storytelling through intense weekly casework.",
+      "icon": "BookOpen",
+      "tag": "FOUNDATIONAL RIGOR",
+      "highlights": [
+        "MECE & Issue Tree Structuring",
+        "Market Sizing & Profitability Analysis",
+        "3-Statement Financial Modeling",
+        "Executive Slide Architecture & Pyramid Principle"
+      ],
+      "timeline": "6-Week Core Bootcamp"
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "pillar",
+    "slug": "compete",
+    "payload": {
+      "id": "02",
+      "title": "Compete",
+      "desc": "Test your team against live cases, ambitious peers, and high-stakes constraints.",
+      "longDescription": "KCF squads battle in premier national and international business case competitions. From 24-hour sprint challenges to multi-stage strategy tournaments, we train under live pressure with dedicated alumni mentors.",
+      "icon": "Trophy",
+      "tag": "CHAMPIONSHIP SQUADS",
+      "highlights": [
+        "National Case Competition War-Rooms",
+        "Live 24-Hour Hackathon Sprints",
+        "Alumni MBB Judge Panels",
+        "Podium Track Record & Cash Prize Grants"
+      ],
+      "timeline": "Year-Round Competitive Circuits"
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "pillar",
+    "slug": "consult",
+    "payload": {
+      "id": "03",
+      "title": "Consult",
+      "desc": "Turn analysis into action through thoughtful work for partners and real communities.",
+      "longDescription": "We deliver high-impact advisory for high-growth tech startups, social enterprises, and institutional clients. Teams conduct primary market research, optimize operations, and formulate executable go-to-market strategies.",
+      "icon": "Briefcase",
+      "tag": "LIVE CLIENT ENGAGEMENT",
+      "highlights": [
+        "Direct Stakeholder & Founder Interviews",
+        "Go-To-Market (GTM) Expansion Playbooks",
+        "Operational Efficiency & Pricing Strategy",
+        "End-of-Term Executive Board Presentations"
+      ],
+      "timeline": "8-10 Week Client Engagements"
+    },
+    "order": 2,
+    "enabled": true
+  },
+  {
+    "type": "pillar",
+    "slug": "innovate",
+    "payload": {
+      "id": "04",
+      "title": "Innovate",
+      "desc": "Explore original ideas, new perspectives, and more useful ways forward.",
+      "longDescription": "Beyond traditional frameworks, KCF fosters experimental thinking. We publish industry whitepapers, research AI-driven decision systems, and incubate internal student-led business ventures from zero to one.",
+      "icon": "Lightbulb",
+      "tag": "THOUGHT LEADERSHIP",
+      "highlights": [
+        "KCF Quarterly Strategy Whitepapers",
+        "AI & Data-Driven Strategy Tooling",
+        "Venture Ideation & Incubator Sprints",
+        "Executive Fireside Chats & Thought Series"
+      ],
+      "timeline": "Continuous Lab Cycles"
+    },
+    "order": 3,
+    "enabled": true
+  },
+  {
+    "type": "radar-hotspot",
+    "slug": "hotspot-1",
+    "payload": {
+      "lat": 40.7128,
+      "lon": -74.006,
+      "label": "Deal Advisory",
+      "metric": "$1.4B+ M&A Closed",
+      "tag": "NYC Desk",
+      "category": "M&A & Capital"
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "radar-hotspot",
+    "slug": "hotspot-2",
+    "payload": {
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "label": "Katalyst Engine",
+      "metric": "99.4% Predictive Velocity",
+      "tag": "London HQ",
+      "category": "Deep Tech & AI"
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "radar-hotspot",
+    "slug": "hotspot-3",
+    "payload": {
+      "lat": 25.2048,
+      "lon": 55.2708,
+      "label": "Impact & ESG",
+      "metric": "+42% Measurable ESG Yield",
+      "tag": "Dubai Hub",
+      "category": "Sustainable Infra"
+    },
+    "order": 2,
+    "enabled": true
+  },
+  {
+    "type": "radar-hotspot",
+    "slug": "hotspot-4",
+    "payload": {
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "label": "GTM Strategy",
+      "metric": "3.4x Enterprise ARR Pace",
+      "tag": "Singapore",
+      "category": "Commercialization"
+    },
+    "order": 3,
+    "enabled": true
+  },
+  {
+    "type": "radar-hotspot",
+    "slug": "hotspot-5",
+    "payload": {
+      "lat": 37.7749,
+      "lon": -122.4194,
+      "label": "Venture Synthesis",
+      "metric": "18 Portfolio Unicorns",
+      "tag": "SF Lab",
+      "category": "Growth Advisory"
+    },
+    "order": 4,
+    "enabled": true
+  },
+  {
+    "type": "marquee-item",
+    "slug": "item-1",
+    "payload": {
+      "label": "KATALYST CONSULTING FORUM",
+      "emphasis": true
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "marquee-item",
+    "slug": "item-2",
+    "payload": {
+      "label": "STRUCTURED PROBLEM SOLVING",
+      "emphasis": false
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "marquee-item",
+    "slug": "item-3",
+    "payload": {
+      "label": "MECE RIGOR & STRATEGY",
+      "emphasis": false
+    },
+    "order": 2,
+    "enabled": true
+  },
+  {
+    "type": "marquee-item",
+    "slug": "item-4",
+    "payload": {
+      "label": "KCF 2026",
+      "emphasis": true
+    },
+    "order": 3,
+    "enabled": true
+  },
+  {
+    "type": "marquee-item",
+    "slug": "item-5",
+    "payload": {
+      "label": "IDEAS INTO ACTION",
+      "emphasis": false
+    },
+    "order": 4,
+    "enabled": true
+  },
+  {
+    "type": "case-page",
+    "slug": "cases",
+    "payload": {
+      "overline": "KCF CASES & SIMULATOR",
+      "title": "Real Cases.\nMeasurable Business Impact.",
+      "description": "Explore our archive of corporate consulting engagements and test your analytical instincts live on real-world business scenarios.",
+      "copy": {
+        "simulatorOverline": "01. INTERACTIVE BENCHMARK",
+        "simulatorTitle": "Live Case Simulator",
+        "archiveOverline": "02. ENGAGEMENTS ARCHIVE",
+        "archiveTitle": "Featured Client Case Studies",
+        "archiveDescription": "Tangible business outcomes delivered across Enterprise Tech, CleanTech, EdTech & Retail.",
+        "perfectTitle": "Distinction: Strategic Leadership Readiness",
+        "partialTitle": "Strong Analytical Problem-Solving",
+        "zeroTitle": "Foundational Frameworks in Progress",
+        "perfectFeedback": "You demonstrated structured MECE root-cause isolation and executive board presentation skills.",
+        "partialFeedback": "Solid problem-solving instincts. Join our training sprints to master commercial frameworks.",
+        "empty": "No cases have been published yet."
+      }
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "case-study",
+    "slug": "case-1",
+    "payload": {
+      "id": 1,
+      "title": "Enterprise SaaS Pricing & Market Expansion",
+      "client": "Series B AI Data Platform",
+      "industry": "Enterprise Software / AI",
+      "metric": "+38% Net Revenue Retention",
+      "overview": "Restructured usage-based tier pricing, formulated sales playbooks for Fortune 500 procurement, and eliminated 22% customer drop-off.",
+      "tags": [
+        "Pricing Architecture",
+        "GTM Strategy",
+        "B2B Enterprise"
+      ],
+      "impact": [
+        "Shifted 40% of customer base to annual committed contracts",
+        "Expanded Average Contract Value (ACV) by $45,000",
+        "Delivered strategic pitch deck to Board of Directors & Lead VC"
+      ]
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "case-study",
+    "slug": "case-2",
+    "payload": {
+      "id": 2,
+      "title": "Sustainable Energy Grid & Storage Optimization",
+      "client": "CleanTech Infrastructure Firm",
+      "industry": "Renewables & Utilities",
+      "metric": "$1.4M Annualized Cost Savings",
+      "overview": "Modeled dynamic regional electricity tariffs, designed battery storage peak-shaving strategies, and negotiated pro-forma utility agreements.",
+      "tags": [
+        "Unit Economics",
+        "Operational Turnaround",
+        "CleanTech"
+      ],
+      "impact": [
+        "Prevented peak surge penalty fees across 120 urban hubs",
+        "Shortened hardware payback period from 4.2 to 2.6 years",
+        "Adopted as standard corporate operating blueprint"
+      ]
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "case-study",
+    "slug": "case-3",
+    "payload": {
+      "id": 3,
+      "title": "National Digital Skilling & Career Placement Model",
+      "client": "Non-Profit EdTech Alliance",
+      "industry": "Social Impact & Education",
+      "metric": "14,000+ Students Upskilled",
+      "overview": "Conducted cross-state baseline labor surveys, streamlined employer interview pathways, and structured low-cost credentialing curricula.",
+      "tags": [
+        "Social Impact",
+        "Public Sector",
+        "Scaling Model"
+      ],
+      "impact": [
+        "82% verified job placement within 90 days of graduation",
+        "Secured $1.2M multi-year foundation grant",
+        "Expanded organizational footprint across 6 regional state chapters"
+      ]
+    },
+    "order": 2,
+    "enabled": true
+  },
+  {
+    "type": "case-study",
+    "slug": "case-4",
+    "payload": {
+      "id": 4,
+      "title": "Omnichannel Retail Supply Chain & Inventory Turnaround",
+      "client": "D2C Consumer Brands Group",
+      "industry": "Retail & Consumer Goods",
+      "metric": "-26% Working Capital Tied Up",
+      "overview": "Engineered automated safety stock algorithms across 8 regional fulfilment centers, reducing stockouts by 34% during peak festive quarter.",
+      "tags": [
+        "Supply Chain",
+        "Inventory Economics",
+        "Operations"
+      ],
+      "impact": [
+        "Reduced lead times from 5.4 days to 1.8 days nationwide",
+        "Eliminated $680,000 in seasonal dead-stock write-downs",
+        "Enhanced gross margin by 310 basis points"
+      ]
+    },
+    "order": 3,
+    "enabled": true
+  },
+  {
+    "type": "simulator-case",
+    "slug": "voltdrive",
+    "payload": {
+      "id": "voltdrive",
+      "client": "VoltDrive EV Charging",
+      "industry": "CleanTech / Infrastructure",
+      "difficulty": "Senior Consultant Level",
+      "problem": "VoltDrive expanded to 350 urban stations, but station operating margin plummeted from +18% to -4% over the last two quarters despite high vehicle footfall.",
+      "steps": [
+        {
+          "question": "Step 1: How do you structure the initial root-cause diagnosis using a MECE framework?",
+          "options": [
+            {
+              "text": "Launch an aggressive digital marketing & voucher campaign immediately to boost volume."
+            },
+            {
+              "text": "Deconstruct Operating Margin into Revenue Drivers (Utilization Rate × Tariff/kWh) vs. Cost Drivers (Grid Peak Electricity Fees + Maintenance Downtime)."
+            },
+            {
+              "text": "Lay off 50% of the maintenance team to quickly cut fixed operating expenses."
+            }
+          ]
+        },
+        {
+          "question": "Step 2: Analysis shows Station Utilization is steady at 65%, but electricity peak-demand surcharges surged by 42%. What is your strategic hypothesis?",
+          "options": [
+            {
+              "text": "Drivers are charging primarily during local utility peak hours (4 PM - 9 PM), triggering steep surge tariffs that VoltDrive absorbs."
+            },
+            {
+              "text": "VoltDrive should immediately shut down stations during the evening hours."
+            },
+            {
+              "text": "VoltDrive should exit all 350 locations and sell hardware assets."
+            }
+          ]
+        },
+        {
+          "question": "Step 3: What actionable, high-ROI solution do you present to the Board of Directors?",
+          "options": [
+            {
+              "text": "Deploy on-site Battery Energy Storage Systems (BESS) for peak shaving + introduce dynamic off-peak driver pricing incentives."
+            },
+            {
+              "text": "Double the charging price across all hours immediately."
+            }
+          ]
+        }
+      ]
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "simulator-case",
+    "slug": "fintech",
+    "payload": {
+      "id": "fintech",
+      "client": "NeoPay Digital Banking",
+      "industry": "FinTech / Payments",
+      "difficulty": "Engagement Manager Level",
+      "problem": "NeoPay acquired 2.4M users across Southeast Asia, but customer acquisition cost (CAC) jumped from $14 to $48 while 90-day retention fell to 19%.",
+      "steps": [
+        {
+          "question": "Step 1: Which cohort metric should you investigate first to pinpoint the leak?",
+          "options": [
+            {
+              "text": "Analyze channel-specific CAC vs. 90-day LTV and user onboarding drop-off funnels by acquisition source."
+            },
+            {
+              "text": "Spend more budget on nationwide television advertising."
+            }
+          ]
+        },
+        {
+          "question": "Step 2: You discover that organic referral users have a 4.2x higher 6-month retention than paid ad users. What is your recommendation?",
+          "options": [
+            {
+              "text": "Reallocate 60% of paid ad spend into high-utility merchant cashback loops and peer-to-peer split bill referral rewards."
+            },
+            {
+              "text": "Eliminate all merchant partnerships and focus purely on crypto trading."
+            }
+          ]
+        }
+      ]
+    },
+    "order": 1,
+    "enabled": true
+  },
+  {
+    "type": "member-page",
+    "slug": "members",
+    "payload": {
+      "title": "Members & Leadership",
+      "description": "Meet the people behind KCF: our leadership, project teams, mentors and alumni.",
+      "emptyMessage": "Member profiles will appear here after they are verified and published.",
+      "copy": {
+        "searchPlaceholder": "Search members, roles or skills",
+        "allTypes": "All members",
+        "allTeams": "All teams",
+        "projects": "Project credits",
+        "placements": "Alumni pathways"
+      }
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "connect-page",
+    "slug": "connect",
+    "payload": {
+      "title": "Connect with KCF",
+      "description": "For partnerships, student inquiries and official communication, send us a message.",
+      "audiences": [
+        "Partners",
+        "Students",
+        "Press"
+      ],
+      "channels": [
+        {
+          "label": "LinkedIn",
+          "url": "https://www.linkedin.com/company/kcf-kiit/"
+        },
+        {
+          "label": "Instagram",
+          "url": "https://www.instagram.com/kcf_kiit/"
+        }
+      ],
+      "confirmation": "Thank you. Your message has been received.",
+      "copy": {
+        "name": "Name",
+        "email": "Email",
+        "organization": "Organization (optional)",
+        "audience": "I am contacting KCF as",
+        "message": "Message",
+        "consent": "I agree that KCF may use these details to respond to my inquiry.",
+        "submit": "Send message",
+        "privacy": "Privacy policy"
+      }
+    },
+    "order": 0,
+    "enabled": true
+  },
+  {
+    "type": "ticker-config",
+    "slug": "ticker",
+    "payload": {
+      "enabled": true,
+      "disclosure": "Market data may be delayed. For educational use only.",
+      "indianSymbols": [
+        "RELIANCE",
+        "TCS",
+        "HDFCBANK",
+        "INFY",
+        "ICICIBANK",
+        "SBIN",
+        "BHARTIARTL",
+        "ITC",
+        "LT",
+        "AXISBANK",
+        "KOTAKBANK",
+        "HINDUNILVR",
+        "BAJFINANCE",
+        "MARUTI",
+        "SUNPHARMA",
+        "ADANIENT",
+        "TATAMOTORS",
+        "WIPRO",
+        "HCLTECH",
+        "NTPC",
+        "POWERGRID",
+        "ASIANPAINT",
+        "TITAN",
+        "ULTRACEMCO",
+        "ONGC"
+      ],
+      "usSymbols": [
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "TSLA",
+        "AVGO",
+        "AMD",
+        "NFLX",
+        "ORCL",
+        "CRM",
+        "ADBE",
+        "INTC",
+        "QCOM",
+        "JPM",
+        "V",
+        "MA",
+        "WMT",
+        "COST",
+        "KO",
+        "PEP",
+        "MCD",
+        "NKE",
+        "DIS"
+      ]
+    },
+    "order": 0,
+    "enabled": true
+  }
+]

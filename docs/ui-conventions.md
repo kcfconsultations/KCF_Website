@@ -5,14 +5,14 @@
 Native HTML describes purpose; stable data attributes describe ownership; Tailwind
 utilities describe appearance. Do not use utility class order as component identity.
 
-| Mechanism | Purpose | Example |
-| --- | --- | --- |
-| `data-component` | Component or major feature boundary | `pillars-grid`, `case-study-card`, `contact-dialog` |
-| `data-page` | Rendered state-based view | `home`, `cases`, `members` |
-| `data-part` | Meaningful local region/control | `answer-options`, `panel`, `module-selector` |
-| Domain attributes | Repeated record identity | `data-pillar="learn"`, `data-scenario="voltdrive"`, `data-symbol="TCS"` |
-| `id` | Unique anchor or accessibility target | `main-content`, `case-question`, `newsletter-email` |
-| `aria-labelledby` | Link to a visible heading | `aria-labelledby="pillars-title"` |
+| Mechanism         | Purpose                               | Example                                                                 |
+| ----------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| `data-component`  | Component or major feature boundary   | `pillars-grid`, `case-study-card`, `contact-dialog`                     |
+| `data-page`       | Rendered state-based view             | `home`, `cases`, `members`                                              |
+| `data-part`       | Meaningful local region/control       | `answer-options`, `panel`, `module-selector`                            |
+| Domain attributes | Repeated record identity              | `data-pillar="learn"`, `data-scenario="voltdrive"`, `data-symbol="TCS"` |
+| `id`              | Unique anchor or accessibility target | `main-content`, `case-question`, `members-title`                        |
+| `aria-labelledby` | Link to a visible heading             | `aria-labelledby="pillars-title"`                                       |
 
 Use lowercase kebab-case. Scope parts to their component; part names can repeat.
 Use stable domain IDs, not array indexes for reorderable content. Current pages are
@@ -48,7 +48,7 @@ before rendering more than one instance in the same view.
   must also guard repeated scoring. Progression focuses the new question/result.
 - Announce concise feedback through polite status regions, not every animation
   frame or quote. Repeated marquee copies are hidden from assistive technology.
-- Preserve global focus-visible outlines and the skip link in `src/index.css`.
+- Preserve global focus-visible outlines and the skip link in `apps/web/src/index.css`.
 
 ## Motion and lint policy
 

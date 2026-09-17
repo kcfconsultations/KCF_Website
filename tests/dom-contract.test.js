@@ -4,17 +4,19 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
-import { caseStudies, simulatorCases } from '../src/data/cases.js';
+import seed from '../packages/db/src/seed-content.json' with {type:'json'};
+import {fileURLToPath} from 'node:url';
+const caseStudies=seed.filter(e=>e.type==='case-study').map(e=>e.payload);const simulatorCases=seed.filter(e=>e.type==='simulator-case').map(e=>e.payload);
 
 let vite;
 before(async () => {
-  vite = await createServer({ server: { middlewareMode: true, watch: null }, appType: 'custom' });
+  vite = await createServer({ root:fileURLToPath(new URL('../apps/web/',import.meta.url)), server: { middlewareMode: true, watch: null }, appType: 'custom' });
 });
 after(async () => { await vite?.close(); });
 
 async function render(module, props = {}) {
   const { default: Component } = await vite.ssrLoadModule(`/src/${module}.jsx`);
-  return renderToStaticMarkup(createElement(Component, props));
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Component, props)));
 }
 
 async function renderAppAt(pathname) {
@@ -57,7 +59,7 @@ test('application routes render unique pages and crawlable navigation', async ()
     assert.match(markup, /href="\/"/);
     assert.match(markup, /href="\/cases"/);
     assert.match(markup, /href="\/members"/);
-    assert.doesNotMatch(markup, /href="\/connect"/);
+    assert.match(markup, /href="\/connect"/);
     checkReferences(markup);
   }
 });
@@ -80,10 +82,11 @@ test('Cases renders native answers, archive articles, and valid labels', async (
   checkReferences(markup);
 });
 
-test('Members preview controls reference the shared detail region', async () => {
+test('Members directory has a truthful empty state and search', async () => {
   const markup = await render('components/MembersPage');
   assert.match(markup, /data-page="members"/);
-  assert.equal((markup.match(/aria-controls="member-module-detail"/g) || []).length, 6);
+  assert.match(markup, /Member profiles will appear here/);
+  assert.match(markup,/Search/);
   checkReferences(markup);
 });
 
@@ -110,4 +113,24 @@ test('case content has stable IDs and one correct answer per decision', () => {
       assert.ok(step.options.every(({ text, feedback }) => text && feedback));
     }
   }
+});
+
+test('all public routes remove disabled event actions and use the configured enabled URL', async()=>{
+  const {default:App}=await vite.ssrLoadModule('/src/App.jsx');
+  const {ContentProvider}=await vite.ssrLoadModule('/src/lib/content.jsx');
+  for(const enabled of [false,true]){
+    const entries=structuredClone(seed);
+    entries.find(e=>e.type==='site-settings').payload.eventCta={enabled,label:'Fixture event',url:'https://example.com/fixture-event'};
+    for(const pathname of ['/','/cases','/members','/connect']){
+      const markup=renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[pathname]},createElement(ContentProvider,{initialEntries:entries},createElement(App))));
+      if(enabled)assert.match(markup,/href="https:\/\/example.com\/fixture-event"/);
+      else assert.doesNotMatch(markup,/fixture-event|Fixture event/);
+    }
+  }
+});
+
+test('bundled outage content renders but event links fail closed',async()=>{
+  const markup=await renderAppAt('/');
+  assert.match(markup,/data-component="home-hero"/);
+  assert.doesNotMatch(markup,/href="https:\/\/docs.google.com\/forms/);
 });

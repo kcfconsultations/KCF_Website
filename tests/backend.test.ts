@@ -1,0 +1,773 @@
+import assert from "node:assert/strict";
+import { before, after, test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import request from "supertest";
+import {
+  createDatabase,
+  HttpError,
+  type Database,
+} from "../packages/db/src/index.js";
+import { seedDatabase } from "../packages/db/src/seed.js";
+import records from "../packages/db/src/seed-content.json" with { type: "json" };
+import {
+  contentSchemas,
+  validateContent,
+  publicPayload,
+  mediaInput,
+} from "../packages/contracts/src/index.js";
+import { createApp } from "../apps/api/src/app.js";
+import {
+  saveContent,
+  publishContent,
+  published,
+  checkMedia,
+} from "../apps/api/src/content.js";
+import {
+  deleteMedia,
+  signUpload,
+  completeUpload,
+  cloudinary,
+} from "../apps/api/src/media.js";
+import { invitedRole } from "../apps/api/src/auth.js";
+import { runOutboxOnce, cleanup } from "../apps/api/src/outbox.js";
+import { csvCell, rateLimit, hashIp } from "../apps/api/src/security.js";
+import { createTicker, validateSymbols } from "../apps/api/src/ticker.js";
+import { config } from "../apps/api/src/config.js";
+import { seedDemo } from "../packages/db/src/demo.js";
+import { deliverJob } from "../apps/api/src/outbox.js";
+const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
+const baseUrl =
+  process.env.TEST_DATABASE_URL ||
+  "postgresql://kcf:local-development-only@localhost:5432/kcf";
+const adminPool = new pg.Pool({ connectionString: baseUrl });
+let db: Database;
+let app: ReturnType<typeof createApp>;
+const owner = { id: "owner", role: "owner" as const };
+const editor = { id: "editor", role: "editor" as const };
+const origin = "http://localhost:5173";
+before(async () => {
+  await adminPool.query(`CREATE DATABASE "${dbName}"`);
+  const url = new URL(baseUrl);
+  url.pathname = "/" + dbName;
+  const pool = new pg.Pool({ connectionString: url.href });
+  await migrate(drizzle(pool), {
+    migrationsFolder: fileURLToPath(
+      new URL("../packages/db/migrations", import.meta.url),
+    ),
+  });
+  await pool.end();
+  db = createDatabase(url.href);
+  await seedDatabase(db);
+  app = createApp(
+    db,
+    {
+      handler: (_q, r) => {
+        r.sendStatus(404);
+      },
+      resolve: async (req) => {
+        if (req.get("x-test-role") === "owner") return owner;
+        if (req.get("x-test-role") === "editor") return editor;
+        throw new HttpError(401, "Sign in required");
+      },
+    },
+    async (token) => {
+      if (token !== "test-valid") throw new HttpError(422, "Invalid challenge");
+    },
+  );
+});
+after(async () => {
+  await db?.close();
+  if (/^kcf_test_[a-f0-9]+$/.test(dbName))
+    await adminPool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+  await adminPool.end();
+});
+test("every seeded type validates, seeding is idempotent and members are not fabricated", async () => {
+  for (const row of records) validateContent(row.type as any, row.payload);
+  await seedDatabase(db);
+  assert.equal(
+    (await db.query("SELECT count(*)::int AS count FROM content_entries"))
+      .rows[0].count,
+    records.length,
+  );
+  assert.equal((await published(db, "member")).length, 0);
+  assert.equal(Object.keys(contentSchemas).length, 14);
+});
+test("validation rejects extra fields, bad links, incorrect simulator structure and oversized media", () => {
+  const site = structuredClone(
+    records.find((r) => r.type === "site-settings")!.payload,
+  ) as any;
+  site.eventCta.url = "javascript:alert(1)";
+  assert.throws(() => validateContent("site-settings", site));
+  site.eventCta.url = "";
+  site.eventCta.enabled = false;
+  assert.doesNotThrow(() => validateContent("site-settings", site));
+  site.eventCta.enabled = true;
+  assert.throws(() => validateContent("site-settings", site));
+  const scenario = structuredClone(
+    records.find((r) => r.type === "simulator-case")!.payload,
+  ) as any;
+  scenario.steps[0].options.forEach((o: any) => (o.correct = true));
+  assert.throws(() => validateContent("simulator-case", scenario));
+  assert.throws(() =>
+    validateContent("team", { name: "X", description: "", extra: true }),
+  );
+  assert.throws(() =>
+    mediaInput.parse({
+      name: "x",
+      mimeType: "image/svg+xml",
+      bytes: 100,
+      alt: "x",
+    }),
+  );
+  assert.throws(() =>
+    mediaInput.parse({
+      name: "x",
+      mimeType: "image/png",
+      bytes: 10485761,
+      alt: "x",
+    }),
+  );
+});
+test("public API omits answers and private recipients and supports ETags", async () => {
+  const response = await request(app).get("/api/v1/public/site").expect(200);
+  assert.ok(response.headers.etag);
+  assert.match(response.headers["cache-control"], /s-maxage=30/);
+  assert.doesNotMatch(
+    JSON.stringify(response.body),
+    /"correct"|"feedback"|notificationRecipients|needsReview/,
+  );
+  await request(app)
+    .get("/api/v1/public/site")
+    .set("If-None-Match", response.headers.etag)
+    .expect(304);
+  await request(app).get("/api/v1/public/pages/connect").expect(200);
+  await request(app).get("/api/v1/public/pages/absent").expect(404);
+});
+test("administrator endpoints reject anonymous access and editor owner-only operations", async () => {
+  await request(app).get("/api/v1/admin/content").expect(401);
+  await request(app)
+    .get("/api/v1/admin/invites")
+    .set("x-test-role", "editor")
+    .expect(403);
+  const r = await request(app)
+    .get("/api/v1/admin/content")
+    .set("x-test-role", "owner")
+    .expect(200);
+  assert.equal(r.headers["cache-control"], "no-store");
+  await request(app)
+    .post("/api/v1/admin/invites")
+    .set("x-test-role", "owner")
+    .send({ email: "invite@example.com", role: "editor" })
+    .expect(403);
+  await request(app)
+    .get("/api/v1/admin/content")
+    .set("Origin", "https://evil.example")
+    .expect(403);
+});
+test("only active unaccepted invitations can create administrators", async () => {
+  assert.equal(await invitedRole(db, "missing@example.com"), undefined);
+  await db.query(
+    "INSERT INTO admin_invites(email,role,expires_at) VALUES('active@example.com','editor',now()+interval '1 day'),('expired@example.com','owner',now()-interval '1 day')",
+  );
+  assert.equal(await invitedRole(db, "ACTIVE@example.com"), "editor");
+  assert.equal(await invitedRole(db, "expired@example.com"), undefined);
+  await db.query(
+    "UPDATE admin_invites SET accepted_at=now() WHERE email='active@example.com'",
+  );
+  assert.equal(await invitedRole(db, "active@example.com"), undefined);
+});
+test("drafts remain private; publishing and rollback are atomic and audited; stale writes conflict", async () => {
+  const team = await saveContent(db, editor, {
+    type: "team",
+    slug: "qa-team",
+    order: 1,
+    enabled: true,
+    payload: { name: "QA Team", description: "First" },
+  });
+  assert.equal((await published(db, "team")).length, 0);
+  let result = await publishContent(db, editor, team.id, {
+    expectedVersion: team.version,
+  });
+  const first = (await published(db, "team"))[0];
+  assert.equal(first.payload.description, "First");
+  const saved = await saveContent(
+    db,
+    editor,
+    {
+      expectedVersion: result.version,
+      order: 2,
+      enabled: true,
+      payload: { name: "QA Team", description: "Second" },
+    },
+    team.id,
+  );
+  assert.equal((await published(db, "team"))[0].payload.description, "First");
+  await assert.rejects(
+    () =>
+      saveContent(
+        db,
+        editor,
+        {
+          expectedVersion: result.version,
+          order: 2,
+          enabled: true,
+          payload: { name: "QA Team", description: "Conflict" },
+        },
+        team.id,
+      ),
+    { status: 409 },
+  );
+  result = await publishContent(db, editor, team.id, {
+    expectedVersion: saved.version,
+  });
+  assert.equal((await published(db, "team"))[0].payload.description, "Second");
+  await assert.rejects(
+    () =>
+      publishContent(
+        db,
+        editor,
+        team.id,
+        { expectedVersion: result.version, revisionId: first.revision_id },
+        "rollback",
+      ),
+    { status: 403 },
+  );
+  result = await publishContent(
+    db,
+    owner,
+    team.id,
+    { expectedVersion: result.version, revisionId: first.revision_id },
+    "rollback",
+  );
+  assert.equal((await published(db, "team"))[0].payload.description, "First");
+  await publishContent(
+    db,
+    editor,
+    team.id,
+    { expectedVersion: result.version },
+    "unpublish",
+  );
+  assert.equal((await published(db, "team")).length, 0);
+  assert.ok(
+    (await db.query("SELECT * FROM audit_logs WHERE resource=$1", [team.id]))
+      .rows.length >= 5,
+  );
+  assert.ok(
+    (await db.query("SELECT * FROM outbox_jobs WHERE type='deploy'")).rows
+      .length,
+  );
+});
+test("event settings are owner-only and publication changes the public value", async () => {
+  const entry = (await published(db, "site-settings"))[0];
+  const payload = {
+    ...entry.payload,
+    eventCta: { enabled: false, label: "Join", url: "" },
+  };
+  await assert.rejects(
+    () =>
+      saveContent(
+        db,
+        editor,
+        { expectedVersion: entry.version, order: 0, enabled: true, payload },
+        entry.id,
+      ),
+    { status: 403 },
+  );
+  const saved = await saveContent(
+    db,
+    owner,
+    { expectedVersion: entry.version, order: 0, enabled: true, payload },
+    entry.id,
+  );
+  assert.equal(
+    (await published(db, "site-settings"))[0].payload.eventCta.enabled,
+    true,
+  );
+  await publishContent(db, owner, entry.id, { expectedVersion: saved.version });
+  assert.equal(
+    (await request(app).get("/api/v1/public/site")).body.entries.find(
+      (e: any) => e.type === "site-settings",
+    ).payload.eventCta.enabled,
+    false,
+  );
+});
+test("duplicate slugs fail and invalid media cannot be published", async () => {
+  await assert.rejects(() =>
+    saveContent(db, owner, {
+      type: "team",
+      slug: "qa-team",
+      order: 0,
+      enabled: true,
+      payload: { name: "Duplicate", description: "" },
+    }),
+  );
+  await assert.rejects(
+    () => checkMedia(db, { photo: "https://untrusted.example/photo.png" }),
+    { status: 422 },
+  );
+});
+test("members remain private until published and are searchable", async () => {
+  const m = await saveContent(db, editor, {
+    type: "member",
+    slug: "qa-member",
+    order: 0,
+    enabled: true,
+    payload: {
+      name: "QA Fixture",
+      role: "Tester",
+      memberType: "member",
+      cohort: "2026",
+      graduationYear: 2027,
+      biography: "Test only",
+      skills: ["Research"],
+      teamSlugs: [],
+      projectCredits: [],
+      placements: [],
+      links: [],
+      featured: false,
+    },
+  });
+  assert.equal(
+    (await request(app).get("/api/v1/public/members")).body.total,
+    0,
+  );
+  await publishContent(db, editor, m.id, { expectedVersion: m.version });
+  const r = await request(app)
+    .get("/api/v1/public/members?q=research&type=member")
+    .expect(200);
+  assert.equal(r.body.total, 1);
+  assert.equal(
+    (await request(app).get("/api/v1/public/members?type=alumni")).body.total,
+    0,
+  );
+});
+test("simulator evaluates a selected answer on the server and rejects stale versions", async () => {
+  const scenario = (await published(db, "simulator-case"))[0];
+  const step = scenario.payload.steps[0];
+  const option = step.options.findIndex((o: any) => o.correct);
+  const r = await request(app)
+    .post("/api/v1/public/simulators/" + scenario.slug + "/evaluate")
+    .set("Origin", origin)
+    .send({ revisionId: scenario.revision_id, step: 0, option })
+    .expect(200);
+  assert.equal(r.body.correct, true);
+  await request(app)
+    .post("/api/v1/public/simulators/" + scenario.slug + "/evaluate")
+    .set("Origin", origin)
+    .send({ revisionId: randomUUID(), step: 0, option })
+    .expect(409);
+  assert.ok(
+    !(
+      "correct" in
+      publicPayload("simulator-case", scenario.payload).steps[0].options[0]
+    ),
+  );
+});
+test("inquiries persist before delivery, retries deduplicate, and invalid consent/challenges fail", async () => {
+  const inquiry = {
+    name: "QA Sender",
+    email: "qa@example.com",
+    organization: "",
+    audience: "Students",
+    message: "Integration test inquiry",
+    consent: true,
+    source: "connect",
+    website: "",
+    turnstileToken: "test-valid",
+    requestId: randomUUID(),
+  };
+  const send = (body: any) =>
+    request(app)
+      .post("/api/v1/public/inquiries")
+      .set("Origin", origin)
+      .send(body);
+  await send({ ...inquiry, consent: false }).expect(422);
+  await send({ ...inquiry, turnstileToken: "bad" }).expect(422);
+  await send(inquiry).expect(201);
+  await send(inquiry).expect(201);
+  const rows = (
+    await db.query("SELECT * FROM inquiries WHERE request_id=$1", [
+      inquiry.requestId,
+    ])
+  ).rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].ip_hash.length, 64);
+  assert.notEqual(rows[0].ip_hash, "127.0.0.1");
+  const jobs = (
+    await db.query("SELECT * FROM outbox_jobs WHERE payload->>'inquiryId'=$1", [
+      rows[0].id,
+    ])
+  ).rows;
+  assert.equal(jobs.length, 2);
+  await send({
+    ...inquiry,
+    website: "spam.example",
+    requestId: randomUUID(),
+  }).expect(422);
+});
+test("outbox failures are retryable and leases reclaim abandoned processing", async () => {
+  await db.query("UPDATE outbox_jobs SET status='done'");
+  const id = (
+    await db.query(
+      "INSERT INTO outbox_jobs(type,payload) VALUES('deploy','{}') RETURNING id",
+    )
+  ).rows[0].id;
+  await runOutboxOnce(db, async () => {
+    throw new Error("simulated failure");
+  });
+  let job = (await db.query("SELECT * FROM outbox_jobs WHERE id=$1", [id]))
+    .rows[0];
+  assert.equal(job.status, "pending");
+  assert.equal(job.attempts, 1);
+  await db.query(
+    "UPDATE outbox_jobs SET status='processing',locked_at=now()-interval '6 minutes' WHERE id=$1",
+    [id],
+  );
+  await runOutboxOnce(db, async () => {});
+  job = (await db.query("SELECT * FROM outbox_jobs WHERE id=$1", [id])).rows[0];
+  assert.equal(job.status, "done");
+  assert.equal(job.attempts, 2);
+});
+test("media with alt text can publish; referenced media and editor deletion are blocked", async () => {
+  const image = (
+    await db.query(
+      "INSERT INTO media_assets(public_id,url,mime_type,bytes,name,alt,uploader,status) VALUES('kcf/test','https://res.cloudinary.com/test/image/upload/test.jpg','image/jpeg',100,'test','Portrait','owner','ready') RETURNING *",
+    )
+  ).rows[0];
+  await assert.doesNotReject(() => checkMedia(db, { photo: image.url }));
+  const m = await saveContent(db, editor, {
+    type: "member",
+    slug: "qa-image-member",
+    order: 1,
+    enabled: true,
+    payload: {
+      name: "Image Fixture",
+      role: "Tester",
+      memberType: "member",
+      cohort: "",
+      graduationYear: null,
+      biography: "",
+      skills: [],
+      teamSlugs: [],
+      projectCredits: [],
+      placements: [],
+      links: [],
+      photo: image.url,
+      featured: false,
+    },
+  });
+  await publishContent(db, editor, m.id, { expectedVersion: m.version });
+  await assert.rejects(() => deleteMedia(db, owner, image.id), { status: 409 });
+  await assert.rejects(() => deleteMedia(db, editor, image.id), {
+    status: 403,
+  });
+  await db.query("UPDATE media_assets SET alt='' WHERE id=$1", [image.id]);
+  await assert.rejects(() => checkMedia(db, { photo: image.url }), {
+    status: 422,
+  });
+});
+test("database rate limits survive repeated calls and CSV values are escaped", async () => {
+  await rateLimit(db, "qa-limit", 1, 60);
+  await assert.rejects(() => rateLimit(db, "qa-limit", 1, 60), { status: 429 });
+  assert.equal(csvCell("=SUM(A1)"), '"\'=SUM(A1)"');
+  assert.equal(csvCell('hello,"world"'), '"hello,""world"""');
+  assert.equal(hashIp("127.0.0.1"), hashIp("127.0.0.1"));
+});
+test("inquiry retention deletes old messages and their queued email payloads", async () => {
+  const old = (
+    await db.query(
+      "INSERT INTO inquiries(request_id,name,email,organization,audience,message,consent,source,ip_hash,created_at) VALUES($1,'old','old@example.com','','Students','Old message',true,'connect','hash',now()-interval '13 months') RETURNING id",
+      [randomUUID()],
+    )
+  ).rows[0];
+  await db.query(
+    "INSERT INTO outbox_jobs(type,payload) VALUES('inquiry-email',$1)",
+    [JSON.stringify({ inquiryId: old.id, target: "admin" })],
+  );
+  await cleanup(db);
+  assert.equal(
+    (await db.query("SELECT * FROM inquiries WHERE id=$1", [old.id])).rows
+      .length,
+    0,
+  );
+  assert.equal(
+    (
+      await db.query(
+        "SELECT * FROM outbox_jobs WHERE payload->>'inquiryId'=$1",
+        [old.id],
+      )
+    ).rows.length,
+    0,
+  );
+});
+test("ticker filters configured symbols and reports provider failure without inventing prices", async () => {
+  validateSymbols({
+    enabled: true,
+    disclosure: "Test data",
+    indianSymbols: ["TCS"],
+    usSymbols: ["AAPL"],
+  });
+  assert.throws(() =>
+    validateSymbols({
+      enabled: true,
+      disclosure: "Test data",
+      indianSymbols: ["MADEUP"],
+      usSymbols: [],
+    }),
+  );
+  const ticker = createTicker(db, {
+    indian: async () =>
+      [
+        {
+          symbol: "TCS",
+          market: "IN",
+          price: 123,
+          change: 1,
+          changePercent: 1,
+          isUp: true,
+          lastUpdated: "2026-01-01",
+        },
+      ] as any,
+    us: async () => {
+      throw new Error("offline");
+    },
+  });
+  const result = await ticker();
+  assert.equal(result.stocks.length, 1);
+  assert.equal(result.stale, true);
+  assert.equal((await ticker()).stale, true);
+  assert.equal(result.lastUpdated, "2026-01-01T00:00:00.000Z");
+});
+
+test("signed media uploads constrain format and completion verifies provider metadata", async (t) => {
+  const previous = config.CLOUDINARY_API_SECRET;
+  config.CLOUDINARY_API_SECRET = "test-secret-not-a-real-provider";
+  try {
+    const signed = await signUpload(db, editor, {
+      name: "fixture.jpg",
+      mimeType: "image/jpeg",
+      bytes: 1024,
+      alt: "Fixture portrait",
+    });
+    assert.match(signed.params.public_id, /^kcf\//);
+    assert.equal(signed.params.overwrite, false);
+    assert.equal(signed.params.allowed_formats, "jpg,jpeg,png,webp,avif");
+    assert.equal(
+      signed.signature,
+      cloudinary.utils.api_sign_request(
+        signed.params,
+        config.CLOUDINARY_API_SECRET,
+      ),
+    );
+    t.mock.method(
+      cloudinary.api,
+      "resource",
+      async () =>
+        ({
+          format: "jpg",
+          bytes: 1024,
+          width: 100,
+          height: 100,
+          secure_url:
+            "https://res.cloudinary.com/test/image/upload/fixture.jpg",
+        }) as any,
+    );
+    const ready = await completeUpload(db, editor, signed.asset.id);
+    assert.equal(ready.status, "ready");
+    assert.equal(ready.width, 100);
+    await deleteMedia(db, owner, ready.id);
+    assert.equal(
+      (
+        await db.query("SELECT status FROM media_assets WHERE id=$1", [
+          ready.id,
+        ])
+      ).rows[0].status,
+      "deleted",
+    );
+    const oversize = await signUpload(db, editor, {
+      name: "bad.jpg",
+      mimeType: "image/jpeg",
+      bytes: 1024,
+      alt: "Rejected",
+    });
+    t.mock.method(
+      cloudinary.api,
+      "resource",
+      async () => ({ format: "jpg", bytes: 10485761 }) as any,
+    );
+    let destroyed = false;
+    t.mock.method(cloudinary.uploader, "destroy", async () => {
+      destroyed = true;
+      return {} as any;
+    });
+    await assert.rejects(() => completeUpload(db, editor, oversize.asset.id), {
+      status: 422,
+    });
+    assert.equal(destroyed, true);
+  } finally {
+    config.CLOUDINARY_API_SECRET = previous;
+  }
+});
+
+test("inquiry statuses, CSV export and permanent deletion enforce roles", async () => {
+  const row = (await db.query("SELECT id FROM inquiries LIMIT 1")).rows[0];
+  await request(app)
+    .patch("/api/v1/admin/inquiries/" + row.id)
+    .set("Origin", origin)
+    .set("x-test-role", "editor")
+    .send({ status: "archived" })
+    .expect(200);
+  assert.equal(
+    (await db.query("SELECT status FROM inquiries WHERE id=$1", [row.id]))
+      .rows[0].status,
+    "archived",
+  );
+  const exported = await request(app)
+    .get("/api/v1/admin/inquiries/export")
+    .set("x-test-role", "editor")
+    .expect(200);
+  assert.match(exported.headers["content-type"], /text\/csv/);
+  assert.equal(exported.headers["cache-control"], "no-store");
+  await request(app)
+    .delete("/api/v1/admin/inquiries/" + row.id)
+    .set("Origin", origin)
+    .set("x-test-role", "editor")
+    .expect(403);
+  await request(app)
+    .delete("/api/v1/admin/inquiries/" + row.id)
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .expect(204);
+  assert.equal(
+    (await db.query("SELECT id FROM inquiries WHERE id=$1", [row.id])).rows
+      .length,
+    0,
+  );
+});
+
+test("concurrent saves serialize and invalid publication leaves the prior revision intact", async () => {
+  const row = (await published(db, "home"))[0];
+  const input = {
+    expectedVersion: row.version,
+    order: 0,
+    enabled: true,
+    payload: row.payload,
+  };
+  const results = await Promise.allSettled([
+    saveContent(db, editor, input, row.id),
+    saveContent(db, editor, input, row.id),
+  ]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(
+    results.filter((r) => r.status === "rejected" && r.reason.status === 409)
+      .length,
+    1,
+  );
+  const page = (await published(db, "page")).find((p) => p.slug === "members");
+  await assert.rejects(
+    () =>
+      saveContent(
+        db,
+        editor,
+        {
+          expectedVersion: page.version,
+          order: 0,
+          enabled: true,
+          payload: { ...page.payload, id: "cases", path: "/cases" },
+        },
+        page.id,
+      ),
+    { status: 422 },
+  );
+  const site = (await published(db, "site-settings"))[0];
+  const saved = await saveContent(
+    db,
+    owner,
+    {
+      expectedVersion: site.version,
+      order: 0,
+      enabled: true,
+      payload: {
+        ...site.payload,
+        logoUrl: "https://untrusted.example/logo.jpg",
+      },
+    },
+    site.id,
+  );
+  await assert.rejects(
+    () =>
+      publishContent(db, owner, site.id, { expectedVersion: saved.version }),
+    { status: 422 },
+  );
+  assert.equal(
+    (await published(db, "site-settings"))[0].revision_id,
+    site.revision_id,
+  );
+});
+
+test("oversized requests and malformed ticker configuration are rejected safely", async () => {
+  await request(app)
+    .post("/api/v1/admin/content")
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .send({ payload: "x".repeat(270000) })
+    .expect(413);
+  await request(app)
+    .post("/api/v1/admin/content")
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .send({
+      type: "ticker-config",
+      slug: "invalid",
+      order: 0,
+      enabled: true,
+      payload: {},
+    })
+    .expect(422);
+});
+
+test("local demo fixtures cover collections without duplicate data or real delivery", async () => {
+  const siteBefore = (await published(db, "site-settings"))[0];
+  await seedDemo(db);
+  const counts = async () =>
+    (
+      await db.query(
+        "SELECT (SELECT count(*) FROM content_entries) AS entries,(SELECT count(*) FROM content_revisions) AS revisions,(SELECT count(*) FROM inquiries) AS inquiries,(SELECT count(*) FROM outbox_jobs) AS jobs",
+      )
+    ).rows[0];
+  const before = await counts();
+  await seedDemo(db);
+  assert.deepEqual(await counts(), before);
+  assert.equal(
+    (await db.query("SELECT DISTINCT type FROM content_entries")).rows.length,
+    14,
+  );
+  assert.equal(
+    (await published(db, "member")).filter((e) => e.slug.startsWith("demo-"))
+      .length,
+    4,
+  );
+  assert.equal(
+    (await published(db, "site-settings"))[0].revision_id,
+    siteBefore.revision_id,
+  );
+  assert.equal(await invitedRole(db, "demo-editor@example.invalid"), undefined);
+  const jobs = (
+    await db.query("SELECT * FROM outbox_jobs WHERE payload->>'demo'='true'")
+  ).rows;
+  assert.equal(jobs.length, 3);
+  for (const job of jobs) {
+    assert.equal(job.status, "failed");
+    await assert.rejects(() => deliverJob(db, job), /Demo jobs cannot/);
+  }
+  await assert.doesNotReject(() =>
+    deliverJob(db, {
+      type: "media-delete",
+      payload: { publicId: "demo-local/pending" },
+    }),
+  );
+});

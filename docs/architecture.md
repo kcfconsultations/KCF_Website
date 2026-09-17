@@ -1,119 +1,63 @@
-# Architecture and ownership
+# Backend and content architecture
 
-Last checked against working source: 2026-09-07.
-
-## Runtime composition
+## Ownership and layout
 
 ```text
-index.html → src/main.jsx (StrictMode + BrowserRouter) → App.jsx
-  ├─ RupeeLoader → LogoIntroSequence → interactive phase
-  ├─ Navbar
-  ├─ main#main-content
-  │   ├─ Home: Hero → RadarVisual
-  │   │        KineticKcfMarquee
-  │   │        PillarsGrid → PillarDetailModal → ModalDialog
-  │   │        CallToAction
-  │   ├─ Cases: CasesPage → StockTickerBanner
-  │   │          ├─ simulator
-  │   │          └─ archive
-  │   └─ Members: MembersPage (coming-soon preview)
-  ├─ Footer
-  └─ ContactModal → ModalDialog (portal to document.body)
+apps/web       Existing React/Vite public views plus /admin
+apps/api       Express 5, Better Auth, publication, media, inquiry/outbox services
+packages/contracts  Versioned, strict Zod payload and request schemas
+packages/db    Drizzle tables, committed SQL migrations, seed and bootstrap tools
+infra          PostgreSQL 17 Docker Compose
+scripts        Safe public snapshot and route/SEO generation
 ```
 
-React Router owns the selected route: `/`, `/cases`, or `/members`. App owns the
-introduction phase, contact visibility, and event-form URL. Route changes scroll to
-the top and focus main; browser Back/Forward and direct loading are supported.
-`about` and `focus` remain home-page IDs; “Meet KCF” returns to `/#focus`. Connect is
-intentionally a dialog without a URL. There is no global store, authentication,
-database, or persistence layer.
+PostgreSQL is the source of truth. Production uses Neon with a pooled runtime URL and direct migration URL. Cloudflare Pages hosts the web bundle; an always-on Render service hosts the API and background worker. Cloudinary stores public images; Resend delivers transactional messages. R2 is an unimplemented future S3-compatible alternative, not a second active media backend.
 
-`src/config/site.js` is the single registry for routes, canonical site identity, and
-per-route metadata. `RouteSeo` updates the document head after client navigation;
-`scripts/generate-static-routes.mjs` uses the same registry to emit route-specific
-HTML shells at build time. This separation keeps future backend or SSR migration
-isolated from the page components.
+## Admin content inventory
 
-## Component responsibilities
+| Collection             | Editable business data                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| site-settings (owner)  | Identity, logo/social image, URLs, email/social/legal links, footer, intro, 404 copy, event enabled/label/HTTPS URL                |
+| page                   | Fixed route ID/path, visibility, navigation labels, title, description, schema type, optional social image                         |
+| home                   | Hero/status/copy/badges, pillar introduction, radar badges, CTA copy                                                               |
+| pillar                 | Icon choice, title/tag/descriptions, highlights, timeline, order and visibility                                                    |
+| radar-hotspot          | Location, label, metric, tag, category, review marker                                                                              |
+| marquee-item           | Label, emphasis, order and visibility                                                                                              |
+| case-page / case-study | Page copy, client/industry, metric, overview, tags, impacts, cover                                                                 |
+| simulator-case         | Scenario, difficulty, questions, options, one correct answer each, server-only feedback                                            |
+| ticker-config          | Enablement, supported IN/US symbol watchlists, disclosure; never editable prices                                                   |
+| member-page / team     | Page/empty-state copy, team name/description                                                                                       |
+| member                 | Slug, name, role/type, cohort/year, biography, skills, teams, credits, placements, image, links, featured, ordering and visibility |
+| connect-page           | Copy, audiences, contact channels, confirmation, private notification recipients                                                   |
 
-All component filenames below are under `src/components/`.
+All collections also support a needsReview marker. Existing unsupported claims are flagged, not replaced with invented achievements. Member seeds are deliberately empty. Copy is plain text rendered through React escaping; raw HTML is not accepted/rendered. Layout, CSS classes, globe geometry, animations and accessibility mechanics remain code-owned.
 
-| Source | Owns |
-| --- | --- |
-| `Navbar.jsx` | Crawlable desktop/mobile route navigation and mobile disclosure |
-| `Hero.jsx` | Home heading, introduction, Meet KCF action and visual |
-| `RadarVisual.jsx` | WebGL globe, map texture, hotspots/tooltips, tilt, expansion and Three.js cleanup |
-| `PillarsGrid.jsx` | Four pillar definitions, decorative spotlight and selected pillar |
-| `PillarDetailModal.jsx` | Pillar description, highlights, timeline and Join action |
-| `ModalDialog.jsx` | Native modal, Escape, focus containment/return, body scroll lock and portal |
-| `CasesPage.jsx` | Filters, scenario selection, decisions, scoring, evaluation and archive rendering |
-| `StockTickerBanner.jsx` | Static 25 Indian + 25 US quotes and repeated animation track |
-| `MembersPage.jsx` | Directory/Network/Work preview and illustrative network controls |
-| `ContactModal.jsx` | Audience preview, email copy, social links; not an inquiry form |
-| `Footer.jsx` | Navigation/contact links and local-only newsletter demo |
-| `RouteSeo.jsx` | Title, canonical, social metadata and JSON-LD after client navigation |
-| `KineticKcfMarquee.jsx` | Strategy ribbon with accessible duplicate suppression |
-| `RupeeLoader.jsx`, `LogoIntroSequence.jsx` | Timed visual intro, not measured network/asset loading |
+## Database and publication
 
-## Case content and state
+Better Auth owns user/account/session/verification tables. Application tables are admin_invites, content_entries, content_revisions, media_assets, inquiries, audit_logs, outbox_jobs and rate_limits.
 
-`src/data/cases.js` owns the active page's content independently of UI markup.
-`simulatorCases` entries contain `id`, `client`, `industry`, `difficulty`, `problem`,
-and `steps`. Each step contains `question` and `options`; each option has `text`,
-`correct`, and `feedback`. Exactly one option per step must be correct.
+Entries have stable UUIDs and immutable unique type/slug pairs. Each save creates a new schema-versioned JSONB revision. Publish locks the entry, checks its expected version, validates content/media, archives the old publication, creates the new publication, audits and enqueues a deploy job in one transaction. A partial unique index guarantees at most one published revision per entry. Rollback creates a new publication; historical rows remain immutable. Unpublish archives without deleting history. Ordering and visibility belong to revisions, so drafts cannot leak through metadata.
 
-An answer locks the decision and increments score only when correct. Next advances
-and clears the selection; completing shows evaluation and confetti. Retry or scenario
-switch resets all simulator state. Filters preserve it; leaving Cases unmounts it.
-Answers are shipped to the browser: this is practice, not a secure exam.
+Owner: all actions, global settings, invites/access, audit, rollback, inquiry/media deletion. Editor: content drafts/publish/unpublish, media uploads/metadata, inquiry management and CSV. Admin sessions are Google-only, HTTP-only, verified against the database on each request. New users require a live invitation; disabling an account revokes its sessions.
 
-`caseStudies` entries contain `id`, `title`, `client`, `industry`, `metric`,
-`overview`, `tags`, and `impact`. Keep domain IDs stable when editing copy.
+## API surface
 
-## Styling and assets
+Public /api/v1/public: GET site, pages/:slug, pillars, cases, members, ticker; POST simulators/:slug/evaluate, inquiries. Members supports q/type/team/offset. Simulator evaluation requires the published revision ID and rejects stale challenges. Site is a single safe public snapshot; answer/feedback flags and notification recipients are stripped.
 
-- Tailwind is integrated through `@tailwindcss/vite` in `vite.config.js`.
-- `src/index.css` owns global fonts, focus/skip-link/dialog styles, motion utilities,
-  grid backgrounds, glow effects and scrollbar styling.
-- `index.html` loads Google Fonts with local fallbacks.
-- `/kcf-logo.png` is used throughout. The current globe loads `/world-map.png`;
-  `public/world-map.svg` is available but not the active texture.
-- `/kcf-social-card.png` is the 1200×630 Open Graph/Twitter preview; regenerate it
-  after brand changes with `scripts/generate-social-card.ps1`.
-- The hero's C uses the supplied transparent image, copied without alteration to
-  `public/globe-stand.png`. `src/lib/globeStandGeometry.js` records the 1254-pixel
-  artwork coordinates: main C-band bounds y=190–1110 (excluding the knob/bracket),
-  bearing contacts (678, 401) and (720, 925), a 3-pixel overlap
-  under the connector caps, and the crop/framing ratios. The globe uses an
-  orthographic camera, a fixed tilted axle parent, and a spinning child. The image
-  aligns the globe to both caps while collapsed. Drag/wheel change axial rotation.
-  Recalibrate these coordinates if the stand artwork changes.
-- `src/lib/radarLayout.js` defines the outer ring A, ring B (16px inset), and the
-  third background ring (40px inset).
-  K/F and the main C band's outer top/bottom edges share a height of 27% of A's
-  diameter and fit inside B. The PNG is scaled by that band, not its image bounds;
-  its knob and lower hardware protrude naturally. K/F width is 20% of A's diameter.
-  The full name is 11px on mobile and 12px from the small breakpoint. The live canvas
-  is a sibling of the static mark, positioned in the same ring coordinate space.
-  Expansion uses `collapsed → centering (560ms) → expanded (1100ms growth)` with a
-  CSS transform scale and symmetric ease-in-out curve; the globe's target diameter
-  is exactly the third ring's diameter. The canvas increases its internal render
-  resolution during that transform, preserving globe detail. Data pins, halos and
-  hover details remain available in both collapsed and expanded states. Tooltip cards
-  are fixed-width, unscaled overlays constrained to the radar viewport. The monogram,
-  full name and three badges fade and contract independently, while the grid, rings and radar sweep remain
-  intact. An opaque sphere under the map blocks background bleed-through; canvas
-  space outside the globe remains transparent. Click/Escape reverses through `shrinking` before returning
-  to the stand. The card/rings keep their dimensions and the canvas is not remounted.
-- `src/App.css` and starter Vite/React SVGs are retained but not imported by the app.
+Admin /api/v1/admin: me, dashboard, templates, content (POST, GET, PUT :id), :id/revisions and :id/publish|unpublish|rollback; media sign/complete/references/metadata/delete; inquiries list/export/status/delete; invites and users/access; audit; jobs and retry. Mutations require an exact allowed Origin. Auth is /api/v1/auth/*; health probes are /health/live and /health/ready.
 
-## Retained but not mounted
+Public GETs have strong ETags and 30-second CDN freshness plus 30-second stale revalidation. Admin, errors and public POSTs are no-store. Browser snapshots refresh every 30 seconds/on focus, retaining content on outages. Event links fail closed if freshness cannot be established; simulator answers require the API.
 
-`CaseStudies`, `CaseSimulator`, `FrameworkExplorer`, and `ImpactMetrics` are older
-standalone components outside the active App composition. Editing `CaseSimulator`
-does not change the active Cases simulator. Their content is separate and can differ.
-Do not re-enable them or archived designs without a product decision. There is no
-`JoinModal.jsx` in the current source.
+## Media, inquiries and jobs
 
-`.agents/input/` contains historical designs/backups and is ignored by Git.
-`server/` is independent legacy tooling; see [deployment.md](deployment.md).
+Signed direct browser uploads support JPEG/PNG/WebP/AVIF up to 10 MB. The API checks metadata before signing and independently reads Cloudinary metadata on completion; mismatches/oversize are destroyed. SVG and executables are rejected. Alt text is required at publication. Assets referenced anywhere in retained revision history cannot be deleted, preserving rollback safety. Abandoned uploads are cleaned after one day. Only public website assets belong in this CDN.
+
+Inquiries require consent, an allowed audience, honeypot and Turnstile. A peppered IP hash supports database-backed abuse limits; raw visitor IPs and user agents are not saved by the application. Request UUIDs deduplicate submissions. The inquiry and two email jobs commit before returning success; browser retries never depend on email availability.
+
+The worker uses PostgreSQL SKIP LOCKED, leases, exponential retry and eight-attempt failure states. Email uses provider idempotency keys. Owners can retry failures. Default retention is 12 months for inquiry data and related email jobs; completed jobs expire after 30 days. Review provider/platform access-log and backup retention separately: application retention cannot delete those copies.
+
+## Static content
+
+Builds fetch PUBLIC_API_URL when configured, fail safely if unavailable, remove private payloads, generate canonical HTML per enabled route, sitemap, Open Graph and JSON-LD, and embed a public fallback snapshot. A checked-in snapshot supports first boot without an API. Only /admin and /admin/* rewrite to admin.html; unknown public routes keep a real static 404. Runtime edits do not wait for a frontend build; crawlable metadata waits for the queued deployment.
+
+The original globe layout/geometry code and tests remain in apps/web/src/lib. The legacy standalone stock proxy has been consolidated into apps/api; no second unauthenticated administration server exists.

@@ -1,48 +1,53 @@
 name: Code quality
-
-# Validate proposed changes, the production branch, and optional manual runs.
 on:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main, codex/backend-admin-foundation]
   workflow_dispatch:
-
-# This workflow only needs permission to read the repository.
 permissions:
   contents: read
-
-# When a branch receives another commit, stop its older unfinished CI run.
 concurrency:
   group: code-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   verify:
-    name: Lint, test, and build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kcf
+          POSTGRES_PASSWORD: local-development-only
+          POSTGRES_DB: kcf
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kcf -d kcf"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://kcf:local-development-only@localhost:5432/kcf
+      TEST_DATABASE_URL: postgresql://kcf:local-development-only@localhost:5432/kcf
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-
-      # npm ci installs the exact dependency tree recorded in package-lock.json.
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run lint checks
-        run: npm run lint
-
-      - name: Run automated tests
-        run: npm test
-
-      # This also verifies generation of the route-specific static HTML files.
-      - name: Build production site
-        run: npm run build
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chrome
+      - run: npm run test:e2e
+      - run: npm run build
+      - run: npm run test:build
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: |
+            test-results/
+            output/playwright/
+          retention-days: 7

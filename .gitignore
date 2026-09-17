@@ -12,6 +12,10 @@ node_modules
 
 # Build
 dist
+apps/api/dist/
+.cache/
+playwright-report/
+test-results/
 dist-ssr
 output/playwright/
 .playwright-cli/

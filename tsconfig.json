@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true
+  },
+  "include": [
+    "apps/api/src/**/*",
+    "packages/**/*.ts",
+    "tests/backend*.ts",
+    "tests/e2e/**/*.ts",
+    "playwright.config.ts"
+  ]
+}

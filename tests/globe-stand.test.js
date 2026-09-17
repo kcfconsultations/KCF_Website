@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { GLOBE_STAND, getGlobeStandGeometry } from '../src/lib/globeStandGeometry.js';
+import { GLOBE_STAND, getGlobeStandGeometry } from '../apps/web/src/lib/globeStandGeometry.js';
 
 test('stand calibration matches the shipped PNG dimensions', () => {
-  const png = readFileSync(new URL('../public/globe-stand.png', import.meta.url));
+  const png = readFileSync(new URL('../apps/web/public/globe-stand.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), GLOBE_STAND.imageSize);
   assert.equal(png.readUInt32BE(20), GLOBE_STAND.imageSize);
 });

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { ROUTE_LIST, ROUTES, SITE } from '../src/config/site.js';
-import { createStructuredData, renderStaticSeo } from '../src/lib/seo.js';
+import { ROUTE_LIST, ROUTES, SITE } from '../apps/web/src/config/site.js';
+import { createStructuredData, renderStaticSeo } from '../apps/web/src/lib/seo.js';
 
-const readProjectFile = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const readProjectFile = (path) => readFile(new URL(`../apps/web/${path}`, import.meta.url), 'utf8');
 
 test('homepage exposes canonical SEO metadata and a valid linked-data graph', async () => {
   const html = await readProjectFile('index.html');
@@ -68,7 +68,7 @@ test('crawler files list every canonical public route', async () => {
 
 test('social preview and static 404 assets have crawler-safe contracts', async () => {
   const [socialCard, notFound] = await Promise.all([
-    readFile(new URL('../public/kcf-social-card.png', import.meta.url)),
+    readFile(new URL('../apps/web/public/kcf-social-card.png', import.meta.url)),
     readProjectFile('public/404.html'),
   ]);
 
