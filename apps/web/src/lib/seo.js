@@ -1,4 +1,5 @@
 import { SITE } from "../config/site.js";
+import { socialLinks } from "./social-links.js";
 
 export function createStructuredData(route, site = SITE) {
   const SITE = site;
@@ -19,7 +20,7 @@ export function createStructuredData(route, site = SITE) {
       },
       description: SITE.footerDescription,
       email: SITE.email,
-      sameAs: [SITE.linkedinUrl, SITE.instagramUrl],
+      sameAs: socialLinks(SITE).map((link) => link.url),
       parentOrganization: {
         "@type": "EducationalOrganization",
         name: "KIIT University",

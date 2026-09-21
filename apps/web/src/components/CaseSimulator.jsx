@@ -1,6 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { BrainCircuit, Award, ArrowRight, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { EventAction, EventLabel } from '../lib/content';
 
 const cases = [
   {
@@ -68,7 +69,7 @@ const cases = [
   }
 ];
 
-export default function CaseSimulator({ onOpenJoin }) {
+export default function CaseSimulator() {
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [score, setScore] = useState(0);
@@ -268,13 +269,12 @@ export default function CaseSimulator({ onOpenJoin }) {
                   <RefreshCw className="w-4 h-4" />
                   <span>Try Again</span>
                 </button>
-                <button
-                  onClick={onOpenJoin}
+                <EventAction
                   className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg shadow-red-600/30 transition-all cursor-pointer"
                 >
-                  <span>Join The Event</span>
+                  <span><EventLabel /></span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </EventAction>
               </div>
             </div>
           )}

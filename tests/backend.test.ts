@@ -85,6 +85,37 @@ after(async () => {
     await adminPool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
   await adminPool.end();
 });
+test("dashboard counts entries once and distinguishes a live record from its newer draft", async () => {
+  await request(app).get("/api/v1/admin/dashboard").expect(401);
+  const readDashboard = async (role = "owner") => (await request(app)
+    .get("/api/v1/admin/dashboard").set("x-test-role", role).expect(200)).body;
+  const before = await readDashboard();
+  const baseline = before.counts.find((row: any) => row.type === "team") || { count: 0, published: 0, drafts: 0 };
+  const saved = await saveContent(db, editor, {
+    type: "team", slug: "dashboard-check", order: 0, enabled: true,
+    payload: { name: "Dashboard check", description: "" },
+  });
+  const live = await publishContent(db, editor, saved.id, { expectedVersion: saved.version });
+  await saveContent(db, editor, {
+    expectedVersion: live.version, order: 0, enabled: true,
+    payload: { name: "Dashboard draft check", description: "" },
+  }, saved.id);
+  const summary = await readDashboard();
+  assert.deepEqual(summary.counts.find((row: any) => row.type === "team"), {
+    type: "team", count: baseline.count + 1, published: baseline.published + 1, drafts: baseline.drafts + 1,
+  });
+  assert.equal(summary.drafts.find((row: any) => row.id === saved.id).title, "Dashboard draft check");
+  assert.equal(summary.recent.find((row: any) => row.id === saved.id).title, "Dashboard check");
+  assert.equal(summary.media.ready, 0);
+  assert.equal(summary.settings.social_links, 2);
+  assert.ok(summary.jobs.some((row: any) => row.status === "pending"));
+  assert.deepEqual((await readDashboard("editor")).jobs, []);
+  assert.ok(!summary.counts.some((row: any) => row.type === "home"));
+  assert.doesNotMatch(JSON.stringify(summary), /notificationRecipients|"payload"|"message"/);
+  // Restore the seeded fixture for the remaining integration tests.
+  await db.query("DELETE FROM content_entries WHERE id=$1", [saved.id]);
+});
+
 test("every seeded type validates, seeding is idempotent and members are not fabricated", async () => {
   for (const row of records) validateContent(row.type as any, row.payload);
   await seedDatabase(db);
@@ -105,6 +136,13 @@ test("validation rejects extra fields, bad links, incorrect simulator structure 
   site.eventCta.url = "";
   site.eventCta.enabled = false;
   assert.doesNotThrow(() => validateContent("site-settings", site));
+  site.footerContacts[0].url = "";
+  assert.doesNotThrow(() => validateContent("site-settings", site));
+  site.footerContacts[0].url = "/connect";
+  assert.doesNotThrow(() => validateContent("site-settings", site));
+  site.footerContacts[0].url = "javascript:alert(1)";
+  assert.throws(() => validateContent("site-settings", site));
+  site.footerContacts[0].url = "";
   site.eventCta.enabled = true;
   assert.throws(() => validateContent("site-settings", site));
   const scenario = structuredClone(

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { resolvePublicContent } from "../apps/web/src/lib/static-content.js";
 const source = new URL(
   "../apps/web/src/data/published-seed.json",
   import.meta.url,
@@ -23,6 +24,7 @@ if (process.env.PUBLIC_API_URL) {
     throw new Error("Incomplete content snapshot");
   entries = snapshot.entries;
 }
+entries = resolvePublicContent(entries);
 for (const entry of entries) {
   if (
     entry.type === "simulator-case" &&

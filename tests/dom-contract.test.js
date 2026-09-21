@@ -124,7 +124,7 @@ test('all public routes remove disabled event actions and use the configured ena
     for(const pathname of ['/','/cases','/members','/connect']){
       const markup=renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[pathname]},createElement(ContentProvider,{initialEntries:entries},createElement(App))));
       if(enabled)assert.match(markup,/href="https:\/\/example.com\/fixture-event"/);
-      else assert.doesNotMatch(markup,/fixture-event|Fixture event/);
+      else assert.doesNotMatch(markup,/fixture-event|Fixture event|Join The Event|data-event-action|data-event-container/);
     }
   }
 });

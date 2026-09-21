@@ -13,8 +13,16 @@
       "socialImageUrl": "https://kcfkiit.in/kcf-social-card.png",
       "socialImageWidth": 1200,
       "socialImageHeight": 630,
-      "instagramUrl": "https://www.instagram.com/kcf_kiit/",
-      "linkedinUrl": "https://www.linkedin.com/company/kcf-kiit/",
+      "socialLinks": [
+        {
+          "name": "LinkedIn",
+          "url": "https://www.linkedin.com/company/kcf-kiit/"
+        },
+        {
+          "name": "Instagram",
+          "url": "https://www.instagram.com/kcf_kiit/"
+        }
+      ],
       "shortName": "KCF",
       "privacyUrl": "",
       "eventCta": {
@@ -23,7 +31,19 @@
         "url": "https://docs.google.com/forms/d/e/1FAIpQLSelR1PLSiRE9iIvh2PcmKy1A5mb_sWOJ0aSbOoi81K3Imi1tQ/viewform"
       },
       "footerDescription": "Katalyst Consulting Forum is a premier student-led strategy collective dedicated to analytical problem solving, corporate consulting advisory, and competitive case excellence.",
-      "footerTagline": "Katalyst Consulting Forum — Ideas into action.",
+      "footerTag": "Katalyst Consulting Forum — Ideas into action.",
+      "footerContacts": [
+        {
+          "label": "Email",
+          "text": "kcf.consultations@gmail.com",
+          "url": ""
+        },
+        {
+          "label": "Contact",
+          "text": "Direct contact",
+          "url": "/connect"
+        }
+      ],
       "introMessages": [
         "CALIBRATING VALUATION MODELS...",
         "INDEXING MARKET INTELLIGENCE...",

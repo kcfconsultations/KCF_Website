@@ -32,7 +32,7 @@ test('homepage exposes canonical SEO metadata and a valid linked-data graph', as
   assert.equal(website.name, 'KCF KIIT');
   assert.equal(website.publisher['@id'], organization['@id']);
   assert.equal(webPage.url, 'https://kcfkiit.in/');
-  assert.ok(organization.sameAs.includes(SITE.instagramUrl));
+  assert.deepEqual(organization.sameAs, SITE.socialLinks.map((link) => link.url));
 });
 
 test('every public route emits distinct static metadata and structured data', () => {

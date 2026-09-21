@@ -17,6 +17,16 @@ const asset = z
   );
 const strings = z.array(short).max(100);
 const link = z.strictObject({ label: short, url: httpsUrl });
+const socialLink = z.strictObject({ name: short, url: httpsUrl });
+const footerContact = z.strictObject({
+  label: short,
+  text: short,
+  url: z.union([
+    httpsUrl,
+    z.string().regex(/^\/[a-zA-Z0-9/_-]*$/, "Use a site path or HTTPS URL"),
+    z.literal(""),
+  ]),
+});
 const common = { needsReview: z.boolean().default(false) };
 const copy = z.record(z.string().min(1).max(120), text);
 const eventCta = z
@@ -43,12 +53,12 @@ export const contentSchemas = {
     language: short,
     socialImageWidth: z.number().int().positive(),
     socialImageHeight: z.number().int().positive(),
-    instagramUrl: httpsUrl,
-    linkedinUrl: httpsUrl,
+    socialLinks: z.array(socialLink).max(20),
     privacyUrl: z.union([httpsUrl, z.literal("")]),
     eventCta,
     footerDescription: text,
-    footerTagline: text,
+    footerTag: text,
+    footerContacts: z.array(footerContact).max(20),
     introMessages: strings.min(1),
     introMetric: short,
     introTagline: short,

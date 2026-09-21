@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import seed from "@published-content";
+import { resolvePublicContent } from "./static-content";
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(
   /\/$/,
   "",
@@ -35,10 +36,13 @@ export async function api(path, options = {}) {
   const type = response.headers.get("content-type") || "";
   return type.includes("json") ? response.json() : response.text();
 }
-const ContentContext = createContext({ entries: seed, live: false });
+const ContentContext = createContext({
+  entries: resolvePublicContent(seed),
+  live: false,
+});
 export function ContentProvider({ children, initialEntries }) {
   const [state, setState] = useState({
-    entries: initialEntries || seed,
+    entries: resolvePublicContent(initialEntries || seed),
     live: !!initialEntries,
   });
   useEffect(() => {
@@ -63,7 +67,6 @@ export function ContentProvider({ children, initialEntries }) {
           !Array.isArray(data.entries) ||
           ![
             "site-settings",
-            "home",
             "case-page",
             "member-page",
             "connect-page",
@@ -73,12 +76,13 @@ export function ContentProvider({ children, initialEntries }) {
           )
         )
           throw new Error();
+        const entries = resolvePublicContent(data.entries);
         if (!stopped && current === sequence)
           setState((prev) => ({
             entries:
-              JSON.stringify(prev.entries) === JSON.stringify(data.entries)
+              JSON.stringify(prev.entries) === JSON.stringify(entries)
                 ? prev.entries
-                : data.entries,
+                : entries,
             live: true,
           }));
       } catch {
@@ -125,14 +129,22 @@ export function useSite() {
 export function EventLabel() {
   return useSite().eventCta?.label || "";
 }
-export function EventAction({ children, onClick, ...props }) {
+function useEventEnabled() {
   const { live } = useContext(ContentContext);
   const event = useSite().eventCta;
-  if (!live || !event?.enabled || !event.url?.startsWith("https://"))
-    return null;
+  return live && event?.enabled && event.url?.startsWith("https://");
+}
+export function EventSlot({ children }) {
+  return useEventEnabled() ? children : null;
+}
+export function EventAction({ children, onClick, ...props }) {
+  const enabled = useEventEnabled();
+  const event = useSite().eventCta;
+  if (!enabled) return null;
   return (
     <a
       {...props}
+      data-event-action=""
       href={event.url}
       target="_blank"
       rel="noopener noreferrer"

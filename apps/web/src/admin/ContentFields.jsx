@@ -25,7 +25,11 @@ export default function ContentFields({
 }) {
   if (Array.isArray(value)) {
     const prototype =
-      path.endsWith("links") || path.endsWith("channels")
+      path.endsWith("socialLinks")
+        ? { name: "", url: "" }
+        : path.endsWith("footerContacts")
+          ? { label: "", text: "", url: "" }
+        : path.endsWith("links") || path.endsWith("channels")
         ? { label: "", url: "" }
         : path.endsWith("options")
           ? { text: "", correct: false, feedback: "" }
@@ -82,7 +86,12 @@ export default function ContentFields({
             ])
           }
         >
-          Add {label}
+          Add{" "}
+          {path.endsWith("socialLinks")
+            ? "social link"
+            : path.endsWith("footerContacts")
+              ? "contact item"
+              : label}
         </button>
       </fieldset>
     );

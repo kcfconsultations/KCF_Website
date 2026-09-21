@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { randomUUID, createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -14,6 +14,8 @@ let db: Database;
 let server: Server;
 let auth: ReturnType<typeof createAuth>;
 let sessionCookie: string;
+const turnstileFixture =
+  'window.turnstile={render:(el,o)=>{const input=document.createElement("input");input.type="hidden";input.name="cf-turnstile-response";input.value="fixture-token";el.appendChild(input);setTimeout(()=>o.callback("fixture-token"),10);return 1},remove:()=>{document.querySelectorAll("input[name=cf-turnstile-response]").forEach(el=>el.remove())}}';
 const name = "kcf_test_" + randomUUID().replaceAll("-", "");
 const base =
   process.env.TEST_DATABASE_URL ||
@@ -57,17 +59,168 @@ test.beforeAll(async () => {
   );
 });
 test.afterAll(async () => {
-  if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+  if (server)
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   await auth?.close();
   await db?.close();
   if (/^kcf_test_[a-f0-9]+$/.test(name))
     await pool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await pool.end();
 });
+test("Content tabs share social links and limit footer and page editors", async ({
+  page,
+  context,
+}) => {
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: turnstileFixture,
+      }),
+  );
+  await context.addCookies([
+    {
+      name: "better-auth.session_token",
+      value: sessionCookie,
+      url: "http://127.0.0.1:5175",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.goto("/admin/content");
+  await expect(page.getByText("QA Owner · owner")).toBeVisible();
+  await expect(page.getByLabel("Collection", { exact: true })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Content settings" })
+      .getByRole("button"),
+  ).toHaveText([
+    "Join the event",
+    "Social links",
+    "Footer",
+    "Ticker settings",
+    "Members",
+    "Teams",
+    "Case studies",
+    "Simulator cases",
+    "Radar hotspots",
+  ]);
+  await expect(
+    page
+      .getByRole("region", { name: "Join the event", exact: true })
+      .getByLabel("enabled", { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "output/playwright/content-settings-desktop.png",
+    fullPage: true,
+  });
+  for (const label of [
+    "footerDescription",
+    "footerTag",
+    "footerExplore",
+    "footerContact",
+    "advisory",
+    "email",
+  ])
+    await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
+  const before = (
+    await db.query(
+      "SELECT r.payload FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id WHERE e.type='site-settings' AND r.status='published'",
+    )
+  ).rows[0].payload;
+  await page.getByRole("button", { name: "Social links", exact: true }).click();
+  const social = page.getByRole("region", {
+    name: "Social links",
+    exact: true,
+  });
+  await social.getByLabel("name", { exact: true }).nth(0).fill("Our LinkedIn");
+  await social
+    .getByLabel("url", { exact: true })
+    .nth(0)
+    .fill("https://example.com/shared-linkedin");
+  await social.getByRole("button", { name: "Add social link" }).click();
+  await social.getByLabel("name", { exact: true }).nth(2).fill("YouTube");
+  await social
+    .getByLabel("url", { exact: true })
+    .nth(2)
+    .fill("https://example.com/shared-youtube");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Draft saved");
+  await page.getByRole("button", { name: "Publish saved revision" }).click();
+  await expect(page.getByRole("status")).toContainText("published");
+  const after = (
+    await db.query(
+      "SELECT r.payload FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id WHERE e.type='site-settings' AND r.status='published'",
+    )
+  ).rows[0].payload;
+  expect(after).toEqual({
+    ...before,
+    socialLinks: [
+      { name: "Our LinkedIn", url: "https://example.com/shared-linkedin" },
+      before.socialLinks[1],
+      { name: "YouTube", url: "https://example.com/shared-youtube" },
+    ],
+  });
+  await page.getByRole("button", { name: "Footer", exact: true }).click();
+  const footer = page.getByRole("region", { name: "Footer", exact: true });
+  await expect(footer.getByLabel("footerTag", { exact: true })).toBeVisible();
+  await expect(footer.getByLabel("url", { exact: true }).nth(0)).toHaveValue("");
+  await footer
+    .getByLabel("text", { exact: true })
+    .nth(0)
+    .fill("kcf@example.com");
+  await page
+    .getByLabel("footerTag", { exact: true })
+    .fill("Shared footer test quote");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Draft saved");
+  await page.getByRole("button", { name: "Publish saved revision" }).click();
+  await expect(page.getByRole("status")).toContainText("published");
+  const footerSaved = (
+    await db.query(
+      "SELECT r.payload FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id WHERE e.type='site-settings' AND r.status='published'",
+    )
+  ).rows[0].payload;
+  expect(footerSaved).toEqual({
+    ...after,
+    footerTag: "Shared footer test quote",
+    footerContacts: [
+      { ...after.footerContacts[0], text: "kcf@example.com" },
+      after.footerContacts[1],
+    ],
+  });
+  await page.goto("/connect");
+  for (const link of after.socialLinks) {
+    const connectLink = page.locator(
+      `[data-page="connect"] a[href="${link.url}"]`,
+    );
+    const footerLink = page.locator(`footer a[href="${link.url}"]`);
+    await expect(connectLink).toHaveText(link.name);
+    await expect(footerLink).toHaveText(link.name);
+  }
+  await expect(
+    page.locator("footer").getByRole("heading", { name: "Direct Contact" }),
+  ).toBeVisible();
+  const emailItem = page.locator("footer li").filter({ hasText: "kcf@example.com" });
+  await expect(emailItem).toContainText("Email");
+  await expect(emailItem.locator("a")).toHaveCount(0);
+  await expect(
+    page
+      .locator("footer")
+      .getByRole("link", { name: "Direct contact", exact: true }),
+  ).toHaveAttribute("href", "/connect");
+  await expect(page.locator("footer")).toContainText(
+    "Shared footer test quote",
+  );
+});
+
 test("owner publishes content, toggles event DOM, creates a member, and receives an inquiry", async ({
   page,
   context,
 }) => {
+  // This full public/admin workflow includes several page loads and animations.
+  test.setTimeout(90000);
   await context.addCookies([
     {
       name: "better-auth.session_token",
@@ -82,15 +235,16 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     (route) =>
       route.fulfill({
         contentType: "application/javascript",
-        body: 'window.turnstile={render:(el,o)=>{setTimeout(()=>o.callback("fixture-token"),10);return 1},remove:()=>{}}',
+        body: turnstileFixture,
       }),
   );
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/admin/content");
   await expect(page.getByText("QA Owner · owner")).toBeVisible();
-  await page.getByLabel("Collection").selectOption("site-settings");
-  await page.getByRole("button", { name: /^site ·/ }).click();
+  await page
+    .getByRole("button", { name: "Join the event", exact: true })
+    .click();
   const event = page.getByRole("group", { name: "eventCta", exact: true });
   await event.getByLabel("enabled", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -100,6 +254,16 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/");
   await expect(page.locator('[data-component="home-hero"]')).toBeVisible();
   await expect(page.locator('a[href*="docs.google.com/forms"]')).toHaveCount(0);
+  await expect(
+    page.locator("[data-event-action], [data-event-container]"),
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await expect(
+    page.locator("#mobile-navigation [data-event-action]"),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Close navigation menu" }).click();
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('[data-part="open-details"]').first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
@@ -107,8 +271,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close pillar details" }).click();
   await page.goto("/admin/content");
-  await page.getByLabel("Collection").selectOption("site-settings");
-  await page.getByRole("button", { name: /^site ·/ }).click();
+  await page
+    .getByRole("button", { name: "Join the event", exact: true })
+    .click();
   const enabledEvent = page.getByRole("group", {
     name: "eventCta",
     exact: true,
@@ -117,7 +282,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await enabledEvent
     .getByLabel("url", { exact: true })
     .fill("https://example.com/new-event");
-  await enabledEvent.getByLabel("label", { exact: true }).fill("Attend KCF");
+  await expect(enabledEvent.getByLabel("label", { exact: true })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
@@ -127,8 +294,8 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     page.locator('a[href="https://example.com/new-event"]').first(),
   ).toBeVisible();
   await page.goto("/admin/content");
-  await page.getByLabel("Collection").selectOption("member");
-  await page.getByRole("button", { name: "New entry" }).click();
+  await page.getByRole("button", { name: "Members", exact: true }).click();
+  await page.getByRole("button", { name: "Add member", exact: true }).click();
   await page.getByLabel("Slug", { exact: true }).fill("qa-browser-member");
   await page.getByLabel("name", { exact: true }).fill("Browser Fixture");
   await page.getByLabel("role", { exact: true }).fill("Research Lead");
@@ -156,7 +323,18 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
       "I agree that KCF may use these details to respond to my inquiry.",
     )
     .check();
+  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(
+    "fixture-token",
+  );
+  const submission = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/v1/public/inquiries") &&
+      request.method() === "POST",
+  );
   await page.getByRole("button", { name: "Send message" }).click();
+  const payload = (await submission).postDataJSON();
+  expect(payload).not.toHaveProperty("cf-turnstile-response");
+  expect(payload.turnstileToken).toBe("fixture-token");
   await expect(page.getByRole("status")).toContainText(
     "Your message has been received",
   );
@@ -192,6 +370,310 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+async function openContent(page: Page, context: BrowserContext) {
+  await context.addCookies([
+    {
+      name: "better-auth.session_token",
+      value: sessionCookie,
+      url: "http://127.0.0.1:5175",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: turnstileFixture,
+      }),
+  );
+  await page.goto("/admin/dashboard");
+  await expect(page.getByText("QA Owner · owner")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("button", { name: "content", exact: true })
+    .click();
+  await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+}
+
+test("multiple editors preserve local work across collapse, navigation, failures and conflicts", async ({
+  page,
+  context,
+}) => {
+  await openContent(page, context);
+  for (const category of [
+    "Members",
+    "Teams",
+    "Case studies",
+    "Simulator cases",
+    "Radar hotspots",
+  ]) {
+    await page.getByRole("button", { name: category, exact: true }).click();
+    await expect(page.locator(".content-entry[open]")).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  const first = page.locator(".content-entry").nth(0);
+  const second = page.locator(".content-entry").nth(1);
+  await first.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
+  await second.locator(":scope > summary").click();
+  await expect(page.locator(".content-entry[open]")).toHaveCount(2);
+  await expect(first.locator(".content-history")).not.toHaveAttribute("open");
+  await first
+    .getByLabel("overview", { exact: true })
+    .fill("First independently edited case overview.");
+  await second
+    .getByLabel("overview", { exact: true })
+    .fill("Second unsaved overview must remain intact.");
+  await first.locator(":scope > summary").click();
+  await first.locator(":scope > summary").click();
+  await expect(first.getByLabel("overview", { exact: true })).toHaveValue(
+    "First independently edited case overview.",
+  );
+  await page.getByRole("button", { name: "Footer", exact: true }).click();
+  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await expect(page.locator(".content-entry[open]")).toHaveCount(0);
+  await first.locator(":scope > summary").click();
+  await second.locator(":scope > summary").click();
+  await first.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(first.getByRole("status")).toContainText("Draft saved");
+  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
+    "Second unsaved overview must remain intact.",
+  );
+  const secondId = await second.getAttribute("data-entry-key");
+  const failureUrl = `**/api/v1/admin/content/${secondId}`;
+  await page.route(failureUrl, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Temporary test failure" }),
+    }),
+  );
+  await second.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(second.getByRole("alert")).toContainText(
+    "Temporary test failure",
+  );
+  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
+    "Second unsaved overview must remain intact.",
+  );
+  await page.unroute(failureUrl);
+  const entries = await (
+    await page.request.get("/api/v1/admin/content")
+  ).json();
+  const other = entries.find((entry: { id: string }) => entry.id === secondId);
+  expect(other.payload.overview).not.toBe(
+    "Second unsaved overview must remain intact.",
+  );
+  const competing = await page.request.put(
+    `/api/v1/admin/content/${secondId}`,
+    {
+      headers: { Origin: "http://127.0.0.1:5175" },
+      data: {
+        expectedVersion: other.version,
+        order: other.order,
+        enabled: other.enabled,
+        payload: { ...other.payload, overview: "Saved by another editor." },
+      },
+    },
+  );
+  expect(competing.status()).toBe(200);
+  await second.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(second.getByRole("alert")).toContainText("Content changed");
+  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
+    "Second unsaved overview must remain intact.",
+  );
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
+    "Second unsaved overview must remain intact.",
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
+    "Saved by another editor.",
+  );
+  await expect(first.getByLabel("overview", { exact: true })).toHaveValue(
+    "First independently edited case overview.",
+  );
+  await first.getByRole("button", { name: "Publish saved revision" }).click();
+  await expect(first.getByRole("status")).toContainText("published");
+  await first.getByRole("button", { name: "Unpublish", exact: true }).click();
+  await expect(first.getByRole("status")).toContainText("Unpublished");
+  await first.locator(".content-history > summary").click();
+  await expect(
+    first.locator(".content-history > details").first(),
+  ).not.toHaveAttribute("open");
+  await first.locator(".content-history > details > summary").first().click();
+  await first
+    .getByRole("button", { name: "Restore and publish", exact: true })
+    .first()
+    .click();
+  await expect(first.getByRole("status")).toContainText(
+    "restored and published",
+  );
+});
+
+test("new panels, shared settings, navigation warnings and narrow layout", async ({
+  page,
+  context,
+}) => {
+  await openContent(page, context);
+  await page.getByRole("button", { name: "Social links", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Social links", exact: true })
+    .getByLabel("url", { exact: true })
+    .nth(0)
+    .fill("https://example.com/shared-unsaved");
+  await page.getByRole("button", { name: "Footer", exact: true }).click();
+  await page
+    .getByLabel("footerTag", { exact: true })
+    .fill("Shared draft footer");
+  await page
+    .getByRole("button", { name: "Join the event", exact: true })
+    .click();
+  await expect(
+    page
+      .getByText("Saved draft · Unsaved changes", { exact: true })
+      .or(page.getByText("Published · Unsaved changes", { exact: true })),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Draft saved");
+  await page.getByRole("button", { name: "Social links", exact: true }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Social links", exact: true })
+      .getByLabel("url", { exact: true })
+      .nth(0),
+  ).toHaveValue("https://example.com/shared-unsaved");
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
+  await expect(page.getByText("No teams yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add team", exact: true }).click();
+  const first = page.locator(".content-entry").nth(0);
+  await first.getByLabel("Slug", { exact: true }).fill("qa-team-a");
+  await first.getByLabel("name", { exact: true }).fill("QA Team A");
+  await page.getByRole("button", { name: "Add team", exact: true }).click();
+  const second = page.locator(".content-entry").nth(1);
+  await second.getByLabel("Slug", { exact: true }).fill("qa-team-b");
+  await second.getByLabel("name", { exact: true }).fill("QA Team B");
+  await expect(page.locator(".content-entry[open]")).toHaveCount(2);
+  await first.locator(":scope > summary").click();
+  await first.locator(":scope > summary").click();
+  await expect(first.getByLabel("name", { exact: true })).toHaveValue(
+    "QA Team A",
+  );
+  await first.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(first.getByRole("status")).toContainText("Draft saved");
+  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
+    "QA Team B",
+  );
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("button", { name: "dashboard" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/content$/);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("link", { name: "Public website", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/content$/);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.evaluate(() => window.history.back());
+  await expect(page).toHaveURL(/\/admin\/content$/);
+  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
+    "QA Team B",
+  );
+  const reloadDialog = page.waitForEvent("dialog");
+  const cancelledReload = page.reload({ timeout: 2000 }).catch(() => null);
+  const warning = await reloadDialog;
+  expect(warning.type()).toBe("beforeunload");
+  await warning.dismiss();
+  await cancelledReload;
+  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
+    "QA Team B",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "output/playwright/content-settings-mobile.png",
+    fullPage: true,
+  });
+  await second.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(second.getByRole("status")).toContainText("Draft saved");
+  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
+  await expect(page.locator(".content-entry[open]")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Ticker settings", exact: true })
+    .click();
+  await expect(page.getByLabel("disclosure", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("disclosure", { exact: true })
+    .fill("Unsaved exit confirmation test");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("button", { name: "dashboard" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+});
+
+test("Content loading retry and editor restrictions", async ({
+  page,
+  context,
+}) => {
+  await openContent(page, context);
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("button", { name: "dashboard" })
+    .click();
+  await page.route("**/api/v1/admin/content", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Loading failed for test" }),
+    }),
+  );
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("button", { name: "content", exact: true })
+    .click();
+  await expect(page.getByText("Loading failed for test")).toBeVisible();
+  await page.unroute("**/api/v1/admin/content");
+  await page.getByRole("button", { name: "Retry loading content" }).click();
+  await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+  await page.route("**/api/v1/admin/me", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: "qa-owner",
+        name: "QA Editor",
+        email: "owner@example.com",
+        role: "editor",
+      }),
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText("QA Editor · editor")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save draft", exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByLabel("enabled", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await page.locator(".content-entry > summary").first().click();
+  await expect(
+    page.getByRole("button", { name: "Save draft", exact: true }),
+  ).toBeEnabled();
+  await page.locator(".content-history > summary").click();
+  await page.locator(".content-history > details > summary").first().click();
+  await expect(
+    page.getByRole("button", { name: "Restore and publish" }),
+  ).toHaveCount(0);
+});
+
 test("forged and revoked administrator sessions are rejected", async ({
   request,
 }) => {

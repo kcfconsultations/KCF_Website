@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useContent, useSite, api } from "../lib/content";
 import Turnstile from "../components/Turnstile";
+import { socialLinks } from "../lib/social-links";
 export default function ConnectPage() {
   const content = useContent("connect-page");
   const site = useSite();
@@ -19,7 +20,13 @@ export default function ConnectPage() {
       const result = await api("/public/inquiries", {
         method: "POST",
         body: JSON.stringify({
-          ...fields,
+          // Only send contract fields; Turnstile injects its own hidden input.
+          name: fields.name,
+          email: fields.email,
+          organization: fields.organization,
+          audience: fields.audience,
+          message: fields.message,
+          website: fields.website,
           consent: fields.consent === "on",
           source: "connect",
           turnstileToken: token,
@@ -50,9 +57,9 @@ export default function ConnectPage() {
         {site.email}
       </a>
       <div className="flex gap-4 mt-4 mb-8">
-        {content.channels.map((c) => (
+        {socialLinks(site).map((c) => (
           <a key={c.url} href={c.url} target="_blank" rel="noreferrer">
-            {c.label}
+            {c.name}
           </a>
         ))}
       </div>

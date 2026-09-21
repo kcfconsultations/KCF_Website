@@ -1,25 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/content";
-import ContentFields from "./ContentFields";
+import ContentWorkspace from "./ContentWorkspace";
+import Dashboard from "./Dashboard";
 import "./admin.css";
 import Turnstile from "../components/Turnstile";
-const memberTemplate = {
-  name: "",
-  role: "",
-  memberType: "member",
-  cohort: "",
-  graduationYear: null,
-  biography: "",
-  skills: [],
-  teamSlugs: [],
-  projectCredits: [],
-  placements: [],
-  photo: "",
-  links: [],
-  featured: false,
-  needsReview: false,
-};
 export default function AdminApp() {
   const [loginToken, setLoginToken] = useState("");
   const location = useLocation();
@@ -30,13 +15,16 @@ export default function AdminApp() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [data, setData] = useState(null);
-  const [entries, setEntries] = useState([]);
-  const [media, setMedia] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [revisions, setRevisions] = useState([]);
-  const [type, setType] = useState("member");
+  const [response, setResponse] = useState(null);
+  const requestSequence = useRef(0);
+  const contentLeaveGuard = useRef(null);
+  const registerContentGuard = useCallback((guard) => {
+    contentLeaveGuard.current = guard;
+  }, []);
   const [offset, setOffset] = useState(0);
+  const requestKey = `${tab}:${offset}`;
+  // A route changes before its effect runs. Never render another section's data.
+  const data = response?.key === requestKey ? response.value : null;
   useEffect(() => {
     document.title = "KCF Administration";
     document
@@ -48,37 +36,40 @@ export default function AdminApp() {
       .finally(() => setChecking(false));
   }, []);
   const refresh = useCallback(
-    async function refresh() {
-      if (tab === "content") {
-        const [rows, assets] = await Promise.all([
-          api("/admin/content"),
-          api("/admin/media"),
-        ]);
-        setEntries(rows);
-        setMedia(assets);
-      } else
-        setData(
-          await api(
-            "/admin/" +
-              (tab === "admins" ? "invites" : tab) +
-              (tab === "inquiries" || tab === "audit"
-                ? `?offset=${offset}`
-                : ""),
-          ),
-        );
+    async function refresh(signal) {
+      if (tab === "content") return;
+      const sequence = ++requestSequence.current;
+      const value = await api(
+        "/admin/" +
+          (tab === "admins" ? "invites" : tab) +
+          (tab === "inquiries" || tab === "audit" ? `?offset=${offset}` : ""),
+        signal
+          ? { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) }
+          : {},
+      );
+      if (sequence === requestSequence.current && !signal?.aborted)
+        setResponse({ key: requestKey, value });
     },
-    [tab, offset],
+    [tab, offset, requestKey],
   );
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
     void Promise.resolve()
       .then(() => {
-        setData(null);
-        setSelected(null);
+        if (controller.signal.aborted) return;
+        setResponse(null);
         setError("");
-        return refresh();
+        setMessage("");
+        return refresh(controller.signal);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => {
+      controller.abort();
+      requestSequence.current += 1;
+    };
   }, [user, refresh]);
   async function run(fn, success = "Saved") {
     setBusy(true);
@@ -94,88 +85,40 @@ export default function AdminApp() {
       setBusy(false);
     }
   }
-  async function select(entry) {
-    setSelected({
-      ...structuredClone(entry),
-      payload:
-        entry.type === "case-study"
-          ? { cover: "", ...entry.payload }
-          : entry.payload,
-    });
-    setRevisions(await api("/admin/content/" + entry.id + "/revisions"));
-  }
-  async function create() {
-    const rows = await api("/admin/templates");
-    const template = rows.find((r) => r.type === type);
-    setSelected({
-      type,
-      slug: "",
-      order: entries.filter((e) => e.type === type).length,
-      enabled: true,
-      payload:
-        type === "member"
-          ? memberTemplate
-          : type === "team"
-            ? { name: "", description: "", needsReview: false }
-            : template?.payload || {},
-    });
-    setRevisions([]);
-  }
-  async function save() {
-    const body = {
-      order: selected.order,
-      enabled: selected.enabled,
-      payload: selected.payload,
-    };
-    const result = await api(
-      "/admin/content" + (selected.id ? "/" + selected.id : ""),
-      {
-        method: selected.id ? "PUT" : "POST",
-        body: JSON.stringify(
-          selected.id
-            ? { ...body, expectedVersion: selected.version }
-            : { ...body, type: selected.type, slug: selected.slug },
-        ),
-      },
-    );
-    await select({
-      ...selected,
-      id: result.id,
-      version: result.version,
-      payload: result.revision.payload,
-    });
-  }
-  async function publish(action, revisionId) {
-    const result = await api("/admin/content/" + selected.id + "/" + action, {
-      method: "POST",
-      body: JSON.stringify({
-        expectedVersion: selected.version,
-        ...(revisionId ? { revisionId } : {}),
-      }),
-    });
-    await select((await api("/admin/content")).find((e) => e.id === result.id));
-  }
   const owners = user?.role === "owner";
-  const dirty =
-    selected?.id &&
-    revisions[0] &&
-    (JSON.stringify(selected.payload) !==
-      JSON.stringify(revisions[0].payload) ||
-      selected.order !== revisions[0].ordering ||
-      selected.enabled !== revisions[0].enabled);
   return (
-    <div className="kcf-admin">
+    <div
+      className="kcf-admin"
+      onClickCapture={(event) => {
+        const link = event.target.closest("a[href]");
+        if (
+          tab === "content" &&
+          link &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          link.getAttribute("href") !== location.pathname &&
+          contentLeaveGuard.current &&
+          !contentLeaveGuard.current()
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+    >
       <header>
         <Link to="/admin/dashboard">KCF Administration</Link>
         <Link to="/">Public website</Link>
         {user && (
           <button
-            onClick={() =>
-              run(async () => {
+            onClick={() => {
+              if (contentLeaveGuard.current && !contentLeaveGuard.current())
+                return;
+              return run(async () => {
                 await api("/auth/sign-out", { method: "POST", body: "{}" });
                 setUser(null);
-              }, "Signed out")
-            }
+              }, "Signed out");
+            }}
           >
             Sign out
           </button>
@@ -224,6 +167,13 @@ export default function AdminApp() {
                 key={name}
                 aria-current={tab === name ? "page" : undefined}
                 onClick={() => {
+                  if (tab === "content" && name === tab) return;
+                  if (
+                    name !== tab &&
+                    contentLeaveGuard.current &&
+                    !contentLeaveGuard.current()
+                  )
+                    return;
                   setOffset(0);
                   navigate("/admin/" + name);
                 }}
@@ -240,223 +190,33 @@ export default function AdminApp() {
             <p role="alert" className="admin-error">
               {error}
             </p>
-            <p role="status">{message}</p>
+            {tab !== "content" && <p role="status">{message}</p>}
+            {tab !== "content" && !data && !error && (
+              <p role="status">Loading {tab}…</p>
+            )}
+            {tab !== "content" && error && (
+              <button
+                disabled={busy}
+                onClick={() => run(() => Promise.resolve(), "")}
+              >
+                Retry loading
+              </button>
+            )}
             {tab === "dashboard" && data && (
-              <>
-                <h2>Content</h2>
-                <ul>
-                  {data.counts.map((c) => (
-                    <li key={c.type}>
-                      {c.type}: {c.count}
-                    </li>
-                  ))}
-                </ul>
-                <p>New inquiries: {data.inquiries}</p>
-                <h2>Background deliveries</h2>
-                <ul>
-                  {data.jobs.map((j) => (
-                    <li key={j.status}>
-                      {j.status}: {j.count}
-                    </li>
-                  ))}
-                </ul>
-              </>
+              <Dashboard
+                data={data}
+                owner={owners}
+                busy={busy}
+                onRefresh={() =>
+                  run(() => Promise.resolve(), "Dashboard updated")
+                }
+              />
             )}
             {tab === "content" && (
-              <div className="admin-content">
-                <aside>
-                  <label>
-                    Collection
-                    <select
-                      value={type}
-                      onChange={(e) => {
-                        setType(e.target.value);
-                        setSelected(null);
-                      }}
-                    >
-                      {[
-                        "site-settings",
-                        "page",
-                        "home",
-                        "pillar",
-                        "radar-hotspot",
-                        "marquee-item",
-                        "case-page",
-                        "case-study",
-                        "simulator-case",
-                        "member-page",
-                        "member",
-                        "team",
-                        "connect-page",
-                        "ticker-config",
-                      ].map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    disabled={busy || (type === "site-settings" && !owners)}
-                    onClick={() => run(create, "New draft ready")}
-                  >
-                    New entry
-                  </button>
-                  <ul>
-                    {entries
-                      .filter((e) => e.type === type)
-                      .map((e) => (
-                        <li key={e.id}>
-                          <button
-                            onClick={() => run(() => select(e), "")}
-                            aria-current={
-                              selected?.id === e.id ? "true" : undefined
-                            }
-                          >
-                            {e.slug} · {e.status}
-                            {e.payload.needsReview ? " · Needs review" : ""}
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                </aside>
-                {selected && (
-                  <section>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void run(
-                          save,
-                          "Draft saved; publish to update the website",
-                        );
-                      }}
-                    >
-                      <label>
-                        Slug
-                        <input
-                          value={selected.slug}
-                          disabled={!!selected.id}
-                          onChange={(e) =>
-                            setSelected({ ...selected, slug: e.target.value })
-                          }
-                          required
-                          pattern="[a-z0-9][a-z0-9-]*"
-                        />
-                      </label>
-                      <label>
-                        Order
-                        <input
-                          type="number"
-                          value={selected.order}
-                          min={0}
-                          onChange={(e) =>
-                            setSelected({
-                              ...selected,
-                              order: Number(e.target.value),
-                            })
-                          }
-                        />
-                      </label>
-                      <label className="admin-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={selected.enabled}
-                          onChange={(e) =>
-                            setSelected({
-                              ...selected,
-                              enabled: e.target.checked,
-                            })
-                          }
-                        />
-                        Enabled in published website
-                      </label>
-                      <ContentFields
-                        value={selected.payload}
-                        media={media}
-                        onChange={(payload) =>
-                          setSelected({ ...selected, payload })
-                        }
-                      />
-                      <button
-                        disabled={
-                          busy || (selected.type === "site-settings" && !owners)
-                        }
-                      >
-                        Save draft
-                      </button>
-                    </form>
-                    {selected.id && (
-                      <>
-                        <div className="admin-actions">
-                          <button
-                            disabled={
-                              busy ||
-                              dirty ||
-                              (selected.type === "site-settings" && !owners)
-                            }
-                            onClick={() =>
-                              run(
-                                () => publish("publish"),
-                                "Latest saved revision published",
-                              )
-                            }
-                          >
-                            Publish saved revision
-                          </button>
-                          <button
-                            disabled={
-                              busy ||
-                              (selected.type === "site-settings" && !owners)
-                            }
-                            onClick={() =>
-                              run(() => publish("unpublish"), "Unpublished")
-                            }
-                          >
-                            Unpublish
-                          </button>
-                        </div>
-                        {dirty && (
-                          <p>Save your changes as a draft before publishing.</p>
-                        )}
-                        <h2>Revision history</h2>
-                        {revisions.map((r) => (
-                          <details key={r.id}>
-                            <summary>
-                              Version {r.version} · {r.status} ·{" "}
-                              {new Date(r.created_at).toLocaleString()}
-                            </summary>
-                            <pre>{JSON.stringify(r.payload, null, 2)}</pre>
-                            <button
-                              disabled={busy}
-                              onClick={() =>
-                                setSelected({
-                                  ...selected,
-                                  payload: structuredClone(r.payload),
-                                  order: r.ordering,
-                                  enabled: r.enabled,
-                                })
-                              }
-                            >
-                              Load into editor
-                            </button>
-                            {owners && (
-                              <button
-                                disabled={busy}
-                                onClick={() =>
-                                  run(
-                                    () => publish("rollback", r.id),
-                                    "Revision restored and published",
-                                  )
-                                }
-                              >
-                                Restore and publish
-                              </button>
-                            )}
-                          </details>
-                        ))}
-                      </>
-                    )}
-                  </section>
-                )}
-              </div>
+              <ContentWorkspace
+                owner={owners}
+                onLeaveGuard={registerContentGuard}
+              />
             )}
             {tab === "media" && (
               <>
@@ -683,7 +443,7 @@ export default function AdminApp() {
                   </label>
                   <button disabled={busy}>Invite administrator</button>
                 </form>
-                {data?.invites.map((i) => (
+                {data?.invites?.map((i) => (
                   <article key={i.id}>
                     <p>
                       {i.email} · {i.role} · expires{" "}
@@ -702,7 +462,7 @@ export default function AdminApp() {
                     </button>
                   </article>
                 ))}
-                {data?.users.map((u) => (
+                {data?.users?.map((u) => (
                   <article key={u.id}>
                     <h2>{u.email}</h2>
                     <form

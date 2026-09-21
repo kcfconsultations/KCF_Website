@@ -28,6 +28,7 @@ import { hashIp, rateLimit, verifyTurnstile, csvCell } from "./security.js";
 import { signUpload, completeUpload, deleteMedia } from "./media.js";
 import { createTicker, validateSymbols } from "./ticker.js";
 import { config } from "./config.js";
+import { dashboard } from "./dashboard.js";
 import templates from "../../../packages/db/src/seed-content.json" with { type: "json" };
 const idSchema = z.string().uuid();
 export function createApp(
@@ -229,23 +230,7 @@ export function createApp(
   admin.get("/me", (_req, res) => res.json(res.locals.actor));
   admin.get("/templates", (_req, res) => res.json(templates));
   admin.get("/dashboard", async (_req, res) =>
-    res.json({
-      counts: (
-        await db.query(
-          "SELECT type,count(*)::int FROM content_entries GROUP BY type",
-        )
-      ).rows,
-      inquiries: (
-        await db.query(
-          "SELECT count(*)::int AS count FROM inquiries WHERE status='new'",
-        )
-      ).rows[0].count,
-      jobs: (
-        await db.query(
-          "SELECT status,count(*)::int FROM outbox_jobs GROUP BY status",
-        )
-      ).rows,
-    }),
+    res.json(await dashboard(db, res.locals.actor.role === "owner")),
   );
   admin.get("/content", async (_req, res) =>
     res.json(

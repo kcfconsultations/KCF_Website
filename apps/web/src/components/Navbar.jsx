@@ -1,4 +1,4 @@
-import {useSite,useEntries,EventAction,EventLabel} from '../lib/content';
+import {useSite,useEntries,EventAction,EventLabel,EventSlot} from '../lib/content';
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X, ArrowRight, ChevronRight, Briefcase, Users, Home, Mail, Sparkles } from 'lucide-react';
@@ -96,7 +96,7 @@ export default function Navbar({ onOpenContact }) {
         </nav>
 
         {/* Right Side: Static "{<EventLabel />}" Action Button */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        <EventSlot><div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0">
           <EventAction
             className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm font-mono tracking-wide transition-all duration-200 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
           >
@@ -104,7 +104,7 @@ export default function Navbar({ onOpenContact }) {
             <span>{<EventLabel />}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </EventAction>
-        </div>
+        </div></EventSlot>
 
         {/* Mobile Menu & Dynamic Island Mini Pill */}
         <div className="flex items-center gap-2 md:hidden">
