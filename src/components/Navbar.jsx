@@ -104,7 +104,7 @@ export default function Navbar({ onOpenJoin, onOpenContact }) {
         </nav>
 
         {/* Right Side: Static "Join The Event" Action Button */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        <div className="hidden md:flex invisible items-center gap-3 shrink-0" aria-hidden="true">
           <button
             onClick={onOpenJoin}
             className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm font-mono tracking-wide transition-all duration-200 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
@@ -116,10 +116,10 @@ export default function Navbar({ onOpenJoin, onOpenContact }) {
         </div>
 
         {/* Mobile Menu & Dynamic Island Mini Pill */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex md:hidden items-center gap-2">
           <button
             onClick={onOpenJoin}
-            className="px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-red-600 text-white flex items-center gap-1 shadow-md shadow-red-600/30"
+            className="hidden px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-red-600 text-white items-center gap-1 shadow-md shadow-red-600/30"
           >
             <span>Join Event</span>
             <ArrowRight className="w-3 h-3" />
@@ -188,6 +188,7 @@ export default function Navbar({ onOpenJoin, onOpenContact }) {
                 onOpenJoin();
               }}
               className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm font-mono text-center flex items-center justify-center gap-2 shadow-lg shadow-red-600/30"
+              style={{ display: "none" }}
             >
               <span>Join The Event</span>
               <ArrowRight className="w-4 h-4" />

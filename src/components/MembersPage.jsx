@@ -105,6 +105,7 @@ export default function MembersPage({ onOpenJoin, onOpenContact }) {
                 <button
                   onClick={onOpenJoin}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow-xl shadow-red-600/30 transition-all cursor-pointer"
+                  style={{ display: "none" }}
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Join The Event</span>

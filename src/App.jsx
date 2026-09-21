@@ -12,7 +12,7 @@ import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import { NOT_FOUND_META, ROUTES_BY_PATH } from './config/site.js';
 
-const JOIN_EVENT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSelR1PLSiRE9iIvh2PcmKy1A5mb_sWOJ0aSbOoi81K3Imi1tQ/viewform';
+const JOIN_EVENT_FORM_URL = null; // Replace with the actual URL for the join event form
 
 export default function App() {
   // App sequence state: 'loading_rupee' -> 'logo_fade' -> 'interactive'

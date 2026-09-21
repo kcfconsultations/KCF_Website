@@ -109,6 +109,7 @@ export default function Footer({ onOpenJoin, onOpenContact }) {
                 <button 
                   onClick={onOpenJoin}
                   className="hover:text-red-400 transition-colors cursor-pointer text-left"
+                  style={{ display: "none" }}
                 >
                   Join The Event
                 </button>
@@ -142,6 +143,7 @@ export default function Footer({ onOpenJoin, onOpenContact }) {
                 <button 
                   onClick={onOpenJoin} 
                   className="text-zinc-400 hover:text-white transition-colors cursor-pointer text-left"
+                  style={{ display: "none" }}
                 >
                   Event Registration
                 </button>

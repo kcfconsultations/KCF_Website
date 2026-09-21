@@ -75,6 +75,7 @@ export default function PillarDetailModal({ pillar, onClose, onApply }) {
               onApply();
             }}
             className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 transition-all"
+            style={{ display: "none" }}
           >
             <span>Join The Event</span>
             <ArrowRight className="w-4 h-4" />
