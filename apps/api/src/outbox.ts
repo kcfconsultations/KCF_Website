@@ -1,9 +1,19 @@
-import { Resend } from "resend";
 import { type Database, enqueue } from "../../../packages/db/src/index.js";
 import { published } from "./content.js";
 import { cloudinary } from "./media.js";
 import { config } from "./config.js";
-export async function deliverJob(db: Database, job: any) {
+import {
+  createGmailSender,
+  MailDeliveryError,
+  type MailMessage,
+} from "./mail.js";
+const sendGmail = createGmailSender(config);
+type SendMail = (message: MailMessage) => Promise<string>;
+export async function deliverJob(
+  db: Database,
+  job: any,
+  sendMail: SendMail = sendGmail,
+) {
   if (job.payload.demo)
     throw new Error("Demo jobs cannot send real deliveries");
   if (
@@ -32,29 +42,51 @@ export async function deliverJob(db: Database, job: any) {
       ])
     ).rows[0];
     if (!inquiry) return;
-    if (!config.RESEND_API_KEY || !config.EMAIL_FROM)
-      throw new Error("Email provider is not configured");
     const connect = (await published(db, "connect-page"))[0]?.payload;
-    const resend = new Resend(config.RESEND_API_KEY);
+    if (!connect)
+      throw new MailDeliveryError(
+        "Publish Connect page settings before sending inquiry emails",
+      );
+    if (!["admin", "visitor"].includes(job.payload.target))
+      throw new MailDeliveryError("Unknown inquiry email target", false);
     const admin = job.payload.target === "admin";
-    const result = await resend.emails.send(
-      {
-        from: config.EMAIL_FROM,
-        to: admin ? connect.notificationRecipients : [inquiry.email],
-        replyTo: admin ? inquiry.email : undefined,
-        subject: admin ? "New KCF inquiry" : "KCF has received your message",
-        text: admin
-          ? `${inquiry.name} <${inquiry.email}>\n${inquiry.organization}\n${inquiry.audience}\n\n${inquiry.message}`
-          : connect.confirmation,
-      },
-      { idempotencyKey: job.id },
-    );
-    if (result.error) throw new Error("Email provider rejected delivery");
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: admin
+        ? config.INQUIRY_NOTIFICATION_EMAIL
+          ? [config.INQUIRY_NOTIFICATION_EMAIL]
+          : connect.notificationRecipients
+        : [inquiry.email],
+      replyTo: admin ? inquiry.email : undefined,
+      subject: admin
+        ? "New KCF connection request"
+        : "KCF has received your message",
+      text: admin
+        ? `A new connection request has been submitted.\n\nName: ${inquiry.name}\nEmail: ${inquiry.email}\nOrganization: ${inquiry.organization || "Not provided"}\nAudience: ${inquiry.audience}\nSubmitted: ${new Date(inquiry.created_at).toUTCString()}\n\n${inquiry.message}\n\nManage this request: ${config.ADMIN_APP_URL.replace(/\/$/, "")}/inquiries\n\nReply to this email to contact the requester.`
+        : connect.confirmation,
+    });
+  } else if (job.type === "admin-invite-email") {
+    const invite = (
+      await db.query(
+        "SELECT * FROM admin_invites WHERE id=$1 AND accepted_at IS NULL AND expires_at>now()",
+        [job.payload.inviteId],
+      )
+    ).rows[0];
+    if (!invite) return;
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: [invite.email],
+      subject: "You are invited to KCF administration",
+      text: `You have been invited to KCF Consulting as an ${invite.role}.\n\nOpen ${config.ADMIN_APP_URL}\n\nSign in with Google using exactly this email address: ${invite.email}\n\nThis invitation expires on ${new Date(invite.expires_at).toUTCString()}. Access is available only while the invitation remains active.\n\nIf you were not expecting this invitation, you can ignore this email.`,
+    });
   } else throw new Error("Unknown outbox job");
 }
 export async function runOutboxOnce(
   db: Database,
-  deliver = (job: any) => deliverJob(db, job),
+  deliver: (job: any) => Promise<string | void> = (job: any) =>
+    deliverJob(db, job),
 ) {
   const job = await db.transaction(async (c) => {
     const r = (
@@ -72,19 +104,33 @@ export async function runOutboxOnce(
   });
   if (!job) return false;
   try {
-    await deliver(job);
+    const providerMessageId = await deliver(job);
     await db.query(
-      "UPDATE outbox_jobs SET status='done',last_error=NULL WHERE id=$1 AND attempts=$2",
-      [job.id, job.attempts],
-    );
-  } catch {
-    await db.query(
-      "UPDATE outbox_jobs SET status=$2,last_error='Delivery failed; check provider configuration or availability',available_at=now()+$3*interval '1 second' WHERE id=$1 AND attempts=$4",
+      "UPDATE outbox_jobs SET status='done',last_error=NULL,payload=payload || $3::jsonb WHERE id=$1 AND attempts=$2",
       [
         job.id,
-        job.attempts >= 8 ? "failed" : "pending",
-        Math.min(3600, 30 * 2 ** job.attempts),
         job.attempts,
+        JSON.stringify(
+          typeof providerMessageId === "string" ? { providerMessageId } : {},
+        ),
+      ],
+    );
+  } catch (error) {
+    const mailError = error instanceof MailDeliveryError ? error : undefined;
+    await db.query(
+      "UPDATE outbox_jobs SET status=$2,last_error=$5,available_at=now()+$3*interval '1 second' WHERE id=$1 AND attempts=$4",
+      [
+        job.id,
+        job.attempts >= 8 || mailError?.retryable === false
+          ? "failed"
+          : "pending",
+        Math.max(
+          Math.min(3600, 30 * 2 ** job.attempts),
+          mailError?.retryAfterSeconds ?? 0,
+        ),
+        job.attempts,
+        mailError?.message ??
+          "Delivery failed; check provider configuration or availability",
       ],
     );
   }

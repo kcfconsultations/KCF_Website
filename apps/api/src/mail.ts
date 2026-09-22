@@ -1,0 +1,210 @@
+import { z } from "zod";
+
+export type MailMessage = {
+  id: string;
+  date: Date;
+  to: string[];
+  replyTo?: string;
+  subject: string;
+  text: string;
+};
+type GmailSettings = {
+  GMAIL_CLIENT_ID: string;
+  GMAIL_CLIENT_SECRET: string;
+  GMAIL_REFRESH_TOKEN: string;
+  GMAIL_SENDER_EMAIL: string;
+};
+
+// Only these locally authored messages may be persisted in the jobs screen.
+// Provider responses can contain private data and must never be logged there.
+export class MailDeliveryError extends Error {
+  constructor(
+    message: string,
+    public retryable = true,
+    public retryAfterSeconds = 0,
+  ) {
+    super(message);
+  }
+}
+
+const address = z
+  .string()
+  .email()
+  .max(254)
+  .regex(/^[\x21-\x7e]+$/);
+export function encodeMessage(sender: string, mail: MailMessage) {
+  if (
+    !address.safeParse(sender).success ||
+    mail.to.length < 1 ||
+    mail.to.length > 10 ||
+    mail.to.some((to) => !address.safeParse(to).success) ||
+    (mail.replyTo !== undefined && !address.safeParse(mail.replyTo).success) ||
+    !/^[a-zA-Z0-9-]{1,100}$/.test(mail.id) ||
+    /[\r\n]/.test(mail.subject) ||
+    !mail.subject ||
+    mail.subject.length > 240 ||
+    !Number.isFinite(mail.date.getTime())
+  )
+    throw new MailDeliveryError("Email message has invalid headers", false);
+
+  // Fold encoded words and base64 body lines to MIME line-length limits.
+  const chars = Array.from(mail.subject);
+  const words: string[] = [];
+  for (let i = 0; i < chars.length; i += 10)
+    words.push(
+      `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
+    );
+  const body = Buffer.from(mail.text.replace(/\r\n|\r|\n/g, "\r\n")).toString(
+    "base64",
+  );
+  const headers = [
+    `From: KCF Consulting <${sender}>`,
+    `To: ${mail.to.join(",\r\n ")}`,
+    ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
+    `Subject: ${words.join("\r\n ")}`,
+    `Date: ${mail.date.toUTCString()}`,
+    `Message-ID: <kcf-${mail.id}@${sender.split("@")[1]}>`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+  ];
+  return Buffer.from(
+    `${headers.join("\r\n")}\r\n\r\n${body.match(/.{1,76}/g)?.join("\r\n") ?? ""}\r\n`,
+  ).toString("base64url");
+}
+
+function retryAfter(response: Response) {
+  const value = response.headers.get("retry-after");
+  if (!value) return 0;
+  const seconds = /^\d+$/.test(value)
+    ? Number(value)
+    : (Date.parse(value) - Date.now()) / 1000;
+  return Number.isFinite(seconds)
+    ? Math.max(0, Math.min(86400, Math.ceil(seconds)))
+    : 0;
+}
+
+export function createGmailSender(
+  settings: GmailSettings,
+  request: typeof fetch = fetch,
+) {
+  let cached: { token: string; expires: number } | undefined;
+  let refreshing: Promise<string> | undefined;
+
+  async function refresh(): Promise<string> {
+    const response = await request("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: settings.GMAIL_CLIENT_ID,
+        client_secret: settings.GMAIL_CLIENT_SECRET,
+        refresh_token: settings.GMAIL_REFRESH_TOKEN,
+        grant_type: "refresh_token",
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+      const transient = response.status === 429 || response.status >= 500;
+      throw new MailDeliveryError(
+        transient
+          ? "Gmail authorization temporarily unavailable"
+          : "Gmail authorization failed; check credentials or reauthorize the sender",
+        transient,
+        retryAfter(response),
+      );
+    }
+    const result = z
+      .object({
+        access_token: z.string().min(1),
+        expires_in: z.number().positive(),
+      })
+      .safeParse(await response.json());
+    if (!result.success)
+      throw new MailDeliveryError(
+        "Gmail authorization returned an invalid response",
+      );
+    cached = {
+      token: result.data.access_token,
+      expires: Date.now() + result.data.expires_in * 1000 - 60000,
+    };
+    return cached.token;
+  }
+
+  async function token() {
+    if (cached && cached.expires > Date.now()) return cached.token;
+    refreshing ??= refresh().finally(() => {
+      refreshing = undefined;
+    });
+    return refreshing;
+  }
+
+  return async (mail: MailMessage): Promise<string> => {
+    if (
+      !settings.GMAIL_CLIENT_ID ||
+      !settings.GMAIL_CLIENT_SECRET ||
+      !settings.GMAIL_REFRESH_TOKEN ||
+      !settings.GMAIL_SENDER_EMAIL
+    )
+      throw new MailDeliveryError(
+        "Gmail is not configured; set the GMAIL_* environment variables",
+      );
+    const raw = encodeMessage(settings.GMAIL_SENDER_EMAIL, mail);
+    try {
+      // One retry only for a definitively rejected access token. Other failures
+      // belong to the outbox, avoiding invisible SDK retries of messages.send.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await request(
+          "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${await token()}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ raw }),
+            signal: AbortSignal.timeout(15000),
+          },
+        );
+        if (response.status === 401 && attempt === 0) {
+          cached = undefined;
+          continue;
+        }
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+          const reasons = result?.error?.errors;
+          const limited =
+            response.status === 429 ||
+            (response.status === 403 &&
+              Array.isArray(reasons) &&
+              reasons.some((e: { reason?: string }) =>
+                [
+                  "rateLimitExceeded",
+                  "userRateLimitExceeded",
+                  "dailyLimitExceeded",
+                ].includes(e.reason ?? ""),
+              ));
+          throw new MailDeliveryError(
+            limited
+              ? "Gmail sending limit reached; delivery will be retried"
+              : response.status >= 500
+                ? "Gmail temporarily unavailable"
+                : "Gmail rejected the email; check sender permissions, API access and recipients",
+            limited || response.status >= 500,
+            retryAfter(response),
+          );
+        }
+        if (typeof result?.id !== "string" || !result.id)
+          throw new MailDeliveryError(
+            "Gmail returned an invalid delivery response; acceptance is uncertain",
+          );
+        return result.id;
+      }
+      throw new MailDeliveryError("Gmail authorization failed", false);
+    } catch (error) {
+      if (error instanceof MailDeliveryError) throw error;
+      throw new MailDeliveryError(
+        "Gmail network request failed; delivery will be retried",
+      );
+    }
+  };
+}

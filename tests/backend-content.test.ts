@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import request from "supertest";
+import {
+  createDatabase,
+  HttpError,
+  type Database,
+} from "../packages/db/src/index.js";
+import { seedDatabase } from "../packages/db/src/seed.js";
+import { createApp } from "../apps/api/src/app.js";
+import {
+  changeContentLifecycle,
+  contentHistory,
+  publicEntries,
+  published,
+  publishContent,
+  saveContent,
+} from "../apps/api/src/content.js";
+import { dashboard } from "../apps/api/src/dashboard.js";
+import records from "../packages/db/src/seed-content.json" with { type: "json" };
+
+const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
+const baseUrl =
+  process.env.TEST_DATABASE_URL ||
+  "postgresql://kcf:local-development-only@localhost:5432/kcf";
+const pool = new pg.Pool({ connectionString: baseUrl });
+const owner = { id: "history-owner", role: "owner" as const };
+const editor = { id: "history-editor", role: "editor" as const };
+const origin = "http://localhost:5173";
+let db: Database;
+let app: ReturnType<typeof createApp>;
+before(async () => {
+  await pool.query(`CREATE DATABASE "${dbName}"`);
+  const url = new URL(baseUrl);
+  url.pathname = "/" + dbName;
+  const migrationPool = new pg.Pool({ connectionString: url.href });
+  try {
+    await migrate(drizzle(migrationPool), {
+      migrationsFolder: fileURLToPath(
+        new URL("../packages/db/migrations", import.meta.url),
+      ),
+    });
+  } finally {
+    await migrationPool.end();
+  }
+  db = createDatabase(url.href);
+  await seedDatabase(db);
+  await db.query(
+    "INSERT INTO \"user\"(id,name,email,\"emailVerified\",role) VALUES($1,'Writer','writer@example.com',true,'editor'),($2,'Publisher','publisher@example.com',true,'owner')",
+    [editor.id, owner.id],
+  );
+  app = createApp(db, {
+    handler: (_req, res) => {
+      res.sendStatus(404);
+    },
+    resolve: async (req) => {
+      if (req.get("x-test-role") === "owner") return owner;
+      if (req.get("x-test-role") === "editor") return editor;
+      throw new HttpError(401, "Sign in required");
+    },
+  });
+});
+after(async () => {
+  await db?.close();
+  if (/^kcf_test_[a-f0-9]+$/.test(dbName))
+    await pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+  await pool.end();
+});
+
+async function team(slug: string) {
+  return saveContent(db, editor, {
+    type: "team",
+    slug,
+    order: 0,
+    enabled: true,
+    payload: { name: slug, description: "Original content" },
+  });
+}
+
+test("revision history preserves writer and publisher emails independently through edits and rollback", async () => {
+  const entry = await team("attribution");
+  const live = await publishContent(db, owner, entry.id, {
+    expectedVersion: entry.version,
+  });
+  let history = await contentHistory(db, editor, entry.id);
+  assert.equal(history[1].author_email, "writer@example.com");
+  assert.equal(history[1].publisher_email, null);
+  assert.equal(history[0].author_email, "writer@example.com");
+  assert.equal(history[0].publisher_email, "publisher@example.com");
+  assert.equal(history[0].actor_email, "publisher@example.com");
+  assert.equal(history[0].source_version, 1);
+  const newDraft = await saveContent(
+    db,
+    owner,
+    {
+      expectedVersion: live.version,
+      order: 1,
+      enabled: true,
+      payload: { name: "New author", description: "Owner wrote this edit" },
+    },
+    entry.id,
+  );
+  const newLive = await publishContent(db, editor, entry.id, {
+    expectedVersion: newDraft.version,
+  });
+  history = await contentHistory(db, owner, entry.id);
+  assert.equal(history.length, 4);
+  assert.equal(history[0].author_email, "publisher@example.com");
+  assert.equal(history[0].publisher_email, "writer@example.com");
+  assert.equal(history[2].status, "archived");
+  assert.equal(history[2].publisher_email, "publisher@example.com");
+  const rollback = await publishContent(
+    db,
+    owner,
+    entry.id,
+    { expectedVersion: newLive.version, revisionId: entry.revision.id },
+    "rollback",
+  );
+  history = await contentHistory(db, owner, entry.id);
+  assert.equal(history[0].action, "rollback");
+  assert.equal(history[0].author_email, "writer@example.com");
+  assert.equal(history[0].publisher_email, "publisher@example.com");
+  assert.equal(history[0].source_version, 1);
+  await publishContent(
+    db,
+    editor,
+    entry.id,
+    { expectedVersion: rollback.version },
+    "unpublish",
+  );
+  history = await contentHistory(db, owner, entry.id);
+  assert.equal(history[0].action, "unpublish");
+  assert.equal(history[0].status, "unpublished");
+  assert.equal(history[0].actor_email, "writer@example.com");
+  assert.equal(history[0].publisher, null);
+  assert.equal(history.length, 6);
+  await db.query(
+    "UPDATE \"user\" SET email='changed-writer@example.com' WHERE id=$1",
+    [editor.id],
+  );
+  assert.equal(
+    (await contentHistory(db, owner, entry.id))[0].actor_email,
+    "writer@example.com",
+    "snapshots must survive account email changes",
+  );
+  await db.query("UPDATE \"user\" SET email='writer@example.com' WHERE id=$1", [
+    editor.id,
+  ]);
+  const response = await request(app)
+    .get(`/api/v1/admin/content/${entry.id}/revisions`)
+    .set("x-test-role", "editor")
+    .expect(200);
+  assert.equal(response.body[1].publisher_email, "publisher@example.com");
+  assert.doesNotMatch(
+    JSON.stringify(await publicEntries(db)),
+    /writer@example|publisher@example|author_email|publisher_email/,
+  );
+});
+
+test("all five collection types share an archive without changing website publication", async () => {
+  for (const type of [
+    "member",
+    "team",
+    "case-study",
+    "simulator-case",
+    "radar-hotspot",
+  ]) {
+    const payload =
+      type === "team"
+        ? { name: "Archive team", description: "" }
+        : type === "member"
+          ? {
+              name: "Archive member",
+              role: "Member",
+              memberType: "member",
+              cohort: "",
+              graduationYear: null,
+              biography: "",
+              skills: [],
+              teamSlugs: [],
+              projectCredits: [],
+              placements: [],
+              photo: "",
+              links: [],
+              featured: false,
+            }
+          : records.find((record) => record.type === type)!.payload;
+    const entry = await saveContent(db, editor, {
+      type,
+      slug: "archive-" + type,
+      payload,
+      order: 0,
+      enabled: true,
+    });
+    const live = await publishContent(db, owner, entry.id, {
+      expectedVersion: entry.version,
+    });
+    const before = await published(db, type);
+    const archived = await request(app)
+      .post(`/api/v1/admin/content/${entry.id}/archive`)
+      .set("x-test-role", "editor")
+      .set("Origin", origin)
+      .send({ expectedVersion: live.version })
+      .expect(200);
+    assert.ok(archived.body.archived_at);
+    assert.deepEqual(await published(db, type), before);
+    for (const role of ["owner", "editor"]) {
+      const listed = await request(app)
+        .get("/api/v1/admin/content")
+        .set("x-test-role", role)
+        .expect(200);
+      assert.ok(
+        listed.body.find((row: any) => row.id === entry.id).archived_at,
+      );
+    }
+    const overview = await dashboard(db, true);
+    assert.ok(!overview.recent.some((row) => row.id === entry.id));
+    assert.ok(!overview.drafts.some((row) => row.id === entry.id));
+    await assert.rejects(
+      () =>
+        saveContent(
+          db,
+          editor,
+          {
+            expectedVersion: archived.body.version,
+            payload,
+            order: 0,
+            enabled: true,
+          },
+          entry.id,
+        ),
+      { status: 409 },
+    );
+    await assert.rejects(
+      () =>
+        publishContent(db, owner, entry.id, {
+          expectedVersion: archived.body.version,
+        }),
+      { status: 409 },
+    );
+    await request(app)
+      .post(`/api/v1/admin/content/${entry.id}/unarchive`)
+      .set("x-test-role", "owner")
+      .set("Origin", origin)
+      .send({ expectedVersion: live.version })
+      .expect(409);
+    const restored = await request(app)
+      .post(`/api/v1/admin/content/${entry.id}/unarchive`)
+      .set("x-test-role", "editor")
+      .set("Origin", origin)
+      .send({ expectedVersion: archived.body.version })
+      .expect(200);
+    assert.equal(restored.body.archived_at, null);
+    assert.deepEqual(await published(db, type), before);
+    const jobsBefore = (
+      await db.query(
+        "SELECT count(*)::int AS count FROM outbox_jobs WHERE type='deploy'",
+      )
+    ).rows[0].count;
+    const historyCount = (await contentHistory(db, owner, entry.id)).length;
+    const deleted = await request(app)
+      .delete(`/api/v1/admin/content/${entry.id}`)
+      .set("x-test-role", "owner")
+      .set("Origin", origin)
+      .send({ expectedVersion: restored.body.version })
+      .expect(200);
+    assert.ok(deleted.body.deleted_at);
+    assert.ok(!(await published(db, type)).some((row) => row.id === entry.id));
+    assert.equal(
+      (await contentHistory(db, owner, entry.id)).length,
+      historyCount,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "SELECT count(*)::int AS count FROM outbox_jobs WHERE type='deploy'",
+        )
+      ).rows[0].count,
+      jobsBefore + 1,
+    );
+  }
+});
+
+test("delete is owner-only, deleted history is retained, and no individual history mutation is available", async () => {
+  const entry = await team("delete-permissions");
+  const path = `/api/v1/admin/content/${entry.id}`;
+  await request(app)
+    .delete(path)
+    .set("Origin", origin)
+    .send({ expectedVersion: entry.version })
+    .expect(401);
+  await request(app)
+    .delete(path)
+    .set("Origin", origin)
+    .set("x-test-role", "editor")
+    .send({ expectedVersion: entry.version })
+    .expect(403);
+  await request(app)
+    .delete(path)
+    .set("x-test-role", "owner")
+    .send({ expectedVersion: entry.version })
+    .expect(403);
+  await request(app)
+    .delete(path)
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .send({ expectedVersion: entry.version + 1 })
+    .expect(409);
+  await request(app)
+    .delete(`${path}/revisions/${entry.revision.id}`)
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .expect(404);
+  await request(app)
+    .put(`${path}/revisions/${entry.revision.id}`)
+    .set("Origin", origin)
+    .set("x-test-role", "owner")
+    .send({})
+    .expect(404);
+  const before = await contentHistory(db, owner, entry.id);
+  const deleted = await changeContentLifecycle(
+    db,
+    owner,
+    entry.id,
+    entry.version,
+    "delete",
+  );
+  assert.deepEqual(await contentHistory(db, owner, entry.id), before);
+  await request(app)
+    .get(`${path}/revisions`)
+    .set("x-test-role", "editor")
+    .expect(403);
+  await request(app)
+    .get("/api/v1/admin/content?includeDeleted=true")
+    .set("x-test-role", "editor")
+    .expect(403);
+  const active = await request(app)
+    .get("/api/v1/admin/content")
+    .set("x-test-role", "owner")
+    .expect(200);
+  assert.ok(!active.body.some((row: any) => row.id === entry.id));
+  const retained = await request(app)
+    .get("/api/v1/admin/content?includeDeleted=true")
+    .set("x-test-role", "owner")
+    .expect(200);
+  assert.ok(retained.body.find((row: any) => row.id === entry.id).deleted_at);
+  await assert.rejects(
+    () =>
+      saveContent(
+        db,
+        owner,
+        {
+          expectedVersion: deleted.version,
+          order: 0,
+          enabled: true,
+          payload: entry.revision.payload,
+        },
+        entry.id,
+      ),
+    { status: 404 },
+  );
+  await assert.rejects(
+    () =>
+      publishContent(
+        db,
+        owner,
+        entry.id,
+        { expectedVersion: deleted.version, revisionId: entry.revision.id },
+        "rollback",
+      ),
+    { status: 404 },
+  );
+  await assert.rejects(
+    () =>
+      changeContentLifecycle(db, owner, entry.id, deleted.version, "unarchive"),
+    { status: 404 },
+  );
+});
+
+test("singleton content cannot be archived/deleted and concurrent lifecycle mutations conflict", async () => {
+  for (const type of [
+    "site-settings",
+    "ticker-config",
+    "connect-page",
+    "page",
+  ]) {
+    const entry = (
+      await db.query("SELECT * FROM content_entries WHERE type=$1 LIMIT 1", [
+        type,
+      ])
+    ).rows[0];
+    for (const action of ["archive", "delete"] as const)
+      await assert.rejects(
+        () =>
+          changeContentLifecycle(db, owner, entry.id, entry.version, action),
+        { status: 422 },
+      );
+  }
+  const entry = await team("concurrent-lifecycle");
+  const results = await Promise.allSettled([
+    changeContentLifecycle(db, editor, entry.id, entry.version, "archive"),
+    saveContent(
+      db,
+      editor,
+      {
+        expectedVersion: entry.version,
+        order: 0,
+        enabled: true,
+        payload: { name: "Competing edit", description: "" },
+      },
+      entry.id,
+    ),
+  ]);
+  assert.equal(
+    results.filter((result) => result.status === "fulfilled").length,
+    1,
+  );
+  assert.equal(
+    results.filter(
+      (result) => result.status === "rejected" && result.reason.status === 409,
+    ).length,
+    1,
+  );
+  assert.equal(
+    (
+      await db.query("SELECT version FROM content_entries WHERE id=$1", [
+        entry.id,
+      ])
+    ).rows[0].version,
+    entry.version + 1,
+  );
+});

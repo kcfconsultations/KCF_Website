@@ -23,12 +23,15 @@ import {
   publishContent,
   requireOwner,
   mediaReferences,
+  contentHistory,
+  changeContentLifecycle,
 } from "./content.js";
 import { hashIp, rateLimit, verifyTurnstile, csvCell } from "./security.js";
 import { signUpload, completeUpload, deleteMedia } from "./media.js";
 import { createTicker, validateSymbols } from "./ticker.js";
 import { config } from "./config.js";
 import { dashboard } from "./dashboard.js";
+import { createInvitation } from "../../../packages/db/src/invitations.js";
 import templates from "../../../packages/db/src/seed-content.json" with { type: "json" };
 const idSchema = z.string().uuid();
 export function createApp(
@@ -232,15 +235,18 @@ export function createApp(
   admin.get("/dashboard", async (_req, res) =>
     res.json(await dashboard(db, res.locals.actor.role === "owner")),
   );
-  admin.get("/content", async (_req, res) =>
+  admin.get("/content", async (req, res) => {
+    const includeDeleted = req.query.includeDeleted === "true";
+    if (includeDeleted) requireOwner(res.locals.actor);
     res.json(
       (
         await db.query(
-          'SELECT e.*,r.payload,r.ordering AS "order",r.enabled,r.status,r.id AS revision_id FROM content_entries e LEFT JOIN LATERAL (SELECT * FROM content_revisions WHERE entry_id=e.id ORDER BY version DESC LIMIT 1) r ON true ORDER BY e.type,r.ordering,e.slug',
+          'SELECT e.*,r.payload,r.ordering AS "order",r.enabled,r.status,r.id AS revision_id FROM content_entries e LEFT JOIN LATERAL (SELECT * FROM content_revisions WHERE entry_id=e.id ORDER BY version DESC LIMIT 1) r ON true WHERE ($1 OR e.deleted_at IS NULL) ORDER BY e.type,r.ordering,e.slug',
+          [includeDeleted],
         )
       ).rows,
-    ),
-  );
+    );
+  });
   admin.post("/content", async (req, res) => {
     const input = entryInput.parse(req.body);
     if (input.type === "ticker-config") validateSymbols(input.payload);
@@ -248,12 +254,7 @@ export function createApp(
   });
   admin.get("/content/:id/revisions", async (req, res) =>
     res.json(
-      (
-        await db.query(
-          "SELECT * FROM content_revisions WHERE entry_id=$1 ORDER BY version DESC",
-          [idSchema.parse(req.params.id)],
-        )
-      ).rows,
+      await contentHistory(db, res.locals.actor, idSchema.parse(req.params.id)),
     ),
   );
   admin.put("/content/:id", async (req, res) => {
@@ -278,6 +279,17 @@ export function createApp(
         ),
       ),
     );
+  const lifecycleInput = z.strictObject({ expectedVersion: z.number().int().positive() });
+  for (const action of ["archive", "unarchive"] as const)
+    admin.post(`/content/:id/${action}`, async (req, res) => {
+      const { expectedVersion } = lifecycleInput.parse(req.body);
+      res.json(await changeContentLifecycle(db, res.locals.actor, idSchema.parse(req.params.id), expectedVersion, action));
+    });
+  admin.delete("/content/:id", async (req, res) => {
+    requireOwner(res.locals.actor);
+    const { expectedVersion } = lifecycleInput.parse(req.body);
+    res.json(await changeContentLifecycle(db, res.locals.actor, idSchema.parse(req.params.id), expectedVersion, "delete"));
+  });
   admin.get("/media", async (_req, res) =>
     res.json(
       (
@@ -453,10 +465,7 @@ export function createApp(
         ).rows.length
       )
         throw new HttpError(409, "This administrator already exists");
-      await c.query(
-        "INSERT INTO admin_invites(email,role,expires_at,inviter) VALUES($1,$2,now()+interval '7 days',$3) ON CONFLICT(email) DO UPDATE SET role=excluded.role,expires_at=excluded.expires_at,accepted_at=NULL,inviter=excluded.inviter",
-        [input.email.toLowerCase(), input.role, res.locals.actor.id],
-      );
+      await createInvitation(c, input.email, input.role, res.locals.actor.id);
       await audit(
         c,
         res.locals.actor.id,

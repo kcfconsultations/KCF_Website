@@ -12,6 +12,27 @@ import {
   type Queryable,
 } from "../../../packages/db/src/index.js";
 export type Actor = { id: string; role: "owner" | "editor"; ipHash?: string };
+const lifecycleTypes = new Set([
+  "member",
+  "team",
+  "case-study",
+  "simulator-case",
+  "radar-hotspot",
+]);
+async function actorEmail(db: Queryable, id: string) {
+  return (
+    (await db.query('SELECT email FROM "user" WHERE id=$1', [id])).rows[0]
+      ?.email ?? null
+  );
+}
+function checkWritable(entry: any) {
+  if (!entry || entry.deleted_at) throw new HttpError(404, "Content not found");
+  if (entry.archived_at)
+    throw new HttpError(
+      409,
+      "Restore this entry from the archive before editing or publishing",
+    );
+}
 export function requireOwner(actor: Actor) {
   if (actor.role !== "owner")
     throw new HttpError(403, "Owner permission required");
@@ -22,7 +43,7 @@ export function checkEdit(actor: Actor, type: string) {
 export async function published(db: Queryable, type?: string) {
   return (
     await db.query(
-      "SELECT e.id,e.type,e.slug,r.id AS revision_id,r.version,r.payload,r.ordering AS \"order\",r.enabled FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id AND r.status='published' WHERE ($1::text IS NULL OR e.type=$1) ORDER BY r.ordering,e.slug",
+      "SELECT e.id,e.type,e.slug,r.id AS revision_id,r.version,r.payload,r.ordering AS \"order\",r.enabled FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id AND r.status='published' WHERE e.deleted_at IS NULL AND ($1::text IS NULL OR e.type=$1) ORDER BY r.ordering,e.slug",
       [type || null],
     )
   ).rows;
@@ -77,7 +98,7 @@ export async function saveContent(
           id,
         ])
       ).rows[0];
-      if (!entry) throw new HttpError(404, "Content not found");
+      checkWritable(entry);
       if (entry.version !== input.expectedVersion)
         throw new HttpError(409, "Content changed; reload before saving");
     }
@@ -117,7 +138,7 @@ export async function saveContent(
     ]);
     const revision = (
       await c.query(
-        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author) VALUES($1,$2,$3,$4,$5,'draft',$6) RETURNING *",
+        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,author_email,actor,actor_email,action) VALUES($1,$2,$3,$4,$5,'draft',$6,$7,$6,$7,'save-draft') RETURNING *",
         [
           entry.id,
           version,
@@ -125,6 +146,7 @@ export async function saveContent(
           input.order,
           input.enabled,
           actor.id,
+          await actorEmail(c, actor.id),
         ],
       )
     ).rows[0];
@@ -153,7 +175,7 @@ export async function publishContent(
         id,
       ])
     ).rows[0];
-    if (!entry) throw new HttpError(404, "Content not found");
+    checkWritable(entry);
     checkEdit(actor, entry.type);
     if (action === "rollback") requireOwner(actor);
     if (entry.version !== input.expectedVersion)
@@ -201,18 +223,27 @@ export async function publishContent(
       [id],
     );
     const version = entry.version + 1;
-    if (action !== "unpublish")
-      await c.query(
-        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,published_at) VALUES($1,$2,$3,$4,$5,'published',$6,now())",
-        [
-          id,
-          version,
-          JSON.stringify(revision.payload),
-          revision.ordering,
-          revision.enabled,
-          actor.id,
-        ],
-      );
+    const email = await actorEmail(c, actor.id);
+    await c.query(
+      "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,author_email,publisher,publisher_email,actor,actor_email,action,source_revision_id,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $6='published' THEN now() ELSE NULL END)",
+      [
+        id,
+        version,
+        JSON.stringify(revision.payload),
+        revision.ordering,
+        revision.enabled,
+        action === "unpublish" ? "unpublished" : "published",
+        revision.author,
+        revision.author_email ??
+          (revision.author ? await actorEmail(c, revision.author) : null),
+        action === "unpublish" ? null : actor.id,
+        action === "unpublish" ? null : email,
+        actor.id,
+        email,
+        action,
+        revision.id,
+      ],
+    );
     await c.query("UPDATE content_entries SET version=$2 WHERE id=$1", [
       id,
       version,
@@ -229,6 +260,103 @@ export async function publishContent(
     // Every build embeds a public fallback snapshot; refresh it on any publication.
     await enqueue(c, "deploy", {});
     return { id, version };
+  });
+}
+
+export async function contentHistory(db: Database, actor: Actor, id: string) {
+  const entry = (
+    await db.query("SELECT deleted_at FROM content_entries WHERE id=$1", [id])
+  ).rows[0];
+  if (!entry) throw new HttpError(404, "Content not found");
+  if (entry.deleted_at) requireOwner(actor);
+  return (
+    await db.query(
+      `SELECT r.*,coalesce(r.author_email,writer.email) AS author_email,
+      coalesce(r.publisher_email,publisher_user.email) AS publisher_email,
+      coalesce(r.actor_email,actor_user.email) AS actor_email,source.version AS source_version
+    FROM content_revisions r
+    LEFT JOIN "user" writer ON writer.id=r.author
+    LEFT JOIN "user" publisher_user ON publisher_user.id=r.publisher
+    LEFT JOIN "user" actor_user ON actor_user.id=r.actor
+    LEFT JOIN content_revisions source ON source.id=r.source_revision_id
+    WHERE r.entry_id=$1 ORDER BY r.version DESC`,
+      [id],
+    )
+  ).rows;
+}
+
+export async function changeContentLifecycle(
+  db: Database,
+  actor: Actor,
+  id: string,
+  expectedVersion: number,
+  action: "archive" | "unarchive" | "delete",
+) {
+  if (action === "delete") requireOwner(actor);
+  return db.transaction(async (c) => {
+    const entry = (
+      await c.query("SELECT * FROM content_entries WHERE id=$1 FOR UPDATE", [
+        id,
+      ])
+    ).rows[0];
+    if (!entry || entry.deleted_at)
+      throw new HttpError(404, "Content not found");
+    if (!lifecycleTypes.has(entry.type))
+      throw new HttpError(
+        422,
+        "Only collection entries can be archived or deleted",
+      );
+    if (entry.version !== expectedVersion)
+      throw new HttpError(409, "Content changed; reload before continuing");
+    if (
+      action !== "delete" &&
+      Boolean(entry.archived_at) === (action === "archive")
+    )
+      throw new HttpError(
+        409,
+        action === "archive"
+          ? "This entry is already archived"
+          : "This entry is not archived",
+      );
+    const version = entry.version + 1;
+    const changed = (
+      await c.query(
+        "UPDATE content_entries SET version=$2,archived_at=CASE WHEN $3='archive' THEN now() WHEN $3='unarchive' THEN NULL ELSE archived_at END,deleted_at=CASE WHEN $3='delete' THEN now() ELSE deleted_at END WHERE id=$1 RETURNING *",
+        [id, version, action],
+      )
+    ).rows[0];
+    if (action === "delete") {
+      // Retain every revision, including attribution. Remove the live revision
+      // from publication and rebuild static public pages in the same transaction.
+      await c.query(
+        "UPDATE content_revisions SET status='archived' WHERE entry_id=$1 AND status='published'",
+        [id],
+      );
+      await enqueue(c, "deploy", {});
+    }
+    await audit(
+      c,
+      actor.id,
+      `${action}-content`,
+      id,
+      {
+        archivedAt: entry.archived_at,
+        deletedAt: entry.deleted_at,
+        version: entry.version,
+      },
+      {
+        archivedAt: changed.archived_at,
+        deletedAt: changed.deleted_at,
+        version,
+      },
+      actor.ipHash,
+    );
+    return {
+      id,
+      version,
+      archived_at: changed.archived_at,
+      deleted_at: changed.deleted_at,
+    };
   });
 }
 export async function mediaReferences(db: Queryable, url: string) {

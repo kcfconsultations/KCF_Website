@@ -11,7 +11,7 @@ infra          PostgreSQL 17 Docker Compose
 scripts        Safe public snapshot and route/SEO generation
 ```
 
-PostgreSQL is the source of truth. Production uses Neon with a pooled runtime URL and direct migration URL. Cloudflare Pages hosts the web bundle; an always-on Render service hosts the API and background worker. Cloudinary stores public images; Resend delivers transactional messages. R2 is an unimplemented future S3-compatible alternative, not a second active media backend.
+PostgreSQL is the source of truth. Production uses Neon with a pooled runtime URL and direct migration URL. Cloudflare Pages hosts the web bundle; an always-on Render service hosts the API and background worker. Cloudinary stores public images; Gmail API delivers transactional messages using a dedicated sender OAuth client and refresh token, separate from admin sign-in. R2 is an unimplemented future S3-compatible alternative, not a second active media backend.
 
 ## Admin content inventory
 
@@ -36,15 +36,21 @@ All collections also support a needsReview marker. Existing unsupported claims a
 
 Better Auth owns user/account/session/verification tables. Application tables are admin_invites, content_entries, content_revisions, media_assets, inquiries, audit_logs, outbox_jobs and rate_limits.
 
-Entries have stable UUIDs and immutable unique type/slug pairs. Each save creates a new schema-versioned JSONB revision. Publish locks the entry, checks its expected version, validates content/media, archives the old publication, creates the new publication, audits and enqueues a deploy job in one transaction. A partial unique index guarantees at most one published revision per entry. Rollback creates a new publication; historical rows remain immutable. Unpublish archives without deleting history. Ordering and visibility belong to revisions, so drafts cannot leak through metadata.
+Entries have stable UUIDs and immutable unique type/slug pairs. Each explicit draft save creates a new schema-versioned JSONB revision; typing unsaved changes in the browser does not create history. Publish locks the entry, checks its expected version, validates content/media, archives the old publication, creates the new publication, audits and enqueues a deploy job in one transaction. A partial unique index guarantees at most one published revision per entry. Rollback creates a new publication; historical payloads remain immutable. Unpublish archives the live revision and records a new unpublished revision with the acting user's attribution. Ordering and visibility belong to revisions, so drafts cannot leak through metadata.
 
-Owner: all actions, global settings, invites/access, audit, rollback, inquiry/media deletion. Editor: content drafts/publish/unpublish, media uploads/metadata, inquiry management and CSV. Admin sessions are Google-only, HTTP-only, verified against the database on each request. New users require a live invitation; disabling an account revokes its sessions.
+Revisions snapshot author email separately from publisher and acting-user emails. Publishing retains the source draft's writer and records the publisher; source_revision_id links back to that draft or restored version. The admin history includes these emails and action timestamps, including old publications that are no longer live. Migration 0004 treats pre-existing publication authors as publishers, marking unknown original writers honestly instead of guessing. Known seed/demo actors display as system content. Attribution is never included in public snapshots.
+
+Members, Teams, Case studies, Simulator cases and Radar hotspots have shared entry-level archives. Owners and editors can archive/restore; archived entries leave active content lists and dashboard summaries but remain published until separately unpublished or deleted. Archived entries must be restored before edits/publication. Archive/restore actions increment the entry's concurrency version and are audited, without rewriting content revisions.
+
+Only owners can delete these five collection types. Deletion is a retained-history removal: deleted_at is set, any live revision is unpublished, a rebuild is queued, and the event is audited atomically. Owners can inspect read-only histories in the Deleted view; deleted entries cannot be edited or republished. Slugs remain reserved, preventing reseeding from recreating a deleted entry. Historical media references remain protected. No API or UI allows deleting individual revisions. Required singleton settings cannot be archived or deleted.
+
+Owner: all actions, global settings, invites/access, audit, rollback, collection/inquiry/media deletion and deleted-content history. Editor: content drafts/publish/unpublish, shared archive/restore, media uploads/metadata, inquiry management and CSV. Admin sessions are Google-only, HTTP-only, verified against the database on each request. New users require a live invitation; disabling an account revokes its sessions.
 
 ## API surface
 
 Public /api/v1/public: GET site, pages/:slug, pillars, cases, members, ticker; POST simulators/:slug/evaluate, inquiries. Members supports q/type/team/offset. Simulator evaluation requires the published revision ID and rejects stale challenges. Site is a single safe public snapshot; answer/feedback flags and notification recipients are stripped.
 
-Admin /api/v1/admin: me, dashboard, templates, content (POST, GET, PUT :id), :id/revisions and :id/publish|unpublish|rollback; media sign/complete/references/metadata/delete; inquiries list/export/status/delete; invites and users/access; audit; jobs and retry. Mutations require an exact allowed Origin. Auth is /api/v1/auth/*; health probes are /health/live and /health/ready.
+Admin /api/v1/admin: me, dashboard, templates, content (POST, GET, PUT/DELETE :id), :id/revisions and :id/publish|unpublish|rollback|archive|unarchive; media sign/complete/references/metadata/delete; inquiries list/export/status/delete; invites and users/access; audit; jobs and retry. GET content?includeDeleted=true is owner-only. Archive/unarchive/delete require expectedVersion just like content edits. Mutations require an exact allowed Origin. Auth is /api/v1/auth/*; health probes are /health/live and /health/ready.
 
 Public GETs have strong ETags and 30-second CDN freshness plus 30-second stale revalidation. Admin, errors and public POSTs are no-store. Browser snapshots refresh every 30 seconds/on focus, retaining content on outages. Event links fail closed if freshness cannot be established; simulator answers require the API.
 
@@ -54,7 +60,11 @@ Signed direct browser uploads support JPEG/PNG/WebP/AVIF up to 10 MB. The API ch
 
 Inquiries require consent, an allowed audience, honeypot and Turnstile. A peppered IP hash supports database-backed abuse limits; raw visitor IPs and user agents are not saved by the application. Request UUIDs deduplicate submissions. The inquiry and two email jobs commit before returning success; browser retries never depend on email availability.
 
-The worker uses PostgreSQL SKIP LOCKED, leases, exponential retry and eight-attempt failure states. Email uses provider idempotency keys. Owners can retry failures. Default retention is 12 months for inquiry data and related email jobs; completed jobs expire after 30 days. Review provider/platform access-log and backup retention separately: application retention cannot delete those copies.
+The worker uses PostgreSQL SKIP LOCKED, leases, exponential retry and eight-attempt failure states. Gmail authorization/permission and malformed-message failures fail immediately; missing local configuration and transient failures retry, honoring Retry-After. Owners can retry failures. Message IDs are stable per outbox job and Gmail response IDs are recorded in completed job payloads. Gmail has no send idempotency key: an uncertain response or crash after Gmail accepts a message can produce a duplicate on retry. A completed job means API acceptance, not guaranteed inbox delivery.
+
+Invitations and their email jobs commit atomically, including the bootstrap owner invitation. Reissuing an invitation gives it a fresh ID; queued jobs recheck the invitation before sending and skip revoked, expired, accepted or superseded invitations. The email links to the trusted ADMIN_APP_URL; Google sign-in and the invitation record still control access. A revocation after the worker's check cannot recall an in-flight email, but the revoked invitation cannot grant access.
+
+Default retention is 12 months for inquiry data and related email jobs; completed jobs expire after 30 days. Review Gmail Sent mail, provider/platform access-log and backup retention separately: application retention cannot delete those copies.
 
 ## Static content
 

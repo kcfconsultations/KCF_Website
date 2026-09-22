@@ -105,7 +105,7 @@ export default function Dashboard({ data, owner, busy, onRefresh }) {
       <div className="dashboard-intro">
         <div>
           <span className="dashboard-eyebrow">WORKSPACE OVERVIEW</span>
-          <h2>Your next move starts here.</h2>
+          <h2>Workspace at a glance</h2>
           <p>
             Review incoming messages, finish drafts, and keep KCF up to date.
           </p>

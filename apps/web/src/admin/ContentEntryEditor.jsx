@@ -5,6 +5,8 @@ import {
   entryStatus,
   mergeSection,
   sectionFields,
+  revisionPerson,
+  revisionAction,
 } from "./content-sections";
 
 export default function ContentEntryEditor({
@@ -20,10 +22,11 @@ export default function ContentEntryEditor({
   const { entry, revisions, busy, error, message, historyLoading } = editor;
   const dirty = entryDirty(editor);
   const settings = entry.type === "site-settings";
-  const locked = busy || (settings && !owner);
+  const inactive = Boolean(entry.archived_at || entry.deleted_at);
+  const locked = busy || inactive || (settings && !owner);
   return (
     <div className="content-entry-editor" aria-busy={busy || historyLoading}>
-      <p>
+      <p className="content-editor-state">
         {entryStatus(entry)}
         {dirty ? " · Unsaved changes" : ""}
       </p>
@@ -35,6 +38,18 @@ export default function ContentEntryEditor({
         </p>
       )}
       {settings && !owner && <p>Only owners can change these settings.</p>}
+      {entry.archived_at && !entry.deleted_at && (
+        <p className="content-help">
+          Archived for everyone. Published website content is unchanged. Restore
+          from the archive to edit.
+        </p>
+      )}
+      {entry.deleted_at && (
+        <p className="content-help">
+          Deleted from the website and workspace. Revision history is retained
+          and read-only.
+        </p>
+      )}
       {error && (
         <p role="alert" className="admin-error">
           {error}
@@ -102,12 +117,14 @@ export default function ContentEntryEditor({
               })
             }
           />
-          <button type="submit">Save draft</button>
+          <button className="admin-primary" type="submit">
+            Save draft
+          </button>
         </fieldset>
       </form>
       {entry.id && (
         <>
-          <div className="admin-actions">
+          <div className="admin-actions content-publish-actions">
             <button
               disabled={locked || dirty}
               onClick={() => onAction("publish")}
@@ -123,9 +140,39 @@ export default function ContentEntryEditor({
               Reload saved entry
             </button>
           </div>
-          {dirty && <p>Save your changes as a draft before publishing.</p>}
+          {dirty && (
+            <p className="content-help">
+              Save your changes as a draft before publishing.
+            </p>
+          )}
+          {!section.direct && !entry.deleted_at && (
+            <div className="admin-actions content-lifecycle-actions">
+              <span>Workspace management</span>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  onAction(entry.archived_at ? "unarchive" : "archive")
+                }
+              >
+                {entry.archived_at ? "Restore from archive" : "Archive entry"}
+              </button>
+              {owner && (
+                <button
+                  className="content-delete"
+                  disabled={busy}
+                  onClick={() => onAction("delete")}
+                >
+                  Delete entry
+                </button>
+              )}
+            </div>
+          )}
           <details className="content-history">
             <summary>Revision history</summary>
+            <p className="content-help">
+              An immutable record of saved work. Each version keeps its writer
+              and publication attribution.
+            </p>
             {historyLoading ? (
               <p>Loading revision history…</p>
             ) : (
@@ -141,8 +188,39 @@ export default function ContentEntryEditor({
                     <summary>
                       Version {revision.version} · {revision.status} ·{" "}
                       {new Date(revision.created_at).toLocaleString()}
+                      <span className="revision-attribution">
+                        Written by{" "}
+                        {revisionPerson(revision.author_email, revision.author)}
+                        {revision.published_at && (
+                          <>
+                            {" "}
+                            · Published by{" "}
+                            {revisionPerson(
+                              revision.publisher_email,
+                              revision.publisher,
+                            )}
+                          </>
+                        )}
+                      </span>
                     </summary>
-                    <pre>{JSON.stringify(revision.payload, null, 2)}</pre>
+                    <p className="revision-attribution">
+                      {revisionAction(revision.action)} by{" "}
+                      {revisionPerson(revision.actor_email, revision.actor)}
+                      {revision.source_version && (
+                        <> · Based on version {revision.source_version}</>
+                      )}
+                      {revision.published_at && (
+                        <>
+                          {" "}
+                          · Published{" "}
+                          {new Date(revision.published_at).toLocaleString()}
+                        </>
+                      )}
+                    </p>
+                    <details className="revision-data">
+                      <summary>View saved content</summary>
+                      <pre>{JSON.stringify(revision.payload, null, 2)}</pre>
+                    </details>
                     <button
                       disabled={locked}
                       onClick={() =>
@@ -156,7 +234,7 @@ export default function ContentEntryEditor({
                     >
                       Load into editor
                     </button>
-                    {owner && (
+                    {owner && !inactive && (
                       <button
                         disabled={busy}
                         onClick={() => onAction("rollback", revision.id)}

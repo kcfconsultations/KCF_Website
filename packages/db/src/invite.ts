@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { z } from "zod";
 import { createDatabase, audit } from "./index.js";
+import { createInvitation } from "./invitations.js";
 const email = z
   .string()
   .email()
@@ -19,14 +20,11 @@ try {
       throw new Error(
         "An owner already exists; use the administrator invitation screen.",
       );
-    await c.query(
-      "INSERT INTO admin_invites(email,role,expires_at,inviter) VALUES($1,'owner',now()+interval '7 days','bootstrap') ON CONFLICT(email) DO UPDATE SET role='owner',expires_at=excluded.expires_at,accepted_at=NULL",
-      [email],
-    );
+    await createInvitation(c, email, "owner", "bootstrap");
     await audit(c, "bootstrap", "invite-owner", email);
   });
   console.log(
-    "Owner invitation created; sign in with that Google account within 7 days.",
+    "Owner invitation created and email queued; sign in with that Google account within 7 days. The API worker must be running to deliver it.",
   );
 } finally {
   await db.close();

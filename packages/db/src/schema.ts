@@ -91,6 +91,8 @@ export const contentEntries = pgTable(
     type: text().notNull(),
     slug: text().notNull(),
     version: integer().notNull().default(1),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -111,6 +113,13 @@ export const contentRevisions = pgTable(
     enabled: boolean().notNull().default(true),
     status: text().notNull(),
     author: text(),
+    authorEmail: text("author_email"),
+    publisher: text(),
+    publisherEmail: text("publisher_email"),
+    actor: text(),
+    actorEmail: text("actor_email"),
+    action: text().notNull().default("save-draft"),
+    sourceRevisionId: uuid("source_revision_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

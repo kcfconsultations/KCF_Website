@@ -165,7 +165,9 @@ test("Content tabs share social links and limit footer and page editors", async 
   await page.getByRole("button", { name: "Footer", exact: true }).click();
   const footer = page.getByRole("region", { name: "Footer", exact: true });
   await expect(footer.getByLabel("footerTag", { exact: true })).toBeVisible();
-  await expect(footer.getByLabel("url", { exact: true }).nth(0)).toHaveValue("");
+  await expect(footer.getByLabel("url", { exact: true }).nth(0)).toHaveValue(
+    "",
+  );
   await footer
     .getByLabel("text", { exact: true })
     .nth(0)
@@ -202,7 +204,9 @@ test("Content tabs share social links and limit footer and page editors", async 
   await expect(
     page.locator("footer").getByRole("heading", { name: "Direct Contact" }),
   ).toBeVisible();
-  const emailItem = page.locator("footer li").filter({ hasText: "kcf@example.com" });
+  const emailItem = page
+    .locator("footer li")
+    .filter({ hasText: "kcf@example.com" });
   await expect(emailItem).toContainText("Email");
   await expect(emailItem.locator("a")).toHaveCount(0);
   await expect(
@@ -245,7 +249,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page
     .getByRole("button", { name: "Join the event", exact: true })
     .click();
-  const event = page.getByRole("group", { name: "eventCta", exact: true });
+  const event = page.getByRole("group", { name: "Event link", exact: true });
   await event.getByLabel("enabled", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
@@ -275,7 +279,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     .getByRole("button", { name: "Join the event", exact: true })
     .click();
   const enabledEvent = page.getByRole("group", {
-    name: "eventCta",
+    name: "Event link",
     exact: true,
   });
   await enabledEvent.getByLabel("enabled", { exact: true }).check();
@@ -340,10 +344,12 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   );
   await page.goto("/admin/inquiries");
   await expect(
-    page.getByRole("heading", { name: "Browser Sender · Partners" }),
+    page.getByRole("heading", { name: "Browser Sender", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Status", { exact: true }).selectOption("read");
-  await expect(page.getByRole("status")).toContainText("Saved");
+  await expect(page.getByRole("status")).toContainText(
+    "Inquiry status updated",
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");
   await expect(
@@ -392,7 +398,7 @@ async function openContent(page: Page, context: BrowserContext) {
   await expect(page.getByText("QA Owner · owner")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Admin sections" })
-    .getByRole("button", { name: "content", exact: true })
+    .getByRole("link", { name: "Content", exact: true })
     .click();
   await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
 }
@@ -570,7 +576,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   page.once("dialog", (dialog) => dialog.dismiss());
   await page
     .getByRole("navigation", { name: "Admin sections" })
-    .getByRole("button", { name: "dashboard" })
+    .getByRole("link", { name: "Overview", exact: true })
     .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
   page.once("dialog", (dialog) => dialog.dismiss());
@@ -616,7 +622,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("navigation", { name: "Admin sections" })
-    .getByRole("button", { name: "dashboard" })
+    .getByRole("link", { name: "Overview", exact: true })
     .click();
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
 });
@@ -628,9 +634,9 @@ test("Content loading retry and editor restrictions", async ({
   await openContent(page, context);
   await page
     .getByRole("navigation", { name: "Admin sections" })
-    .getByRole("button", { name: "dashboard" })
+    .getByRole("link", { name: "Overview", exact: true })
     .click();
-  await page.route("**/api/v1/admin/content", (route) =>
+  await page.route("**/api/v1/admin/content{,?*}", (route) =>
     route.fulfill({
       status: 503,
       contentType: "application/json",
@@ -639,10 +645,10 @@ test("Content loading retry and editor restrictions", async ({
   );
   await page
     .getByRole("navigation", { name: "Admin sections" })
-    .getByRole("button", { name: "content", exact: true })
+    .getByRole("link", { name: "Content", exact: true })
     .click();
   await expect(page.getByText("Loading failed for test")).toBeVisible();
-  await page.unroute("**/api/v1/admin/content");
+  await page.unroute("**/api/v1/admin/content{,?*}");
   await page.getByRole("button", { name: "Retry loading content" }).click();
   await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
   await page.route("**/api/v1/admin/me", (route) =>
@@ -672,6 +678,395 @@ test("Content loading retry and editor restrictions", async ({
   await expect(
     page.getByRole("button", { name: "Restore and publish" }),
   ).toHaveCount(0);
+});
+
+test("shared collection archive, owner-only deletion and revision attribution", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const writerId = "lifecycle-writer";
+  const writerToken = randomUUID();
+  await db.query(
+    "INSERT INTO \"user\"(id,name,email,\"emailVerified\",role) VALUES($1,'Writer','writer@example.com',true,'editor')",
+    [writerId],
+  );
+  await db.query(
+    'INSERT INTO session(id,token,"userId","expiresAt") VALUES($1,$2,$3,now()+interval \'1 day\')',
+    [randomUUID(), writerToken, writerId],
+  );
+  const writerCookie = encodeURIComponent(
+    writerToken +
+      "." +
+      createHmac("sha256", config.BETTER_AUTH_SECRET)
+        .update(writerToken)
+        .digest("base64"),
+  );
+  const writerContext = await browser.newContext({
+    baseURL: "http://127.0.0.1:5175",
+  });
+  try {
+    await writerContext.addCookies([
+      {
+        name: "better-auth.session_token",
+        value: writerCookie,
+        domain: "127.0.0.1",
+        path: "/",
+      },
+    ]);
+    const createTeam = async (slug: string, name: string) => {
+      const response = await writerContext.request.post(
+        "/api/v1/admin/content",
+        {
+          headers: { Origin: "http://127.0.0.1:5175" },
+          data: {
+            type: "team",
+            slug,
+            order: 0,
+            enabled: true,
+            payload: { name, description: "Original writer's draft" },
+          },
+        },
+      );
+      expect(response.status()).toBe(201);
+      return response.json();
+    };
+    const entry = await createTeam("shared-archive", "Shared archive fixture");
+    const other = await createTeam(
+      "unsaved-neighbor",
+      "Unsaved neighboring entry",
+    );
+    await openContent(page, context);
+    await page.getByRole("button", { name: "Teams", exact: true }).click();
+    const panel = page.locator(`[data-entry-key="${entry.id}"]`);
+    const neighbor = page.locator(`[data-entry-key="${other.id}"]`);
+    await panel.locator(":scope > summary").click();
+    await panel
+      .getByRole("button", { name: "Publish saved revision", exact: true })
+      .click();
+    await expect(panel.getByRole("status")).toContainText("published");
+    await panel.locator(".content-history > summary").click();
+    const publishedRow = panel.locator(".content-history > details").first();
+    await expect(publishedRow.locator(":scope > summary")).toContainText(
+      "Written by writer@example.com",
+    );
+    await expect(publishedRow.locator(":scope > summary")).toContainText(
+      "Published by owner@example.com",
+    );
+    await neighbor.locator(":scope > summary").click();
+    await neighbor
+      .getByLabel("description", { exact: true })
+      .fill("Keep this unsaved neighboring work");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await panel
+      .getByRole("button", { name: "Archive entry", exact: true })
+      .click();
+    await expect(panel).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await panel
+      .getByRole("button", { name: "Archive entry", exact: true })
+      .click();
+    await expect(panel).toHaveCount(0);
+    await expect(
+      neighbor.getByLabel("description", { exact: true }),
+    ).toHaveValue("Keep this unsaved neighboring work");
+    // Save the unrelated panel before reloading later in this scenario.
+    await neighbor
+      .getByRole("button", { name: "Save draft", exact: true })
+      .click();
+    await expect(neighbor.getByRole("status")).toContainText("Draft saved");
+    const publicResponse = await page.request.get("/api/v1/public/site");
+    expect(
+      (await publicResponse.json()).entries.some(
+        (row: { id: string }) => row.id === entry.id,
+      ),
+    ).toBe(true);
+
+    const writerPage = await writerContext.newPage();
+    await writerPage.goto("/admin/content");
+    await writerPage
+      .getByRole("button", { name: "Teams", exact: true })
+      .click();
+    await expect(
+      writerPage.locator(`[data-entry-key="${entry.id}"]`),
+    ).toHaveCount(0);
+    await writerPage.getByRole("button", { name: /^Archived \(/ }).click();
+    const writerPanel = writerPage.locator(`[data-entry-key="${entry.id}"]`);
+    await writerPanel.locator(":scope > summary").click();
+    await expect(
+      writerPanel.getByRole("button", { name: "Delete entry", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      writerPanel.getByRole("button", { name: "Save draft", exact: true }),
+    ).toBeDisabled();
+    await writerPanel
+      .getByRole("button", { name: "Restore from archive", exact: true })
+      .click();
+    await expect(writerPanel).toHaveCount(0);
+    await writerPage.getByRole("button", { name: /^Active \(/ }).click();
+    await expect(writerPanel).toBeVisible();
+
+    await page.reload();
+    await page.getByRole("button", { name: "Teams", exact: true }).click();
+    await panel.locator(":scope > summary").click();
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await panel
+      .getByRole("button", { name: "Delete entry", exact: true })
+      .click();
+    await expect(panel).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await panel
+      .getByRole("button", { name: "Delete entry", exact: true })
+      .click();
+    await expect(panel).toHaveCount(0);
+    await page.getByRole("button", { name: /^Deleted \(/ }).click();
+    await panel.locator(":scope > summary").click();
+    await panel.locator(".content-history > summary").click();
+    await expect(panel.locator(".content-history > details")).toHaveCount(2);
+    await expect(
+      panel
+        .locator(".content-history > details")
+        .first()
+        .locator(":scope > summary"),
+    ).toContainText("Published by owner@example.com");
+    await expect(
+      panel.getByRole("button", { name: "Save draft", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      panel.getByRole("button", { name: "Restore and publish", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      panel
+        .locator(".content-history")
+        .getByRole("button", { name: /delete|remove/i }),
+    ).toHaveCount(0);
+    const deletedPublic = await page.request.get("/api/v1/public/site");
+    expect(
+      (await deletedPublic.json()).entries.some(
+        (row: { id: string }) => row.id === entry.id,
+      ),
+    ).toBe(false);
+    expect(
+      (
+        await writerContext.request.get(
+          `/api/v1/admin/content/${entry.id}/revisions`,
+        )
+      ).status(),
+    ).toBe(403);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: "output/playwright/content-history-lifecycle.png",
+      fullPage: true,
+    });
+  } finally {
+    await writerContext.close();
+  }
+});
+
+test("redesigned admin pages support search, safe actions, and responsive layouts", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90000);
+  await openContent(page, context);
+  await page.getByRole("link", { name: "Skip to workspace" }).focus();
+  await expect(
+    page.getByRole("link", { name: "Skip to workspace" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#admin-main")).toBeFocused();
+  await db.query(
+    "INSERT INTO media_assets(public_id,url,mime_type,bytes,name,alt,uploader,status) VALUES('kcf/design-fixture','/kcf-logo.png','image/png',100,'KCF brand mark','KCF brand mark','qa-owner','ready')",
+  );
+  await db.query(
+    "INSERT INTO inquiries(request_id,name,email,organization,audience,message,consent,source,ip_hash) VALUES($1,'Design Partner','partner@example.com','Research Collective','Partners',$2,true,'browser-test','fixture')",
+    [
+      randomUUID(),
+      "We would love to explore a research collaboration.\nPlease share your availability for an introductory conversation.",
+    ],
+  );
+  const failedJob = (
+    await db.query(
+      "INSERT INTO outbox_jobs(type,payload,status,attempts,last_error) VALUES('deploy','{}','failed',3,'The deployment provider was temporarily unavailable.') RETURNING id",
+    )
+  ).rows[0].id;
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const sections = [
+    ["dashboard", "Overview"],
+    ["content", "Content"],
+    ["media", "Media library"],
+    ["inquiries", "Inquiries"],
+    ["admins", "Team access"],
+    ["audit", "Activity log"],
+    ["jobs", "Background jobs"],
+  ];
+  for (const [route, title] of sections) {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/admin/" + route);
+    await expect(
+      page.getByRole("heading", { level: 1, name: title, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".admin-loading")).toHaveCount(0);
+    if (route === "content")
+      await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: `output/playwright/admin-${route}-desktop.png`,
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      route + " must fit mobile",
+    ).toBe(true);
+    await page.screenshot({
+      path: `output/playwright/admin-${route}-mobile.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/admin/media");
+  const asset = page
+    .locator(".admin-media-card")
+    .filter({ has: page.getByRole("heading", { name: "KCF brand mark" }) });
+  await page.getByLabel("Search loaded media").fill("no-match");
+  await expect(
+    page.getByRole("heading", { name: "No matching images" }),
+  ).toBeVisible();
+  await page.getByLabel("Search loaded media").fill("brand");
+  await asset.getByRole("button", { name: "Show references" }).click();
+  await expect(
+    asset.getByRole("heading", { name: "Content references" }),
+  ).toBeVisible();
+  await expect(asset.locator(".admin-reference-list")).toContainText(
+    "Site settings",
+  );
+  const imageBounds = await asset
+    .locator(".admin-media-preview img")
+    .boundingBox();
+  const previewBounds = await asset
+    .locator(".admin-media-preview")
+    .boundingBox();
+  expect(imageBounds!.y + imageBounds!.height).toBeLessThanOrEqual(
+    previewBounds!.y + previewBounds!.height,
+  );
+  await asset.getByLabel("Alt text").fill("KCF identity mark");
+  await asset.getByRole("button", { name: "Save metadata" }).click();
+  await expect(page.getByRole("status")).toContainText("Image details saved");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await asset
+    .getByRole("button", { name: "Delete unreferenced image" })
+    .click();
+  await expect(asset).toBeVisible();
+  await page.locator(".admin-upload > summary").click();
+  await expect(page.getByLabel("Image", { exact: true })).toBeVisible();
+
+  await page.goto("/admin/inquiries");
+  await page.getByLabel("Search this inquiry page").fill("Design Partner");
+  const inquiry = page.locator(".admin-inquiry");
+  await expect(inquiry).toHaveCount(1);
+  await page.getByLabel("Filter by status").selectOption("archived");
+  await expect(
+    page.getByRole("heading", { name: "No matching inquiries" }),
+  ).toBeVisible();
+  await page.getByLabel("Filter by status").selectOption("all");
+  await inquiry.getByLabel("Status", { exact: true }).selectOption("read");
+  await expect(page.getByRole("status")).toContainText(
+    "Inquiry status updated",
+  );
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await inquiry.getByRole("button", { name: "Delete inquiry" }).click();
+  await expect(inquiry).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  expect((await download).suggestedFilename()).toBe("inquiries.csv");
+
+  await page.goto("/admin/admins");
+  await page.getByLabel("Google email").fill("design-editor@example.com");
+  await page.getByRole("button", { name: "Invite administrator" }).click();
+  await expect(page.getByRole("status")).toContainText("email queued");
+  const invitation = page
+    .locator(".admin-invitation")
+    .filter({ hasText: "design-editor@example.com" });
+  await expect(invitation).toBeVisible();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(invitation).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(invitation).toHaveCount(0);
+  await expect(
+    page
+      .locator(".admin-member")
+      .filter({ hasText: "owner@example.com" })
+      .getByRole("button", { name: "Update access" }),
+  ).toBeDisabled();
+
+  await page.goto("/admin/audit");
+  await page.getByLabel("Search this activity page").fill("invite-admin");
+  await expect(page.locator(".admin-audit-event")).toHaveCount(1);
+  await page.locator(".admin-audit-event > summary").click();
+  await expect(
+    page.getByRole("heading", { name: "Recorded event" }),
+  ).toBeVisible();
+  await page.goto("/admin/jobs");
+  await page.getByLabel("Filter by status").selectOption("failed");
+  const job = page.locator(".admin-job").filter({ hasText: failedJob });
+  await job.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Retry queued");
+  await expect(job).toHaveCount(0);
+  await expect(page.getByLabel("Filter by status")).toHaveValue("failed");
+
+  await page.goto("/admin/content?section=teams");
+  await page.getByRole("button", { name: "Add team", exact: true }).click();
+  await page.getByLabel("name", { exact: true }).fill("Keep this draft open");
+  await page.getByLabel("Search teams").fill("unrelated-title");
+  await expect(page.getByLabel("name", { exact: true })).toHaveValue(
+    "Keep this draft open",
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Administrator sign in" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeEnabled();
+  // Use a fresh fixture session for the following authorization regression.
+  const token = randomUUID();
+  await db.query(
+    'INSERT INTO session(id,token,"userId","expiresAt") VALUES($1,$2,$3,now()+interval \'1 day\')',
+    [randomUUID(), token, "qa-owner"],
+  );
+  sessionCookie = encodeURIComponent(
+    token +
+      "." +
+      createHmac("sha256", config.BETTER_AUTH_SECRET)
+        .update(token)
+        .digest("base64"),
+  );
+  await page.screenshot({
+    path: "output/playwright/admin-login-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "output/playwright/admin-login-mobile.png",
+    fullPage: true,
+  });
+  expect(errors).toEqual([]);
 });
 
 test("forged and revoked administrator sessions are rejected", async ({

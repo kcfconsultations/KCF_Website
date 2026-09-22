@@ -1,6 +1,6 @@
 # Codex Memory Map
 
-Updated from working source on 2026-09-17. Read this with `README.md` and `docs/`;
+Updated from working source on 2026-09-22. Read this with `README.md` and `docs/`;
 repository files are the shared project context, not a transcript of CLI sessions.
 
 ## Collaboration preference
@@ -30,8 +30,21 @@ repository files are the shared project context, not a transcript of CLI session
   in private DB revisions; evaluate against the current published revision API.
 - Members: real published profiles with search/type/team filters and empty state.
 - Connect: persisted inquiry form with Turnstile, consent, deduplication and outbox.
-- Admin: plain functional Google-only invited owner/editor CMS with revisions,
-  media, inquiries, invitations/access, audit and outbox retry screens.
+- Admin: light, minimalist Google-only invited owner/editor workspace. The scoped
+  `admin.css` theme uses a white navigation rail, neutral canvas and burgundy accent.
+  `AdminApp` owns routing/session/feedback; `AdminPanels` contains media, inbox,
+  access, activity and job views; `AdminUI` and `admin-format` share primitives.
+  Overview, all five content collections, shared settings and sign-in use the same
+  responsive design. The full design/implementation plan is in
+  `docs/admin-ui-redesign-plan.md`.
+- Content search matches title/slug while keeping open editors visible. Archive,
+  delete, attribution and unsaved-work protections remain unchanged. Revision
+  payload JSON is secondary disclosure under immutable history. Media references
+  are readable lists; inbox/activity search explicitly covers the current page.
+  Job status filters cover the loaded recent jobs, not all historical deliveries.
+  Media/inquiry deletion and invitation revocation ask for confirmation; access
+  updates explain session invalidation. No live provider credentials were changed
+  for this redesign.
 - `RadarVisual` contains the current dynamic Three.js globe, hover hotspots and tilt;
   `/world-map.png` is its texture. Preserve scene disposal, pointer handling and
   existing visual work when editing semantics. `/kcf-logo.png` is the shared brand asset.
@@ -86,12 +99,31 @@ repository files are the shared project context, not a transcript of CLI session
 ## Hosting and API
 
 - Cloudflare Pages web + always-on paid Render API/worker + Neon PostgreSQL.
-  Cloudinary handles signed raster uploads; Resend transactional emails.
+  Cloudinary handles signed raster uploads; Gmail API sends transactional emails.
+  GOOGLE_CLIENT_ID/SECRET remain administrator sign-in credentials; separate
+  GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN/SENDER_EMAIL configure the sender.
+  INQUIRY_NOTIFICATION_EMAIL optionally overrides the inquiry notification inbox
+  per environment; blank falls back to published Connect page recipients.
+  This override does not redirect invitations or visitor acknowledgments.
+  ADMIN_APP_URL must point to an allowed frontend origin's /admin route.
+  Invitations (including bootstrap) and connection notifications use the outbox.
+  Reissuing invitations rotates the invitation ID to suppress old queued mail.
+  Gmail has no idempotent send guarantee; uncertain acceptance can duplicate mail
+  on retry. Completed job payloads retain the provider message ID.
   R2 is documented only as a future alternative.
 - Local: docker compose up -d, npm run db:migrate, db:seed, dev:all. Vite5173
   proxies /api to API3001. Bootstrap owner through admin:invite after configuring
   Google. No development auth bypass. Live provider credentials are not committed.
 - Runtime publications are atomic, optimistic-version checked and audited.
+  Migration 0004 adds shared archives and owner-only retained-history deletion
+  for Members, Teams, Case studies, Simulator cases and Radar hotspots.
+  Archives hide from active admin lists/dashboard without changing the public site;
+  restore before editing. Deleted entries leave the public site and retain read-only
+  owner history, with reserved slugs and historical media references preserved.
+  Each saved draft, publication, rollback and unpublish records its actor;
+  author/publisher emails are separately snapshotted and shown in revision history.
+  Legacy publications preserve known publishers without guessing original writers.
+  Individual revisions have no edit/delete endpoint; all attribution stays private.
   Browser content refreshes every 30 seconds/on focus; public CDN freshness is short.
 - Builds fetch PUBLIC_API_URL if set, fail if it is unavailable, and regenerate
   enabled route HTML, sitemap, OG/JSON-LD, headers and a redacted fallback bundle.
@@ -102,18 +134,23 @@ repository files are the shared project context, not a transcript of CLI session
 - Legacy server/ was removed; stock adapters live under apps/api with stale fallback.
 - Read docs/deployment.md and .env.example for all credentials, setup, backup,
   retention and launch requirements. Production/provider smoke checks still need
-  actual Google/Cloudinary/Resend/Cloudflare/Render environment access.
+  actual Google/Cloudinary/Gmail/Cloudflare/Render environment access.
 
 ## Validation and maintenance
 
 - Run lint, typecheck, npm test, test:e2e, build and test:build. PostgreSQL integration
   tests create/drop isolated kcf_test_* databases; never use production for tests.
+- Do not run build concurrently with test:e2e: its regenerated content cache is
+  watched by Vite and can cause full-page reloads during browser interactions.
 - CI adds PG17, migrations/seed and Chrome. It validates only, never deploys.
-- 42 unit/integration/DOM/geometry tests, two browser workflows and three static
+- 61 unit/integration/DOM/geometry tests, eight browser workflows and three static
   build checks were passing when this map was updated.
 - Browser fixtures use real signed Better Auth sessions and a mocked external
   Turnstile challenge, not a production authentication bypass. Real provider
   delivery/login remain documented release checks.
+- Admin visual coverage produces desktop/mobile screenshots for every admin route
+  and sign-in, plus history/lifecycle screenshots. Review artifacts live under
+  `output/playwright/`; test record labels/emails are not production content.
 - Geometry and radar-layout tests protect the original calibrated visuals.
 - Optional `npm run db:demo` seeds clearly labelled fictional local fixtures across
   content, members/teams, revision history, inquiries, media and an expired invite.

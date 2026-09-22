@@ -38,8 +38,16 @@ const env = z
     CLOUDINARY_CLOUD_NAME: z.string().default(""),
     CLOUDINARY_API_KEY: z.string().default(""),
     CLOUDINARY_API_SECRET: z.string().default(""),
-    RESEND_API_KEY: z.string().default(""),
-    EMAIL_FROM: z.string().default(""),
+    GMAIL_CLIENT_ID: z.string().default(""),
+    GMAIL_CLIENT_SECRET: z.string().default(""),
+    GMAIL_REFRESH_TOKEN: z.string().default(""),
+    GMAIL_SENDER_EMAIL: z
+      .union([z.string().email(), z.literal("")])
+      .default(""),
+    INQUIRY_NOTIFICATION_EMAIL: z
+      .union([z.string().email(), z.literal("")])
+      .default(""),
+    ADMIN_APP_URL: z.string().url().default("http://localhost:5173/admin"),
     TURNSTILE_SECRET_KEY: z
       .string()
       .default("1x0000000000000000000000000000000AA"),
@@ -61,13 +69,16 @@ if (env.NODE_ENV === "production") {
     "CLOUDINARY_CLOUD_NAME",
     "CLOUDINARY_API_KEY",
     "CLOUDINARY_API_SECRET",
-    "RESEND_API_KEY",
-    "EMAIL_FROM",
+    "GMAIL_CLIENT_ID",
+    "GMAIL_CLIENT_SECRET",
+    "GMAIL_REFRESH_TOKEN",
+    "GMAIL_SENDER_EMAIL",
     "CLOUDFLARE_DEPLOY_HOOK",
   ] as const)
     if (!env[name]) throw new Error(`Missing ${name}`);
   if (
     !env.BETTER_AUTH_URL.startsWith("https:") ||
+    !env.ADMIN_APP_URL.startsWith("https:") ||
     env.ALLOWED_ORIGINS.split(",").some(
       (v) => !v.trim().startsWith("https:"),
     ) ||
@@ -79,6 +90,21 @@ if (env.NODE_ENV === "production") {
       "Production requires HTTPS origins and unique security secrets",
     );
 }
+const adminUrl = new URL(env.ADMIN_APP_URL);
+if (
+  !["http:", "https:"].includes(adminUrl.protocol) ||
+  adminUrl.username ||
+  adminUrl.password ||
+  adminUrl.search ||
+  adminUrl.hash ||
+  adminUrl.pathname.replace(/\/$/, "") !== "/admin" ||
+  !env.ALLOWED_ORIGINS.split(",").some(
+    (origin) => origin.trim() === adminUrl.origin,
+  )
+)
+  throw new Error(
+    "ADMIN_APP_URL must be an allowed frontend origin followed by /admin",
+  );
 export const config = {
   ...env,
   origins: env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),

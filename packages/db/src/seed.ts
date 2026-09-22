@@ -12,7 +12,7 @@ export async function seedDatabase(db: Database) {
       );
       if (r.rows[0])
         await c.query(
-          "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,published_at) VALUES($1,1,$2,$3,$4,'published','seed',now())",
+          "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,publisher,actor,action,published_at) VALUES($1,1,$2,$3,$4,'published','seed','seed','seed','publish',now())",
           [r.rows[0].id, JSON.stringify(payload), entry.order, entry.enabled],
         );
     }

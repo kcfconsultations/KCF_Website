@@ -79,10 +79,34 @@ export function entryTitle(entry) {
 
 export function entryStatus(entry) {
   if (!entry.id) return "Not saved";
+  if (entry.deleted_at) return "Deleted · History retained";
+  if (entry.archived_at) return "Archived";
   return (
-    { draft: "Saved draft", published: "Published", archived: "Unpublished" }[
-      entry.status
-    ] || "Saved"
+    {
+      draft: "Saved draft",
+      published: "Published",
+      archived: "Unpublished",
+      unpublished: "Unpublished",
+    }[entry.status] || "Saved"
+  );
+}
+
+export function revisionPerson(email, id) {
+  if (email) return email;
+  if (id === "seed") return "System (initial content)";
+  if (id === "demo-seed") return "System (demo content)";
+  return "Unknown (not recorded)";
+}
+
+export function revisionAction(action) {
+  return (
+    {
+      "save-draft": "Draft saved",
+      publish: "Published",
+      rollback: "Restored and published",
+      unpublish: "Unpublished",
+      "legacy-publication": "Published (legacy record)",
+    }[action] || "Legacy revision"
   );
 }
 

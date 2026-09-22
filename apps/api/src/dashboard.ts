@@ -24,7 +24,7 @@ export async function dashboard(db: Database, owner: boolean) {
       FROM content_entries e
       LEFT JOIN LATERAL (SELECT status FROM content_revisions
         WHERE entry_id=e.id ORDER BY version DESC LIMIT 1) latest ON true
-      WHERE e.type=ANY($1::text[]) GROUP BY e.type`,
+      WHERE e.type=ANY($1::text[]) AND e.archived_at IS NULL AND e.deleted_at IS NULL GROUP BY e.type`,
         [managedTypes],
       ),
       db.query(
@@ -33,7 +33,7 @@ export async function dashboard(db: Database, owner: boolean) {
       FROM content_entries e
       JOIN LATERAL (SELECT payload,status,created_at FROM content_revisions
         WHERE entry_id=e.id ORDER BY version DESC LIMIT 1) r ON true
-      WHERE e.type=ANY($1::text[]) AND r.status='draft'
+      WHERE e.type=ANY($1::text[]) AND e.archived_at IS NULL AND e.deleted_at IS NULL AND r.status='draft'
       ORDER BY r.created_at DESC,e.id LIMIT 5`,
         [managedTypes],
       ),
@@ -41,7 +41,7 @@ export async function dashboard(db: Database, owner: boolean) {
         `SELECT e.id,e.type,e.slug,r.published_at,
         coalesce(r.payload->>'name',r.payload->>'title',r.payload->>'label',e.slug) AS title
       FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id
-      WHERE e.type=ANY($1::text[]) AND r.status='published' AND r.enabled
+      WHERE e.type=ANY($1::text[]) AND e.archived_at IS NULL AND e.deleted_at IS NULL AND r.status='published' AND r.enabled
       ORDER BY r.published_at DESC,e.id LIMIT 5`,
         [managedTypes],
       ),

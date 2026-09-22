@@ -39,6 +39,8 @@ import { createTicker, validateSymbols } from "../apps/api/src/ticker.js";
 import { config } from "../apps/api/src/config.js";
 import { seedDemo } from "../packages/db/src/demo.js";
 import { deliverJob } from "../apps/api/src/outbox.js";
+import { createInvitation } from "../packages/db/src/invitations.js";
+import { MailDeliveryError, type MailMessage } from "../apps/api/src/mail.js";
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
   process.env.TEST_DATABASE_URL ||
@@ -217,6 +219,50 @@ test("only active unaccepted invitations can create administrators", async () =>
     "UPDATE admin_invites SET accepted_at=now() WHERE email='active@example.com'",
   );
   assert.equal(await invitedRole(db, "active@example.com"), undefined);
+});
+test("invitations queue atomically and only the current active invitation is mailed", async () => {
+  const email = "mail-invite@example.com";
+  const invite = (role: string) => request(app).post("/api/v1/admin/invites")
+    .set("x-test-role", role).set("Origin", origin).send({ email, role: "editor" });
+  await invite("editor").expect(403);
+  await invite("owner").expect(201);
+  const first = (await db.query("SELECT * FROM admin_invites WHERE email=$1", [email])).rows[0];
+  const jobsFor = async (id: string) => (await db.query("SELECT * FROM outbox_jobs WHERE type='admin-invite-email' AND payload->>'inviteId'=$1", [id])).rows;
+  const firstJobs = await jobsFor(first.id);
+  assert.equal(firstJobs.length, 1);
+  const sent: MailMessage[] = [];
+  const sender = async (message: MailMessage) => { sent.push(message); return "gmail-test-id"; };
+  assert.equal(await deliverJob(db, firstJobs[0], sender), "gmail-test-id");
+  assert.deepEqual(sent[0].to, [email]);
+  assert.match(sent[0].text, /as an editor/);
+  assert.ok(sent[0].text.includes(config.ADMIN_APP_URL));
+  assert.ok(sent[0].text.includes(email));
+  assert.ok(sent[0].text.includes(new Date(first.expires_at).toUTCString()));
+
+  await invite("owner").expect(201);
+  const current = (await db.query("SELECT * FROM admin_invites WHERE email=$1", [email])).rows[0];
+  assert.notEqual(current.id, first.id);
+  await deliverJob(db, firstJobs[0], sender);
+  assert.equal(sent.length, 1, "superseded invite must not be sent");
+  const currentJobs = await jobsFor(current.id);
+  assert.equal(currentJobs.length, 1);
+  await db.query("UPDATE admin_invites SET accepted_at=now() WHERE id=$1", [current.id]);
+  await deliverJob(db, currentJobs[0], sender);
+  assert.equal(sent.length, 1, "accepted invite must not be sent");
+  await db.query("UPDATE admin_invites SET accepted_at=NULL,expires_at=now()-interval '1 second' WHERE id=$1", [current.id]);
+  await deliverJob(db, currentJobs[0], sender);
+  assert.equal(sent.length, 1, "expired invite must not be sent");
+  await request(app).delete("/api/v1/admin/invites/" + current.id).set("x-test-role", "owner").set("Origin", origin).expect(204);
+  await deliverJob(db, currentJobs[0], sender);
+  assert.equal(sent.length, 1, "revoked invite must not be sent");
+
+  let rolledBackId = "";
+  await assert.rejects(() => db.transaction(async (c) => {
+    rolledBackId = await createInvitation(c, "rollback-mail@example.com", "owner", "bootstrap");
+    throw new Error("Abort transaction");
+  }), /Abort transaction/);
+  assert.equal((await db.query("SELECT id FROM admin_invites WHERE id=$1", [rolledBackId])).rows.length, 0);
+  assert.equal((await jobsFor(rolledBackId)).length, 0);
 });
 test("drafts remain private; publishing and rollback are atomic and audited; stale writes conflict", async () => {
   const team = await saveContent(db, editor, {
@@ -441,6 +487,25 @@ test("inquiries persist before delivery, retries deduplicate, and invalid consen
     ])
   ).rows;
   assert.equal(jobs.length, 2);
+  const previousInbox = config.INQUIRY_NOTIFICATION_EMAIL;
+  const connect = (await published(db, "connect-page"))[0].payload;
+  try {
+    for (const inbox of ["", "development-inbox@example.com"]) {
+      config.INQUIRY_NOTIFICATION_EMAIL = inbox;
+      const sent: MailMessage[] = [];
+      for (const job of jobs) await deliverJob(db, job, async (message) => { sent.push(message); return "gmail-inquiry-test"; });
+      const notification = sent.find((message) => message.replyTo === inquiry.email)!;
+      const acknowledgment = sent.find((message) => !message.replyTo)!;
+      assert.deepEqual(notification.to, inbox ? [inbox] : connect.notificationRecipients);
+      assert.ok(notification.text.includes(inquiry.message));
+      assert.ok(notification.text.includes(inquiry.name));
+      assert.ok(notification.text.includes(config.ADMIN_APP_URL.replace(/\/$/, "") + "/inquiries"));
+      assert.deepEqual(acknowledgment.to, [inquiry.email]);
+      assert.equal(acknowledgment.text, connect.confirmation);
+    }
+  } finally {
+    config.INQUIRY_NOTIFICATION_EMAIL = previousInbox;
+  }
   await send({
     ...inquiry,
     website: "spam.example",
@@ -469,6 +534,25 @@ test("outbox failures are retryable and leases reclaim abandoned processing", as
   job = (await db.query("SELECT * FROM outbox_jobs WHERE id=$1", [id])).rows[0];
   assert.equal(job.status, "done");
   assert.equal(job.attempts, 2);
+});
+test("mail jobs honor retry delays, sanitize failures and retain the Gmail message ID", async () => {
+  await db.query("UPDATE outbox_jobs SET status='done'");
+  const id = (await db.query("INSERT INTO outbox_jobs(type,payload) VALUES('admin-invite-email','{}') RETURNING id")).rows[0].id;
+  await runOutboxOnce(db, async () => { throw new MailDeliveryError("Gmail sending limit reached", true, 600); });
+  let job = (await db.query("SELECT *,available_at>now()+interval '9 minutes' AS delayed FROM outbox_jobs WHERE id=$1", [id])).rows[0];
+  assert.equal(job.status, "pending");
+  assert.equal(job.delayed, true);
+  await db.query("UPDATE outbox_jobs SET available_at=now() WHERE id=$1", [id]);
+  await runOutboxOnce(db, async () => { throw new MailDeliveryError("Gmail authorization failed", false); });
+  job = (await db.query("SELECT * FROM outbox_jobs WHERE id=$1", [id])).rows[0];
+  assert.equal(job.status, "failed");
+  assert.equal(job.last_error, "Gmail authorization failed");
+  await request(app).post(`/api/v1/admin/jobs/${id}/retry`).set("x-test-role", "owner").set("Origin", origin).expect(204);
+  await runOutboxOnce(db, async () => "gmail-accepted-message-id");
+  job = (await db.query("SELECT * FROM outbox_jobs WHERE id=$1", [id])).rows[0];
+  assert.equal(job.status, "done");
+  assert.equal(job.last_error, null);
+  assert.equal(job.payload.providerMessageId, "gmail-accepted-message-id");
 });
 test("media with alt text can publish; referenced media and editor deletion are blocked", async () => {
   const image = (

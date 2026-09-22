@@ -53,7 +53,7 @@ export async function seedDemo(db: Database) {
           ]
         : [[1, status]]) as [number, string][]) {
         await c.query(
-          "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,published_at) VALUES($1,$2,$3,$4,true,$5,'demo-seed',CASE WHEN $5='published' THEN now() ELSE NULL END)",
+          "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,actor,publisher,action,published_at) VALUES($1,$2,$3,$4,true,$5,'demo-seed','demo-seed',CASE WHEN $5='published' THEN 'demo-seed' ELSE NULL END,CASE WHEN $5='published' THEN 'publish' ELSE 'save-draft' END,CASE WHEN $5='published' THEN now() ELSE NULL END)",
           [row.id, version, JSON.stringify(parsed), order, state],
         );
       }
@@ -231,7 +231,7 @@ export async function seedDemo(db: Database) {
       if (row.type === "ticker-config") payload.enabled = false;
       validateContent(row.type, payload);
       await c.query(
-        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author) VALUES($1,2,$2,$3,$4,'draft','demo-seed')",
+        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,actor,action) VALUES($1,2,$2,$3,$4,'draft','demo-seed','demo-seed','save-draft')",
         [row.id, JSON.stringify(payload), row.ordering, row.enabled],
       );
       await c.query("UPDATE content_entries SET version=2 WHERE id=$1", [

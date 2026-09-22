@@ -1,4 +1,5 @@
 import React from "react";
+import { readable } from "./admin-format";
 function blank(value) {
   if (Array.isArray(value)) return [];
   if (value && typeof value === "object")
@@ -24,27 +25,26 @@ export default function ContentFields({
   media = [],
 }) {
   if (Array.isArray(value)) {
-    const prototype =
-      path.endsWith("socialLinks")
-        ? { name: "", url: "" }
-        : path.endsWith("footerContacts")
-          ? { label: "", text: "", url: "" }
+    const prototype = path.endsWith("socialLinks")
+      ? { name: "", url: "" }
+      : path.endsWith("footerContacts")
+        ? { label: "", text: "", url: "" }
         : path.endsWith("links") || path.endsWith("channels")
-        ? { label: "", url: "" }
-        : path.endsWith("options")
-          ? { text: "", correct: false, feedback: "" }
-          : path.endsWith("steps")
-            ? {
-                question: "",
-                options: [
-                  { text: "", correct: true, feedback: "" },
-                  { text: "", correct: false, feedback: "" },
-                ],
-              }
-            : value[0] || "";
+          ? { label: "", url: "" }
+          : path.endsWith("options")
+            ? { text: "", correct: false, feedback: "" }
+            : path.endsWith("steps")
+              ? {
+                  question: "",
+                  options: [
+                    { text: "", correct: true, feedback: "" },
+                    { text: "", correct: false, feedback: "" },
+                  ],
+                }
+              : value[0] || "";
     return (
       <fieldset>
-        <legend>{label}</legend>
+        <legend>{readable(label)}</legend>
         {value.map((item, i) => (
           <div key={i} className="admin-array-item">
             <ContentFields
@@ -98,8 +98,8 @@ export default function ContentFields({
   }
   if (value && typeof value === "object")
     return (
-      <fieldset>
-        <legend>{label}</legend>
+      <fieldset className="admin-field-object">
+        <legend>{readable(label)}</legend>
         {Object.entries(value).map(([key, v]) => (
           <ContentFields
             key={key}
@@ -121,13 +121,13 @@ export default function ContentFields({
           checked={value}
           onChange={(e) => onChange(e.target.checked)}
         />
-        {label}
+        {readable(label)}
       </label>
     );
   if (choices[label])
     return (
       <label>
-        {label}
+        {readable(label)}
         <select
           aria-label={label}
           value={value}
@@ -141,8 +141,8 @@ export default function ContentFields({
     );
   if (["logoUrl", "socialImageUrl", "photo", "cover"].includes(label))
     return (
-      <label>
-        {label}
+      <label className="admin-media-field">
+        {readable(label)}
         <select
           aria-label={label}
           value={value || ""}
@@ -158,12 +158,20 @@ export default function ContentFields({
               </option>
             ))}
         </select>
+        {value && (
+          <img
+            className="admin-image-selection"
+            src={value}
+            alt="Selected content preview"
+            loading="lazy"
+          />
+        )}
       </label>
     );
   if (typeof value === "number" || value === null)
     return (
       <label>
-        {label}
+        {readable(label)}
         <input
           aria-label={label}
           type="number"
@@ -174,12 +182,17 @@ export default function ContentFields({
         />
       </label>
     );
+  const longText =
+    /description|biography|overview|disclosure|feedback|question|body|content|summary|challenge|solution|impact|insight|highlights|achievements/i.test(
+      label,
+    );
+  const Field = longText ? "textarea" : "input";
   return (
-    <label>
-      {label}
-      <textarea
+    <label className={longText ? "admin-long-field" : undefined}>
+      {readable(label)}
+      <Field
         aria-label={label}
-        rows={String(value).length > 100 ? 4 : 2}
+        {...(longText ? { rows: 4 } : { type: "text" })}
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}
       />
