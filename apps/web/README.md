@@ -52,13 +52,23 @@ apps/web/
         lib/                    SEO, social links, globe geometry helpers
         assets/                 Assets owned by the public feature
       admin/
-        AdminApp.jsx            Session, workspace layout, screen coordination
-        pages/                  One file per admin screen
-        components/             Controls reused within admin
-        content/                Content editor fields, revisions, section rules
-        config/                 Workspace navigation labels and metadata
+        AdminApp.jsx            Small composition root for the admin feature
+        routes/                 Select the page for the current admin URL
+        layout/                 Persistent shell, sidebar, top bar, workspace
+        components/             UI reused by multiple admin pages
+        pages/
+          dashboard/           Page plus its private panels and model
+          content/             Page, editors, fields, hooks, and API actions
+          media/               Page, cards, upload form, and API actions
+          inquiries/           Page and inquiry card
+          administrators/      Page, account cards, and invitation form
+          activity/            Page and activity event
+          jobs/                Page and job card
+          sign-in/             Signed-out admin screen
+        hooks/                  State shared by the admin shell and routes
+        config/                 Workspace navigation labels and permissions
         lib/                    Formatting and search helpers
-        styles/                 Admin-scoped styling
+        styles/                 Admin-scoped styling split by concern
     shared/
       api/client.js             Request helper used by both features
       components/Turnstile.jsx  Verification widget used by both features
@@ -74,19 +84,28 @@ empty subfolders.
 
 ## How to decide where a file belongs
 
-| Question                                          | Location                          | Example                                |
-| ------------------------------------------------- | --------------------------------- | -------------------------------------- |
-| Does it start or connect application-wide pieces? | `app/`                            | Choosing admin versus public routes    |
-| Is it a complete screen?                          | That feature's `pages/`           | `admin/pages/MediaPage.jsx`            |
-| Is it UI reused within one feature?               | That feature's `components/`      | Admin search and status controls       |
-| Does it belong to one substantial workflow?       | A named folder inside the feature | `admin/content/ContentEntryEditor.jsx` |
-| Is it plain calculation or formatting?            | That feature's `lib/`             | Admin date formatting                  |
-| Do both features actually use it?                 | `shared/`                         | The API client                         |
+| Question                                          | Location                       | Example                             |
+| ------------------------------------------------- | ------------------------------ | ----------------------------------- |
+| Does it start or connect application-wide pieces? | `app/`                         | Choosing admin versus public routes |
+| Is it a complete screen?                          | That feature's `pages/<name>/` | `admin/pages/media/MediaPage.jsx`   |
+| Is it used only by that screen?                   | Beside the page that owns it   | `media/MediaUploadForm.jsx`         |
+| Is it UI reused by multiple admin screens?        | That feature's `components/`   | Admin search and status controls    |
+| Is it persistent page framing?                    | That feature's `layout/`       | Admin sidebar and top bar           |
+| Is it plain calculation or formatting?            | That feature's `lib/`          | Admin date formatting               |
+| Do both features actually use it?                 | `shared/`                      | The API client                      |
 
 A **page is still a React component**. Calling it a page describes its role as a
 screen. A smaller component represents a part of a screen. A function used only
-by one page can stay in that page's file until extracting it makes the page
-easier to understand; there is no requirement for one file per function.
+by one page stays beside that page, so a developer can understand and change the
+feature without searching unrelated root folders. Extract it when doing so makes
+the page easier to understand; there is no requirement for one file per function.
+
+`layout/` is intentionally small. These components form the persistent frame
+around every authenticated page: the shell, sidebar, top bar, and workspace.
+Putting them inside one page would give that page false ownership, while putting
+them in `components/` would hide their application-level role. If admin later
+loses its shared frame, the folder can be dissolved; today it expresses a real
+boundary.
 
 `lib` means ordinary helper code. A React **provider** supplies state to its child
 components; the public content provider supplies published content and freshness
@@ -108,7 +127,7 @@ enforcement. Explicit `.jsx` and `.js` imports make each dependency easy to find
 
 For a signed media upload:
 
-1. `admin/pages/MediaPage.jsx` collects the file and metadata in the browser.
+1. `admin/pages/media/MediaPage.jsx` collects the file and metadata in the browser.
 2. `shared/api/client.js` sends the request to `/api/v1/admin/media/sign`.
 3. In `apps/api`, the admin router authenticates the request before it reaches
    `modules/media/media.admin.routes.ts`.
@@ -124,16 +143,22 @@ make browser code private or create a security boundary.
 ## Adding or changing a screen
 
 For a new public screen, add its page under `public-site/pages` and register the
-route in `PublicSite.jsx`. For a new admin screen, add its page under `admin/pages`,
-then connect its navigation, data loading, and rendering in `AdminApp.jsx` and
+route in `PublicSite.jsx`. For a new admin screen, create
+`admin/pages/<feature>/<Feature>Page.jsx`, keep its private pieces beside it, then
+connect the page in `admin/routes/AdminRoutes.jsx` and its navigation metadata in
 `admin/config/navigation.js`. Put any required server endpoint in the matching
 API feature. Keep existing backend URL names, such as `/admin/invites`, distinct
 from human-facing labels such as "Team access".
 
-For existing work, start at the screen: media UI changes belong in `MediaPage`,
-public footer changes in the public `Footer`, and editor field changes in
-`admin/content`. A change to the shared request helper can affect both features,
-so it deserves broader verification.
+For existing work, start at the screen: media UI changes belong in
+`admin/pages/media`, public footer changes in the public `Footer`, and editor
+field changes in `admin/pages/content`. A change to the shared request helper can
+affect both features, so it deserves broader verification.
+
+Permission booleans use predicate names such as `isOwner`. Navigation metadata
+uses `ownerOnly` because it describes a page rule. The role value from the API
+remains the domain string `"owner"`. These names separate a fact about the signed
+in user from a rule about a page and from the persisted role value.
 
 ## What makes this suitable for production work
 

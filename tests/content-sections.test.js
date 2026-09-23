@@ -10,7 +10,7 @@ import {
   editableEntry,
   entryStatus,
   entryTitle,
-} from "../apps/web/src/features/admin/content/content-sections.js";
+} from "../apps/web/src/features/admin/pages/content/content-sections.js";
 import { socialLinks } from "../apps/web/src/features/public-site/lib/social-links.js";
 import { createStructuredData } from "../apps/web/src/features/public-site/lib/seo.js";
 import { resolvePublicContent } from "../apps/web/src/features/public-site/content/static-content.js";

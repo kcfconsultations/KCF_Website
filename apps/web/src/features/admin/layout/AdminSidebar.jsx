@@ -3,7 +3,7 @@ import { adminPages } from "../config/navigation.js";
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function AdminSidebar({ user, owners, tab, onNavigate }) {
+export default function AdminSidebar({ user, isOwner, tab, onNavigate }) {
   return (
     <aside className="admin-sidebar">
       <Link className="admin-brand" to="/admin/dashboard">
@@ -15,7 +15,7 @@ export default function AdminSidebar({ user, owners, tab, onNavigate }) {
       <nav aria-label="Admin sections">
         <span className="admin-nav-caption">Workspace</span>
         {Object.entries(adminPages)
-          .filter(([, item]) => !item.owner || owners)
+          .filter(([, item]) => !item.ownerOnly || isOwner)
           .map(([name, item]) => {
             const Icon = item.icon;
             return (

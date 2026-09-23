@@ -1,14 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-import AdminPageHeading from "./AdminPageHeading.jsx";
-import AdminScreen from "./AdminScreen.jsx";
+import AdminPageHeading from "../components/AdminPageHeading.jsx";
+import AdminRoutes from "../routes/AdminRoutes.jsx";
 import AdminPagination from "../components/AdminPagination.jsx";
 export default function AdminWorkspace({ workspace }) {
   const {
     tab,
     page,
-    owners,
+    isOwner,
     allowed,
     data,
     busy,
@@ -20,7 +20,7 @@ export default function AdminWorkspace({ workspace }) {
   } = workspace;
   return (
     <main id="admin-main" tabIndex={-1}>
-      <AdminPageHeading page={page} owners={owners} />
+      <AdminPageHeading page={page} isOwner={isOwner} />
       <p role="alert" className="admin-error">
         {error}
       </p>
@@ -52,7 +52,7 @@ export default function AdminWorkspace({ workspace }) {
               Retry loading
             </button>
           )}
-          <AdminScreen workspace={workspace} />
+          <AdminRoutes workspace={workspace} />
           {["audit", "inquiries"].includes(tab) && (
             <AdminPagination
               data={data}

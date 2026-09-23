@@ -37,19 +37,19 @@ export const adminPages = {
     icon: Users,
     description:
       "Invite collaborators and manage who can work in this workspace.",
-    owner: true,
+    ownerOnly: true,
   },
   audit: {
     label: "Activity log",
     icon: History,
     description: "An immutable record of changes across your workspace.",
-    owner: true,
+    ownerOnly: true,
   },
   jobs: {
     label: "Background jobs",
     icon: Workflow,
     description:
       "Review email deliveries, deployment requests, and media cleanup.",
-    owner: true,
+    ownerOnly: true,
   },
 };

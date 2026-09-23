@@ -20,8 +20,8 @@ export default function useAdminWorkspace() {
     contentLeaveGuard.current = guard;
   }, []);
   const [offset, setOffset] = useState(0);
-  const owners = user?.role === "owner";
-  const allowed = page && (!page.owner || owners);
+  const isOwner = user?.role === "owner";
+  const allowed = page && (!page.ownerOnly || isOwner);
   const requestKey = tab + ":" + offset;
   const data = response?.key === requestKey ? response.value : null;
   useEffect(() => {
@@ -137,7 +137,7 @@ export default function useAdminWorkspace() {
     setLoginToken,
     tab,
     page,
-    owners,
+    isOwner,
     allowed,
     data,
     error,

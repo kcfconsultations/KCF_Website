@@ -1,18 +1,18 @@
 import React from "react";
 import useAdminWorkspace from "./hooks/useAdminWorkspace.js";
-import AdminLayout from "./layout/AdminLayout.jsx";
+import AdminShell from "./layout/AdminShell.jsx";
 import AdminWorkspace from "./layout/AdminWorkspace.jsx";
-import AdminSignIn from "./auth/AdminSignIn.jsx";
+import SignInPage from "./pages/sign-in/SignInPage.jsx";
 import "./styles/admin.css";
 
 export default function AdminApp() {
   const workspace = useAdminWorkspace();
   return (
-    <AdminLayout workspace={workspace}>
+    <AdminShell workspace={workspace}>
       {workspace.user ? (
         <AdminWorkspace workspace={workspace} />
       ) : (
-        <AdminSignIn
+        <SignInPage
           checking={workspace.checking}
           busy={workspace.busy}
           loginToken={workspace.loginToken}
@@ -22,6 +22,6 @@ export default function AdminApp() {
           message={workspace.message}
         />
       )}
-    </AdminLayout>
+    </AdminShell>
   );
 }
