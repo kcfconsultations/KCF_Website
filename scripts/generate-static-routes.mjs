@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { readFile, writeFile } from "node:fs/promises";
-import { renderStaticSeo } from "../apps/web/src/lib/seo.js";
+import { renderStaticSeo } from "../apps/web/src/features/public-site/lib/seo.js";
 const dist = new URL("../dist/", import.meta.url);
 const entries = JSON.parse(
   await readFile(

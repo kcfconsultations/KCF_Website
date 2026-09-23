@@ -20,8 +20,8 @@ import {
   published,
   publishContent,
   saveContent,
-} from "../apps/api/src/content.js";
-import { dashboard } from "../apps/api/src/dashboard.js";
+} from "../apps/api/src/modules/content/content.service.js";
+import { dashboard } from "../apps/api/src/modules/dashboard/dashboard.service.js";
 import records from "../packages/db/src/seed-content.json" with { type: "json" };
 
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");

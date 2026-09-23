@@ -15,6 +15,12 @@ npm audit
 
 API tests use actual PostgreSQL in isolated random kcf_test_* databases, not an in-memory substitute. They cover seed/schema validation, RBAC, invitation expiry, draft isolation, concurrent conflicts, publish/rollback/audit, members, simulator secrecy, inquiry persistence/deduplication/abuse, outbox retry/leases, retention, media references, CSV and ticker failures. SSR tests protect the public semantic DOM, event enablement, route navigation, SEO and existing globe geometry.
 
+`tests/backend-http.test.ts` separately checks HTTP composition with injected
+dependencies: authentication across admin features, origin/CORS handling, the raw
+Better Auth request stream, health routing, and uncached parser/404 errors. These
+checks reject unexpected database calls; domain behavior remains covered by the
+PostgreSQL integration tests.
+
 Browser tests run a separate Vite/API pair on 5175/3011. They use actual Better Auth database sessions with signed cookies. Only the external Turnstile challenge is a fixture; there is no production auth bypass. Tests publish content, disable/enable event links, create a visible member, answer a simulator, submit/manage an inquiry, check mobile overflow, and reject forged/revoked sessions. Google identity exchange and real Cloudinary/Gmail delivery require credentials and are deployment smoke checks, not mocked success claims.
 
 Run the build and browser suite sequentially, not concurrently. `npm run build` regenerates `.cache/published-seed.json`, which the Vite development server imports. Rewriting it while Playwright is running can trigger a full page reload and invalidate the active test interaction.

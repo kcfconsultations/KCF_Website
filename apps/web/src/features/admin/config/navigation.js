@@ -1,0 +1,55 @@
+import {
+  LayoutDashboard,
+  Files,
+  Image,
+  Inbox,
+  Users,
+  History,
+  Workflow,
+} from "lucide-react";
+
+export const adminPages = {
+  dashboard: {
+    label: "Overview",
+    icon: LayoutDashboard,
+    description:
+      "Your content, conversations, and next steps. All in one place.",
+  },
+  content: {
+    label: "Content",
+    icon: Files,
+    description:
+      "Shape the website. Save your work, review its history, then publish.",
+  },
+  media: {
+    label: "Media library",
+    icon: Image,
+    description: "A shared home for the images that tell the KCF story.",
+  },
+  inquiries: {
+    label: "Inquiries",
+    icon: Inbox,
+    description:
+      "Conversations start here. Review messages and keep track of follow-ups.",
+  },
+  admins: {
+    label: "Team access",
+    icon: Users,
+    description:
+      "Invite collaborators and manage who can work in this workspace.",
+    owner: true,
+  },
+  audit: {
+    label: "Activity log",
+    icon: History,
+    description: "An immutable record of changes across your workspace.",
+    owner: true,
+  },
+  jobs: {
+    label: "Background jobs",
+    icon: Workflow,
+    description:
+      "Review email deliveries, deployment requests, and media cleanup.",
+    owner: true,
+  },
+};

@@ -10,11 +10,11 @@ import {
   editableEntry,
   entryStatus,
   entryTitle,
-} from "../apps/web/src/admin/content-sections.js";
-import { socialLinks } from "../apps/web/src/lib/social-links.js";
-import { createStructuredData } from "../apps/web/src/lib/seo.js";
-import { resolvePublicContent } from "../apps/web/src/lib/static-content.js";
-import staticSeed from "../apps/web/src/data/published-seed.json" with { type: "json" };
+} from "../apps/web/src/features/admin/content/content-sections.js";
+import { socialLinks } from "../apps/web/src/features/public-site/lib/social-links.js";
+import { createStructuredData } from "../apps/web/src/features/public-site/lib/seo.js";
+import { resolvePublicContent } from "../apps/web/src/features/public-site/content/static-content.js";
+import staticSeed from "../apps/web/src/features/public-site/content/published-seed.json" with { type: "json" };
 
 const settings = seed.find((entry) => entry.type === "site-settings").payload;
 

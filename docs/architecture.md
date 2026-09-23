@@ -11,6 +11,18 @@ infra          PostgreSQL 17 Docker Compose
 scripts        Safe public snapshot and route/SEO generation
 ```
 
+The API uses feature modules under `apps/api/src/modules`, with related routes and
+services kept together. `app.ts` composes the HTTP stack; `index.ts` starts the
+server and workers. Shared HTTP middleware, provider integrations, configuration,
+and worker scheduling have separate directories. See the [API development guide](../apps/api/README.md)
+for the directory map, dependency conventions, and middleware ordering.
+
+The frontend has matching `features/public-site` and `features/admin` areas.
+Each owns its screens, UI, and helpers; `shared` contains the API client and
+verification widget used by both. `app` selects the area and attaches public
+content state only to public routes. See the [frontend learning guide](../apps/web/README.md)
+for the old-to-new structure, ownership rules, and a request walkthrough.
+
 PostgreSQL is the source of truth. Production uses Neon with a pooled runtime URL and direct migration URL. Cloudflare Pages hosts the web bundle; an always-on Render service hosts the API and background worker. Cloudinary stores public images; Gmail API delivers transactional messages using a dedicated sender OAuth client and refresh token, separate from admin sign-in. R2 is an unimplemented future S3-compatible alternative, not a second active media backend.
 
 ## Admin content inventory
@@ -70,4 +82,4 @@ Default retention is 12 months for inquiry data and related email jobs; complete
 
 Builds fetch PUBLIC_API_URL when configured, fail safely if unavailable, remove private payloads, generate canonical HTML per enabled route, sitemap, Open Graph and JSON-LD, and embed a public fallback snapshot. A checked-in snapshot supports first boot without an API. Only /admin and /admin/* rewrite to admin.html; unknown public routes keep a real static 404. Runtime edits do not wait for a frontend build; crawlable metadata waits for the queued deployment.
 
-The original globe layout/geometry code and tests remain in apps/web/src/lib. The legacy standalone stock proxy has been consolidated into apps/api; no second unauthenticated administration server exists.
+The original globe layout/geometry code lives in apps/web/src/features/public-site/lib, with its tests retained. The legacy standalone stock proxy has been consolidated into apps/api; no second unauthenticated administration server exists.

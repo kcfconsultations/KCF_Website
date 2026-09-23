@@ -1,6 +1,6 @@
 # KCF Consulting
 
-React/Vite website with a PostgreSQL-backed, invitation-only CMS. This branch adds the backend and plain functional admin without redesigning the public site.
+React/Vite public website and invitation-only administration workspace, backed by PostgreSQL and an Express API.
 
 ## Local start
 
@@ -52,4 +52,4 @@ Members are public directory entries, not accounts. Connect is a real persisted 
 
 Browser tests use Chrome: `npx playwright install chrome`. Tests create and drop uniquely named `kcf_test_*` databases; never point `TEST_DATABASE_URL` at production.
 
-See [architecture and content inventory](docs/architecture.md), [deployment and provider setup](docs/deployment.md), [testing](docs/testing.md), and [CI](docs/continuous-integration.md).
+See [frontend structure and learning guide](apps/web/README.md), [API development and structure](apps/api/README.md), [architecture and content inventory](docs/architecture.md), [deployment and provider setup](docs/deployment.md), [testing](docs/testing.md), and [CI](docs/continuous-integration.md).

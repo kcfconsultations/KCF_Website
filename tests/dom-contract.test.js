@@ -20,7 +20,7 @@ async function render(module, props = {}) {
 }
 
 async function renderAppAt(pathname) {
-  const { default: App } = await vite.ssrLoadModule('/src/App.jsx');
+  const { default: App } = await vite.ssrLoadModule('/src/app/App.jsx');
   return renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: [pathname] }, createElement(App)),
   );
@@ -64,8 +64,23 @@ test('application routes render unique pages and crawlable navigation', async ()
   }
 });
 
+test('admin routes render the workspace without public navigation or intro screens', async () => {
+  for (const pathname of ['/admin', '/admin/content']) {
+    const markup = await renderAppAt(pathname);
+    assert.match(markup, /data-component="admin-workspace"/);
+    assert.match(markup, /Administrator sign in/);
+    assert.doesNotMatch(markup, /data-component="app-shell"|data-page="home"|id="main-content"/);
+    assert.equal((markup.match(/<main\b/g) || []).length, 1);
+    checkReferences(markup);
+  }
+  // Similar public paths must not accidentally enter the admin area.
+  const markup = await renderAppAt('/administrator');
+  assert.match(markup, /data-page="not-found"/);
+  assert.doesNotMatch(markup, /data-component="admin-workspace"/);
+});
+
 test('pillar cards expose four named native dialog triggers', async () => {
-  const markup = await render('components/PillarsGrid');
+  const markup = await render('features/public-site/components/PillarsGrid');
   assert.equal((markup.match(/<article\b/g) || []).length, 4);
   assert.equal((markup.match(/aria-haspopup="dialog"/g) || []).length, 4);
   assert.equal((markup.match(/data-part="open-details"/g) || []).length, 4);
@@ -73,7 +88,7 @@ test('pillar cards expose four named native dialog triggers', async () => {
 });
 
 test('Cases renders native answers, archive articles, and valid labels', async () => {
-  const markup = await render('components/CasesPage');
+  const markup = await render('features/public-site/pages/CasesPage');
   assert.match(markup, /data-component="case-simulator"/);
   assert.match(markup, /data-component="case-archive"/);
   assert.equal((markup.match(/data-part="answer-option"/g) || []).length, simulatorCases[0].steps[0].options.length);
@@ -83,7 +98,7 @@ test('Cases renders native answers, archive articles, and valid labels', async (
 });
 
 test('Members directory has a truthful empty state and search', async () => {
-  const markup = await render('components/MembersPage');
+  const markup = await render('features/public-site/pages/MembersPage');
   assert.match(markup, /data-page="members"/);
   assert.match(markup, /Member profiles will appear here/);
   assert.match(markup,/Search/);
@@ -91,7 +106,7 @@ test('Members directory has a truthful empty state and search', async () => {
 });
 
 test('ticker exposes 50 quotes and hides only its duplicate track', async () => {
-  const markup = await render('components/StockTickerBanner');
+  const markup = await render('features/public-site/components/StockTickerBanner');
   assert.equal((markup.match(/<li\b/g) || []).length, 100);
   assert.equal((markup.match(/<li\b[^>]*aria-hidden="true"/g) || []).length, 50);
   assert.match(markup, /Static market snapshot/);
@@ -99,7 +114,7 @@ test('ticker exposes 50 quotes and hides only its duplicate track', async () => 
 
 test('retained standalone components also render with valid identifiers', async () => {
   for (const name of ['CaseStudies', 'CaseSimulator', 'FrameworkExplorer', 'ImpactMetrics']) {
-    checkReferences(await render(`components/${name}`));
+    checkReferences(await render(`features/public-site/components/${name}`));
   }
 });
 
@@ -116,8 +131,8 @@ test('case content has stable IDs and one correct answer per decision', () => {
 });
 
 test('all public routes remove disabled event actions and use the configured enabled URL', async()=>{
-  const {default:App}=await vite.ssrLoadModule('/src/App.jsx');
-  const {ContentProvider}=await vite.ssrLoadModule('/src/lib/content.jsx');
+  const {default:App}=await vite.ssrLoadModule('/src/app/App.jsx');
+  const {ContentProvider}=await vite.ssrLoadModule('/src/features/public-site/content/ContentProvider.jsx');
   for(const enabled of [false,true]){
     const entries=structuredClone(seed);
     entries.find(e=>e.type==='site-settings').payload.eventCta={enabled,label:'Fixture event',url:'https://example.com/fixture-event'};

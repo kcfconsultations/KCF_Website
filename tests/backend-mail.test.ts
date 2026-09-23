@@ -5,7 +5,7 @@ import {
   encodeMessage,
   MailDeliveryError,
   type MailMessage,
-} from "../apps/api/src/mail.js";
+} from "../apps/api/src/integrations/gmail.js";
 
 const settings = {
   GMAIL_CLIENT_ID: "test-client",

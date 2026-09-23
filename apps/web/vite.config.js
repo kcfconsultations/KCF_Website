@@ -15,7 +15,10 @@ export default defineConfig(() => ({
       "@published-content": existsSync(generated)
         ? generated
         : fileURLToPath(
-            new URL("./src/data/published-seed.json", import.meta.url),
+            new URL(
+              "./src/features/public-site/content/published-seed.json",
+              import.meta.url,
+            ),
           ),
     },
   },

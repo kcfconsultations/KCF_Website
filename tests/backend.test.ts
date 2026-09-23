@@ -1,3 +1,5 @@
+import { cloudinary } from "../apps/api/src/integrations/cloudinary.js";
+import { csvCell } from "../apps/api/src/shared/csv.js";
 import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -25,22 +27,21 @@ import {
   publishContent,
   published,
   checkMedia,
-} from "../apps/api/src/content.js";
+} from "../apps/api/src/modules/content/content.service.js";
 import {
   deleteMedia,
   signUpload,
   completeUpload,
-  cloudinary,
-} from "../apps/api/src/media.js";
-import { invitedRole } from "../apps/api/src/auth.js";
-import { runOutboxOnce, cleanup } from "../apps/api/src/outbox.js";
-import { csvCell, rateLimit, hashIp } from "../apps/api/src/security.js";
-import { createTicker, validateSymbols } from "../apps/api/src/ticker.js";
-import { config } from "../apps/api/src/config.js";
+} from "../apps/api/src/modules/media/media.service.js";
+import { invitedRole } from "../apps/api/src/modules/auth/auth.service.js";
+import { runOutboxOnce, cleanup } from "../apps/api/src/modules/jobs/outbox.service.js";
+import { rateLimit, hashIp } from "../apps/api/src/shared/security.js";
+import { createTicker, validateSymbols } from "../apps/api/src/modules/ticker/ticker.service.js";
+import { config } from "../apps/api/src/config/env.js";
 import { seedDemo } from "../packages/db/src/demo.js";
-import { deliverJob } from "../apps/api/src/outbox.js";
+import { deliverJob } from "../apps/api/src/modules/jobs/outbox.service.js";
 import { createInvitation } from "../packages/db/src/invitations.js";
-import { MailDeliveryError, type MailMessage } from "../apps/api/src/mail.js";
+import { MailDeliveryError, type MailMessage } from "../apps/api/src/integrations/gmail.js";
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
   process.env.TEST_DATABASE_URL ||

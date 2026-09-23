@@ -48,7 +48,7 @@ before rendering more than one instance in the same view.
   must also guard repeated scoring. Progression focuses the new question/result.
 - Announce concise feedback through polite status regions, not every animation
   frame or quote. Repeated marquee copies are hidden from assistive technology.
-- Preserve global focus-visible outlines and the skip link in `apps/web/src/index.css`.
+- Preserve global focus-visible outlines and the skip link in `apps/web/src/styles/global.css`.
 
 ## Motion and lint policy
 

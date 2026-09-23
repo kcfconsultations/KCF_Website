@@ -1,8 +1,8 @@
 import "dotenv/config";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { resolvePublicContent } from "../apps/web/src/lib/static-content.js";
+import { resolvePublicContent } from "../apps/web/src/features/public-site/content/static-content.js";
 const source = new URL(
-  "../apps/web/src/data/published-seed.json",
+  "../apps/web/src/features/public-site/content/published-seed.json",
   import.meta.url,
 );
 let entries = JSON.parse(await readFile(source, "utf8"));
