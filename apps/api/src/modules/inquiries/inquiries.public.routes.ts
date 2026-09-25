@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Hono } from "hono";
 import {
   type Database,
   HttpError,
@@ -8,16 +8,18 @@ import { hashIp, rateLimit } from "../../shared/security.js";
 import { inquiryInput } from "../../../../../packages/contracts/src/index.js";
 import { published } from "../content/content.service.js";
 import type { VerifyChallenge } from "../../integrations/turnstile.js";
+import type { ApiEnv } from "../../http/types.js";
+import { requestIp } from "../../http/types.js";
 
 export function createPublicInquiryRouter(
   db: Database,
   verify: VerifyChallenge,
 ) {
-  const router = Router();
-  router.post("/inquiries", async (req, res) => {
-    res.set("Cache-Control", "no-store");
-    const input = inquiryInput.parse(req.body);
-    const ipHash = hashIp(req.ip || "unknown");
+  const router = new Hono<ApiEnv>();
+  router.post("/inquiries", async (context) => {
+    context.header("Cache-Control", "no-store");
+    const input = inquiryInput.parse(await context.req.json());
+    const ipHash = hashIp(requestIp(context.req.raw));
     await rateLimit(db, `inquiry:${ipHash}`, 5, 3600);
     if (input.website) throw new HttpError(422, "Submission rejected");
     const settings = (await published(db, "connect-page"))[0]?.payload;
@@ -52,7 +54,7 @@ export function createPublicInquiryRouter(
         });
       }
     });
-    res.status(201).json({ message: settings.confirmation });
+    return context.json({ message: settings.confirmation }, 201);
   });
   return router;
 }

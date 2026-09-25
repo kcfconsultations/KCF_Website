@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 const read = (name) =>
-  readFile(new URL("../../dist/" + name, import.meta.url), "utf8");
+  readFile(new URL("../../apps/web/dist/" + name, import.meta.url), "utf8");
 test("built routes contain canonical metadata, sitemap entries and safe JSON-LD", async () => {
   const sitemap = await read("sitemap.xml");
   const entries = JSON.parse(
@@ -28,6 +28,12 @@ test("built routes contain canonical metadata, sitemap entries and safe JSON-LD"
       continue;
     }
     const html = await read(name);
+    if (page.path === "/members") {
+      assert.match(html, /<title>Members Coming Soon \| KCF KIIT<\/title>/);
+      assert.match(html, /name="robots" content="noindex, follow"/);
+      assert.ok(!sitemap.includes(escape(url) + "</loc>"));
+      continue;
+    }
     assert.ok(html.includes("<title>" + escape(page.title) + "</title>"));
     assert.ok(html.includes('rel="canonical" href="' + escape(url) + '"'));
     assert.ok(sitemap.includes(escape(url) + "</loc>"));
@@ -76,7 +82,7 @@ test("public bundle and snapshot exclude private simulator answers and recipient
   const secretFeedback = seed.find((e) => e.type === "simulator-case").payload
     .steps[0].options[0].feedback;
   for (const name of await readdir(
-    new URL("../../dist/assets/", import.meta.url),
+    new URL("../../apps/web/dist/assets/", import.meta.url),
   )) {
     if (name.endsWith(".js"))
       assert.ok(

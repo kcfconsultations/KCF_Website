@@ -1,8 +1,12 @@
-import type { Request, RequestHandler } from "express";
-
-export type Actor = { id: string; role: "owner" | "editor"; ipHash?: string };
+export type Actor = {
+  id: string;
+  role: "owner" | "editor";
+  ipHash?: string;
+  [key: string]: unknown;
+};
 
 export interface AuthAdapter {
-  handler: RequestHandler;
-  resolve: (req: Request) => Promise<Actor>;
+  handler: (request: Request) => Promise<Response>;
+  resolve: (request: Request) => Promise<Actor>;
+  close?: () => Promise<void>;
 }

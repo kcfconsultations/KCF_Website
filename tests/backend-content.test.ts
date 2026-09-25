@@ -12,7 +12,7 @@ import {
   type Database,
 } from "../packages/db/src/index.js";
 import { seedDatabase } from "../packages/db/src/seed.js";
-import { createApp } from "../apps/api/src/app.js";
+import { createApp } from "../apps/api/src/app.node.js";
 import {
   changeContentLifecycle,
   contentHistory,
@@ -55,12 +55,10 @@ before(async () => {
     [editor.id, owner.id],
   );
   app = createApp(db, {
-    handler: (_req, res) => {
-      res.sendStatus(404);
-    },
+    handler: async () => new Response(null, { status: 404 }),
     resolve: async (req) => {
-      if (req.get("x-test-role") === "owner") return owner;
-      if (req.get("x-test-role") === "editor") return editor;
+      if (req.headers.get("x-test-role") === "owner") return owner;
+      if (req.headers.get("x-test-role") === "editor") return editor;
       throw new HttpError(401, "Sign in required");
     },
   });

@@ -25,6 +25,6 @@ export default defineConfig(() => ({
   server: {
     proxy: { "/api": process.env.API_PROXY_TARGET || "http://localhost:3001" },
   },
-  build: { outDir: "../../dist", emptyOutDir: true },
+  build: { outDir: "dist", emptyOutDir: true },
   plugins: [react(), tailwindcss()],
 }));

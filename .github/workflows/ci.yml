@@ -1,4 +1,4 @@
-name: Code quality
+name: Verify and deploy
 on:
   pull_request:
   push:
@@ -9,7 +9,38 @@ permissions:
 concurrency:
   group: code-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PRODUCTION_WEB_ORIGIN: ${{ vars.PRODUCTION_WEB_ORIGIN || 'https://kcfkiit.in' }}
+  PRODUCTION_API_ORIGIN: ${{ vars.PRODUCTION_API_ORIGIN || 'https://api.kcfkiit.in' }}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/db/**'
+              - 'packages/contracts/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig.json'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'apps/web/**'
+              - 'packages/contracts/**'
+              - 'scripts/prepare-content.mjs'
+              - 'scripts/generate-static-routes.mjs'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig.json'
+              - '.github/workflows/ci.yml'
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -39,6 +70,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:worker-runtime
       - run: npx playwright install --with-deps chrome
       - run: npm run test:e2e
       - run: npm run build
@@ -51,3 +83,60 @@ jobs:
             test-results/
             output/playwright/
           retention-days: 7
+
+  deploy-api:
+    needs: [changes, verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - if: needs.changes.outputs.api != 'true'
+        run: echo "No API, database, contract, or shared manifest changes"
+      - if: needs.changes.outputs.api == 'true'
+        uses: actions/checkout@v6
+      - if: needs.changes.outputs.api == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: needs.changes.outputs.api == 'true'
+        run: npm ci
+      - if: needs.changes.outputs.api == 'true'
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+      - if: needs.changes.outputs.api == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config apps/api/wrangler.jsonc
+      - if: needs.changes.outputs.api == 'true'
+        run: curl --fail --retry 8 --retry-delay 5 "$PRODUCTION_API_ORIGIN/health/ready"
+
+  deploy-web:
+    needs: [changes, verify, deploy-api]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+        env:
+          PUBLIC_API_URL: ${{ env.PRODUCTION_API_ORIGIN }}
+          PUBLIC_SITE_URL: ${{ env.PRODUCTION_WEB_ORIGIN }}
+          VITE_API_BASE_URL: ${{ env.PRODUCTION_API_ORIGIN }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config apps/web/wrangler.jsonc
+      - run: curl --fail --retry 8 --retry-delay 5 "$PRODUCTION_WEB_ORIGIN/"

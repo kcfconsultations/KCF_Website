@@ -60,10 +60,11 @@ test('crawler files list every canonical public route', async () => {
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Allow: \//);
   assert.match(robots, /Sitemap: https:\/\/kcfkiit\.in\/sitemap\.xml/);
-  for (const route of ROUTE_LIST) {
+  for (const route of ROUTE_LIST.filter((route) => route.path !== '/members')) {
     const expectedUrl = route.path === '/' ? 'https://kcfkiit.in/' : `https://kcfkiit.in${route.path}`;
     assert.ok(sitemap.includes(`<loc>${expectedUrl}</loc>`));
   }
+  assert.ok(!sitemap.includes('<loc>https://kcfkiit.in/members</loc>'));
 });
 
 test('social preview and static 404 assets have crawler-safe contracts', async () => {

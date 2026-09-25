@@ -91,7 +91,7 @@ export function renderStaticSeo(route, site = SITE) {
   return `<!-- route-seo:start -->
     <title>${escapeAttribute(route.title)}</title>
     <meta name="description" content="${escapeAttribute(route.description)}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="${escapeAttribute(route.robots ?? "index, follow, max-image-preview:large")}" />
     <link rel="canonical" href="${escapeAttribute(pageUrl)}" />
 
     <meta property="og:type" content="website" />

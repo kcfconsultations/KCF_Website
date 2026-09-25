@@ -47,15 +47,16 @@ test('home has one main landmark, a skip target, and valid ID references', async
 
 test('application routes render unique pages and crawlable navigation', async () => {
   const casesMarkup = await renderAppAt('/cases');
-  const membersMarkup = await renderAppAt('/members');
+  const comingSoonMarkup = await renderAppAt('/members');
   const missingMarkup = await renderAppAt('/missing-page');
 
   assert.match(casesMarkup, /data-page="cases"/);
   assert.doesNotMatch(casesMarkup, /data-page="home"/);
-  assert.match(membersMarkup, /data-page="members"/);
+  assert.match(comingSoonMarkup, /data-page="coming-soon"/);
+  assert.match(comingSoonMarkup, /Coming soon/);
   assert.match(missingMarkup, /data-page="not-found"/);
 
-  for (const markup of [casesMarkup, membersMarkup]) {
+  for (const markup of [casesMarkup, comingSoonMarkup]) {
     assert.match(markup, /href="\/"/);
     assert.match(markup, /href="\/cases"/);
     assert.match(markup, /href="\/members"/);

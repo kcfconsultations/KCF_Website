@@ -4,7 +4,7 @@
 
 ```text
 apps/web       Existing React/Vite public views plus /admin
-apps/api       Express 5, Better Auth, publication, media, inquiry/outbox services
+apps/api       Hono Worker, Better Auth, publication, media, inquiry/outbox services
 packages/contracts  Versioned, strict Zod payload and request schemas
 packages/db    Drizzle tables, committed SQL migrations, seed and bootstrap tools
 infra          PostgreSQL 17 Docker Compose
@@ -12,9 +12,10 @@ scripts        Safe public snapshot and route/SEO generation
 ```
 
 The API uses feature modules under `apps/api/src/modules`, with related routes and
-services kept together. `app.ts` composes the HTTP stack; `index.ts` starts the
-server and workers. Shared HTTP middleware, provider integrations, configuration,
-and worker scheduling have separate directories. See the [API development guide](../apps/api/README.md)
+services kept together. `app.ts` composes the Hono HTTP stack; `worker.ts` handles
+Cloudflare fetch and scheduled events; `index.ts` is the local Node adapter.
+Shared HTTP behavior, provider integrations, and configuration have separate
+directories. See the [API development guide](../apps/api/README.md)
 for the directory map, dependency conventions, and middleware ordering.
 
 The frontend has matching `features/public-site` and `features/admin` areas.
@@ -23,7 +24,11 @@ verification widget used by both. `app` selects the area and attaches public
 content state only to public routes. See the [frontend learning guide](../apps/web/README.md)
 for the old-to-new structure, ownership rules, and a request walkthrough.
 
-PostgreSQL is the source of truth. Production uses Neon with a pooled runtime URL and direct migration URL. Cloudflare Pages hosts the web bundle; an always-on Render service hosts the API and background worker. Cloudinary stores public images; Gmail API delivers transactional messages using a dedicated sender OAuth client and refresh token, separate from admin sign-in. R2 is an unimplemented future S3-compatible alternative, not a second active media backend.
+PostgreSQL is the source of truth. Production uses Neon through a Cloudflare
+Hyperdrive binding and a separate direct migration URL. A static-assets Worker
+hosts the web bundle; a Hono Worker hosts the API and outbox schedules. Cloudinary
+stores public images; Gmail API delivers transactional messages using a dedicated
+sender OAuth client and refresh token, separate from admin sign-in.
 
 ## Admin content inventory
 
@@ -72,7 +77,14 @@ Signed direct browser uploads support JPEG/PNG/WebP/AVIF up to 10 MB. The API ch
 
 Inquiries require consent, an allowed audience, honeypot and Turnstile. A peppered IP hash supports database-backed abuse limits; raw visitor IPs and user agents are not saved by the application. Request UUIDs deduplicate submissions. The inquiry and two email jobs commit before returning success; browser retries never depend on email availability.
 
-The worker uses PostgreSQL SKIP LOCKED, leases, exponential retry and eight-attempt failure states. Gmail authorization/permission and malformed-message failures fail immediately; missing local configuration and transient failures retry, honoring Retry-After. Owners can retry failures. Message IDs are stable per outbox job and Gmail response IDs are recorded in completed job payloads. Gmail has no send idempotency key: an uncertain response or crash after Gmail accepts a message can produce a duplicate on retry. A completed job means API acceptance, not guaranteed inbox delivery.
+The API Worker's `waitUntil` drain and every-minute cron both use PostgreSQL
+`SKIP LOCKED`, leases, exponential retry and eight-attempt failure states. The
+cron is authoritative recovery; `waitUntil` only reduces latency. Gmail
+authorization/permission and malformed-message failures fail immediately;
+transient failures retry, honoring Retry-After. Owners can retry failures.
+Message IDs are stable per outbox job and Gmail response IDs are recorded in
+completed job payloads. Gmail has no send idempotency key: an uncertain response
+or crash after Gmail accepts a message can produce a duplicate on retry.
 
 Invitations and their email jobs commit atomically, including the bootstrap owner invitation. Reissuing an invitation gives it a fresh ID; queued jobs recheck the invitation before sending and skip revoked, expired, accepted or superseded invitations. The email links to the trusted ADMIN_APP_URL; Google sign-in and the invitation record still control access. A revocation after the worker's check cannot recall an in-flight email, but the revoked invitation cannot grant access.
 

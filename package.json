@@ -11,10 +11,13 @@
     "dev": "npm run dev -w @kcf/web",
     "server": "npm run dev -w @kcf/api",
     "dev:all": "concurrently -n api,web \"npm run server\" \"npm run dev\"",
-    "build": "node scripts/prepare-content.mjs && npm run build -w @kcf/web && tsx scripts/generate-static-routes.mjs && npm run build -w @kcf/api",
+    "build": "npm run build:web && npm run build -w @kcf/api",
+    "build:web": "node scripts/prepare-content.mjs && npm run build -w @kcf/web && tsx scripts/generate-static-routes.mjs",
+    "build:workers": "npm run build && npm run build:worker -w @kcf/api",
     "lint": "oxlint apps packages tests scripts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.js tests/backend*.test.ts",
+    "test:worker-runtime": "node scripts/test-worker-runtime.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx packages/db/src/migrate.ts",
     "db:seed": "tsx packages/db/src/seed.ts",
@@ -26,17 +29,15 @@
     "test:build": "node --test tests/build/*.test.js"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.1",
     "better-auth": "^1.7.5",
-    "better-call": "^1.4.0",
     "canvas-confetti": "^1.9.4",
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
-    "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
-    "express": "^5.2.1",
     "framer-motion": "^13.1.1",
-    "helmet": "^8.3.0",
+    "hono": "^4.13.9",
     "lucide-react": "^1.38.0",
     "motion": "^13.2.0",
     "pg": "^8.23.0",
@@ -48,11 +49,10 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260924.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.6",
     "@types/node": "^22.20.3",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.18",
@@ -69,7 +69,8 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
-    "vite": "^8.2.2"
+    "vite": "^8.2.2",
+    "wrangler": "^4.138.0"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {

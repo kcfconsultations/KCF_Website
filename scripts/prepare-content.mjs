@@ -25,6 +25,24 @@ if (process.env.PUBLIC_API_URL) {
   entries = snapshot.entries;
 }
 entries = resolvePublicContent(entries);
+if (process.env.PUBLIC_SITE_URL) {
+  const publicSiteUrl = new URL(process.env.PUBLIC_SITE_URL);
+  if (
+    !["http:", "https:"].includes(publicSiteUrl.protocol) ||
+    publicSiteUrl.username ||
+    publicSiteUrl.password ||
+    publicSiteUrl.pathname !== "/" ||
+    publicSiteUrl.search ||
+    publicSiteUrl.hash
+  )
+    throw new Error("PUBLIC_SITE_URL must be an HTTP(S) origin");
+  const site = entries.find((entry) => entry.type === "site-settings");
+  if (site)
+    site.payload = {
+      ...site.payload,
+      url: publicSiteUrl.origin,
+    };
+}
 for (const entry of entries) {
   if (
     entry.type === "simulator-case" &&

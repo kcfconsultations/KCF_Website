@@ -1,12 +1,13 @@
-import { Router } from "express";
+import { Hono } from "hono";
 import type { Database } from "../../../../packages/db/src/index.js";
+import type { ApiEnv } from "./types.js";
 
 export function createHealthRouter(db: Database) {
-  const router = Router();
-  router.get("/health/live", (_req, res) => res.json({ status: "ok" }));
-  router.get("/health/ready", async (_req, res) => {
+  const router = new Hono<ApiEnv>();
+  router.get("/health/live", (c) => c.json({ status: "ok" }));
+  router.get("/health/ready", async (c) => {
     await db.query("SELECT 1");
-    res.json({ status: "ready" });
+    return c.json({ status: "ready" });
   });
   return router;
 }

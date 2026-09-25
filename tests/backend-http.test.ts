@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import request from "supertest";
-import { createApp } from "../apps/api/src/app.js";
+import { createApp } from "../apps/api/src/app.node.js";
 import { config } from "../apps/api/src/config/env.js";
 import { HttpError, type Database } from "../packages/db/src/index.js";
 import type { AuthAdapter } from "../apps/api/src/modules/auth/auth.types.js";
@@ -18,9 +18,7 @@ const noDatabase: Database = {
   async close() {},
 };
 const anonymous: AuthAdapter = {
-  handler: (_req, res) => {
-    res.sendStatus(204);
-  },
+  handler: async () => new Response(null, { status: 204 }),
   async resolve() {
     throw new HttpError(401, "Sign in required");
   },
@@ -83,12 +81,10 @@ test("auth protection runs before the handler and leaves its request stream inta
   };
   const auth: AuthAdapter = {
     ...anonymous,
-    async handler(req, res) {
+    async handler(req) {
       events.push("handler");
-      assert.equal(req.body, undefined);
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      res.json(JSON.parse(Buffer.concat(chunks).toString()));
+      assert.equal(req.bodyUsed, false);
+      return Response.json(await req.json());
     },
   };
   const app = createApp(db, auth, async (token) => {

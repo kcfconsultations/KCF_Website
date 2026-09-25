@@ -1,8 +1,5 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import { fromNodeHeaders } from "better-auth/node";
-import { getRequest, setResponse } from "better-call/node";
-import type { Request, RequestHandler } from "express";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -24,7 +21,8 @@ export async function invitedRole(db: Database, email: string) {
 export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
-    max: 5,
+    // Hyperdrive is the shared pool. Keep a Worker request to one auth client.
+    max: config.KCF_RUNTIME === "worker" ? 1 : 5,
     connectionTimeoutMillis: 5000,
   });
   pool.on("error", () =>
@@ -112,24 +110,12 @@ export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
       },
     },
   });
-  // Use Better Auth's own Node adapter with an explicit streaming body limit.
-  // The fixed base URL also avoids trusting arbitrary forwarded Host headers.
-  const handler: RequestHandler = async (req, res) => {
-    if (Number(req.headers["content-length"]) > 256 * 1024)
-      throw new HttpError(413, "Authentication request is too large");
-    const request = getRequest({
-      request: req,
-      base: config.BETTER_AUTH_URL,
-      bodySizeLimit: 256 * 1024,
-    });
-    await setResponse(res, await auth.handler(request));
-  };
   return {
-    handler,
+    handler: (request: Request) => auth.handler(request),
     close: () => pool.end(),
-    async resolve(req: Request) {
+    async resolve(request: Request) {
       const result = await auth.api.getSession({
-        headers: fromNodeHeaders(req.headers),
+        headers: request.headers,
       });
       if (!result)
         throw new HttpError(401, "Sign in with an invited Google account");

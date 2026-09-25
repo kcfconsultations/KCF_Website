@@ -1,19 +1,7 @@
-import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
-dotenv.config({
-  path: fileURLToPath(
-    new URL(
-      import.meta.url.includes("/dist/")
-        ? "../../../../../../../.env"
-        : "../../../../.env",
-      import.meta.url,
-    ),
-  ),
-  quiet: true,
-});
 import { z } from "zod";
 const env = z
   .object({
+    KCF_RUNTIME: z.enum(["node", "worker"]).default("node"),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -57,8 +45,9 @@ const env = z
   .parse(process.env);
 if (env.NODE_ENV === "production") {
   if (
-    !process.env.DATABASE_URL ||
-    env.DATABASE_URL.includes("local-development-only")
+    env.KCF_RUNTIME === "node" &&
+    (!process.env.DATABASE_URL ||
+      env.DATABASE_URL.includes("local-development-only"))
   )
     throw new Error(
       "Production requires an explicitly configured managed database",

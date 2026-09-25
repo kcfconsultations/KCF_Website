@@ -1,11 +1,12 @@
-import { Router } from "express";
+import { Hono } from "hono";
 import { type Database } from "../../../../../packages/db/src/index.js";
 import { dashboard } from "./dashboard.service.js";
+import type { ApiEnv } from "../../http/types.js";
 
 export function createDashboardRouter(db: Database) {
-  const router = Router();
-  router.get("/dashboard", async (_req, res) =>
-    res.json(await dashboard(db, res.locals.actor.role === "owner")),
+  const router = new Hono<ApiEnv>();
+  router.get("/dashboard", async (c) =>
+    c.json(await dashboard(db, c.get("actor").role === "owner")),
   );
   return router;
 }

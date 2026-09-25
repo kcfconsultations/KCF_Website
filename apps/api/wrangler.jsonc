@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "kcf-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    { "pattern": "api.kcfkiit.in", "custom_domain": true }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "REPLACE_WITH_HYPERDRIVE_CONFIGURATION_ID",
+      "localConnectionString": "postgresql://kcf:local-development-only@localhost:5432/kcf"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/1 * * * *", "0 * * * *"]
+  },
+  "vars": {
+    "KCF_RUNTIME": "worker",
+    "NODE_ENV": "production",
+    "BETTER_AUTH_URL": "https://api.kcfkiit.in",
+    "ADMIN_APP_URL": "https://kcfkiit.in/admin",
+    "ALLOWED_ORIGINS": "https://kcfkiit.in",
+    "TRUST_PROXY_HOPS": "0"
+  },
+  "observability": { "enabled": true }
+}

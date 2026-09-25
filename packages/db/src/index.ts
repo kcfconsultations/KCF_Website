@@ -35,6 +35,47 @@ export function createDatabase(url: string): Database {
     },
   };
 }
+
+// Hyperdrive owns the cross-invocation pool. A Worker invocation keeps one
+// client so transactions stay pinned to the same PostgreSQL connection.
+export async function createRequestDatabase(url: string): Promise<Database> {
+  const client = new pg.Client({ connectionString: url });
+  let connection: Promise<void> | undefined;
+  let connected = false;
+  const connect = () => {
+    connection ??= client.connect().then(() => {
+      connected = true;
+    });
+    return connection;
+  };
+  return {
+    async query(text, values) {
+      await connect();
+      return client.query(text, values);
+    },
+    async close() {
+      if (!connection) return;
+      try {
+        await connection;
+      } catch {
+        return;
+      }
+      if (connected) await client.end();
+    },
+    async transaction(fn) {
+      await connect();
+      try {
+        await client.query("BEGIN");
+        const result = await fn(client);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+}
 export class HttpError extends Error {
   constructor(
     public status: number,

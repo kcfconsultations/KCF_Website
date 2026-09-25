@@ -6,12 +6,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDatabase, type Database } from "../../packages/db/src/index.js";
 import { seedDatabase } from "../../packages/db/src/seed.js";
-import { createApp } from "../../apps/api/src/app.js";
+import { createApp } from "../../apps/api/src/app.node.js";
 import { createAuth } from "../../apps/api/src/modules/auth/auth.service.js";
 import { config } from "../../apps/api/src/config/env.js";
-import type { Server } from "node:http";
 let db: Database;
-let server: Server;
+let server: ReturnType<typeof createApp>;
 let auth: ReturnType<typeof createAuth>;
 let sessionCookie: string;
 const turnstileFixture =
@@ -293,7 +292,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
-  await page.goto("/members");
+  await page.goto("/cases");
   await expect(
     page.locator('a[href="https://example.com/new-event"]').first(),
   ).toBeVisible();
@@ -308,9 +307,8 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
   await page.goto("/members");
-  await expect(
-    page.getByRole("heading", { name: "Browser Fixture" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/members$/);
+  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
   await page.goto("/cases");
   await page.locator('[data-part="answer-option"]').first().click();
   await expect(
@@ -352,9 +350,8 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");
-  await expect(
-    page.getByRole("heading", { name: "Browser Fixture" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/members$/);
+  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -363,7 +360,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.locator('[data-component="rupee-loader"]')).toHaveCount(0);
   await expect(page.locator('[data-component="logo-intro"]')).toHaveCount(0);
   await page.screenshot({
-    path: "output/playwright/members-mobile.png",
+    path: "output/playwright/members-coming-soon-mobile.png",
     fullPage: true,
   });
   await page.route("**/api/v1/public/site", (route) => route.abort());
@@ -371,9 +368,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Browser Fixture" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
   expect(errors).toEqual([]);
 });
 async function openContent(page: Page, context: BrowserContext) {

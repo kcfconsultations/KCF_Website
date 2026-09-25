@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { NOT_FOUND_META } from '../config/site.js';
+import { MEMBERS_COMING_SOON_META, NOT_FOUND_META } from '../config/site.js';
 import {useEntries,useSite} from '../content/ContentProvider.jsx';
 import { createStructuredData } from '../lib/seo.js';
 
@@ -14,7 +14,9 @@ export default function RouteSeo() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const route = pages.find(p=>p.path===pathname&&p.enabled) ?? NOT_FOUND_META;
+    const route = pathname === MEMBERS_COMING_SOON_META.path
+      ? MEMBERS_COMING_SOON_META
+      : pages.find(p=>p.path===pathname&&p.enabled) ?? NOT_FOUND_META;
     const pageUrl = route.path ? new URL(route.path,SITE.url+'/').href : null;
 
     document.title = route.title;

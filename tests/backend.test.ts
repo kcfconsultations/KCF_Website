@@ -21,7 +21,7 @@ import {
   publicPayload,
   mediaInput,
 } from "../packages/contracts/src/index.js";
-import { createApp } from "../apps/api/src/app.js";
+import { createApp } from "../apps/api/src/app.node.js";
 import {
   saveContent,
   publishContent,
@@ -34,12 +34,13 @@ import {
   completeUpload,
 } from "../apps/api/src/modules/media/media.service.js";
 import { invitedRole } from "../apps/api/src/modules/auth/auth.service.js";
-import { runOutboxOnce, cleanup } from "../apps/api/src/modules/jobs/outbox.service.js";
+import { runOutboxOnce } from "../apps/api/src/modules/jobs/outbox.processor.js";
+import { cleanup } from "../apps/api/src/modules/jobs/retention.js";
 import { rateLimit, hashIp } from "../apps/api/src/shared/security.js";
 import { createTicker, validateSymbols } from "../apps/api/src/modules/ticker/ticker.service.js";
 import { config } from "../apps/api/src/config/env.js";
 import { seedDemo } from "../packages/db/src/demo.js";
-import { deliverJob } from "../apps/api/src/modules/jobs/outbox.service.js";
+import { deliverJob } from "../apps/api/src/modules/jobs/outbox.handlers.js";
 import { createInvitation } from "../packages/db/src/invitations.js";
 import { MailDeliveryError, type MailMessage } from "../apps/api/src/integrations/gmail.js";
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
@@ -68,12 +69,10 @@ before(async () => {
   app = createApp(
     db,
     {
-      handler: (_q, r) => {
-        r.sendStatus(404);
-      },
+      handler: async () => new Response(null, { status: 404 }),
       resolve: async (req) => {
-        if (req.get("x-test-role") === "owner") return owner;
-        if (req.get("x-test-role") === "editor") return editor;
+        if (req.headers.get("x-test-role") === "owner") return owner;
+        if (req.headers.get("x-test-role") === "editor") return editor;
         throw new HttpError(401, "Sign in required");
       },
     },

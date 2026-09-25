@@ -1,92 +1,70 @@
 # API development
 
-The API uses feature modules. `src/app.ts` composes Express middleware and routers;
-`src/index.ts` owns the HTTP listener, database/auth connections, background worker
-startup, and process shutdown. Import `createApp` in tests without starting workers
-or opening a port.
+The API is a Hono application that runs natively in a Cloudflare Worker. The
+same routes can run through the Node adapter for local development, Supertest,
+and Playwright. `src/app.ts` composes HTTP behavior; `src/worker.ts` owns Worker
+`fetch` and `scheduled` events; `src/index.ts` is only the local Node listener.
 
-## Structure
+## Structure and cohesion
 
 ```text
 src/
-  app.ts
-  index.ts
-  config/
-    env.ts                     Environment loading and validation
-  http/
-    admin.routes.ts            Authenticated feature composition
-    public.routes.ts           Public feature composition and cache policy
-    health.routes.ts           Liveness and database readiness
-    middleware/                Request IDs, origin policy, JSON errors, 404s
+  worker.ts                    Cloudflare fetch and cron entrypoints
+  app.ts                       Hono composition (runtime-neutral Web APIs)
+  app.node.ts                  Node HTTP adapter for local development/tests
+  index.ts                     Node connection/listener lifecycle only
+  config/env.ts                Typed variables and secret validation
+  http/                        Cross-cutting composition and cache policy
   modules/
-    administrators/            Invitations and administrator access
-    audit/                     Owner-only activity log
-    auth/                      Better Auth, actor types, authentication, permissions
-    content/                   Public reads, drafts, publication, history, lifecycle
-    dashboard/                 Admin overview
-    inquiries/                 Public submissions and admin management
-    jobs/                      Job management, outbox delivery, retention
-    media/                     Uploads, metadata, references, deletion
-    simulators/                Server-side answer evaluation
-    ticker/                    Quotes, market hours, stock providers
-  integrations/
-    cloudinary.ts              Configured media client
-    gmail.ts                   Transactional mail transport
-    turnstile.ts               Challenge verification
-  shared/
-    csv.ts                     CSV escaping
-    security.ts                IP hashing and database rate limits
-    validation.ts              Shared request primitives
-  workers/
-    background.ts              Outbox and retention scheduling
+    auth/                      Better Auth, actors, policies
+    content/                   Draft, publish, history, public reads
+    inquiries/                 Public submission and admin management
+    jobs/                      Routes, outbox repository/handlers/processor, retention
+    media/                     Upload, verification and deletion
+    administrators/ audit/ dashboard/ simulators/ ticker/
+  integrations/               Gmail, Cloudinary and Turnstile transports
+  shared/                     Technical primitives with no business ownership
 ```
 
-## Where changes belong
+`http`, `config`, and `integrations` use layer cohesion because their concerns
+are genuinely cross-cutting. `modules` uses feature cohesion: a business change
+stays with the capability that owns it. Within a larger feature, route, service,
+repository, handler, and processor suffixes make technical responsibility clear.
 
-- Put an endpoint in its feature's `*.routes.ts`. Use `*.public.routes.ts` and
-  `*.admin.routes.ts` when a feature serves both audiences. Router paths are
-  relative to `/api/v1/public` or `/api/v1/admin`; mount the feature once in the
-  corresponding `http/` router.
-- Put reusable domain operations and multi-step workflows in `*.service.ts` next
-  to the routes. Simple endpoint-specific queries can stay with their handler.
-  Keep related writes, audit records, and queued jobs in one database transaction.
-- All admin features inherit authentication from `http/admin.routes.ts`.
-  Use `requireOwner` from `modules/auth/authorization.ts` for owner-only operations.
-  Services also enforce permissions when they can be called outside HTTP.
-- Keep provider setup and transport in `integrations/`. The ticker's stock
-  providers stay inside the ticker feature because no other feature uses them.
-- Shared payload schemas belong in `packages/contracts`; database schema,
-  migrations, seed data, and the query/transaction API belong in `packages/db`.
-- Use explicit module imports with `.js` extensions so both TypeScript development
-  and compiled Node ESM execution resolve correctly. Avoid importing `app.ts` or
-  `index.ts` from features and avoid compatibility barrels that hide ownership.
+Dependency rules:
 
-## Middleware and runtime contracts
+- A route calls its own feature service/repository; modules never import another
+  module's routes.
+- Repositories own SQL. Multi-write workflows keep their work in one transaction.
+- Provider transport belongs in `integrations`; business-specific authorization
+  remains in its feature.
+- `shared` cannot contain feature behavior.
+- Better Auth receives the raw Web `Request` before any JSON body is read.
 
-Order matters: security headers → request ID/origin checks → CORS → auth abuse
-protection and Better Auth → JSON parser → health/public/admin routers → 404 →
-error handler. Better Auth must receive the original request stream before JSON
-parsing. Public reads retain their CDN cache policy; public writes, admin responses,
-and errors are `no-store`.
+## Runtime model
 
-Database, authentication, and challenge verification dependencies are passed into
-router factories. Background schedules start only from `index.ts` and return a
-stop function for shutdown. `config/env.ts` loads the repository-root `.env` from
-both source and compiled locations, independent of the working directory.
+The Worker receives a Hyperdrive binding and creates invocation-scoped PostgreSQL
+clients. Transactions remain pinned to one client; Hyperdrive owns cross-request
+pooling. No migration runs from HTTP or cron.
+
+Successful mutating requests schedule a small outbox drain with `waitUntil`.
+`*/1 * * * *` performs durable recovery and `0 * * * *` performs retention.
+PostgreSQL remains authoritative through `FOR UPDATE SKIP LOCKED`, stale-lease
+recovery, exponential retry, eight-attempt terminal failure, and stable job IDs.
 
 ## Commands
 
 Run from the repository root:
 
 ```sh
-npm run server                 # API development
+npm run server                   # local Node adapter, loads repository .env
+npm run dev:worker -w @kcf/api  # local workerd runtime through Wrangler
 npm run typecheck
 npm run lint
-npm test                       # Includes PostgreSQL integration tests
-npm run build -w @kcf/api
-npm start                      # Run the compiled API
+npm test                         # includes PostgreSQL integration tests
+npm run build -w @kcf/api        # Node/test adapter compilation
+npm run build:worker -w @kcf/api # Worker compatibility bundle check
 ```
 
-Existing tests live in `tests/backend*.test.ts`, with real-session browser coverage
-in `tests/e2e/admin.spec.ts`. See [testing](../../docs/testing.md) for database setup
-and [architecture](../../docs/architecture.md) for endpoint and data contracts.
+See [deployment](../../docs/deployment.md), [architecture](../../docs/architecture.md),
+and [testing](../../docs/testing.md).

@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { readFile, writeFile } from "node:fs/promises";
+import { MEMBERS_COMING_SOON_META } from "../apps/web/src/features/public-site/config/site.js";
 import { renderStaticSeo } from "../apps/web/src/features/public-site/lib/seo.js";
-const dist = new URL("../dist/", import.meta.url);
+const dist = new URL("../apps/web/dist/", import.meta.url);
 const entries = JSON.parse(
   await readFile(
     new URL("../.cache/published-seed.json", import.meta.url),
@@ -9,9 +10,16 @@ const entries = JSON.parse(
   ),
 );
 const site = entries.find((e) => e.type === "site-settings").payload;
-const routes = entries
+const contentRoutes = entries
   .filter((e) => e.type === "page" && e.enabled !== false && e.payload.enabled)
   .map((e) => e.payload);
+const routes = [
+  ...contentRoutes.map((route) =>
+    route.path === "/members"
+      ? MEMBERS_COMING_SOON_META
+      : route,
+  ),
+];
 const baseHtml = await readFile(new URL("index.html", dist), "utf8");
 const seoBlock = /<!-- route-seo:start -->[\s\S]*?<!-- route-seo:end -->/;
 if (!seoBlock.test(baseHtml)) throw new Error("Route SEO markers missing");
@@ -32,7 +40,8 @@ const escape = (value) =>
 await writeFile(
   new URL("sitemap.xml", dist),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    routes
+    contentRoutes
+      .filter((route) => route.path !== "/members")
       .map(
         (r) =>
           "<url><loc>" +

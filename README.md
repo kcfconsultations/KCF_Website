@@ -1,6 +1,6 @@
 # KCF Consulting
 
-React/Vite public website and invitation-only administration workspace, backed by PostgreSQL and an Express API.
+React/Vite public website and invitation-only administration workspace, backed by Neon PostgreSQL and a Hono API on Cloudflare Workers.
 
 ## Local start
 

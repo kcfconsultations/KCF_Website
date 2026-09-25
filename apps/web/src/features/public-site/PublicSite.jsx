@@ -3,15 +3,15 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import CasesPage from './pages/CasesPage.jsx';
-import MembersPage from './pages/MembersPage.jsx';
 import ConnectPage from './pages/ConnectPage.jsx';
+import ComingSoonPage from './pages/ComingSoonPage.jsx';
 import {useEntries} from './content/ContentProvider.jsx';
 import RupeeLoader from './components/RupeeLoader.jsx';
 import LogoIntroSequence from './components/LogoIntroSequence.jsx';
 import RouteSeo from './components/RouteSeo.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
-import { NOT_FOUND_META } from './config/site.js';
+import { MEMBERS_COMING_SOON_META, NOT_FOUND_META } from './config/site.js';
 
 
 export default function PublicSite() {
@@ -25,7 +25,9 @@ export default function PublicSite() {
   const previousPath = useRef(location.pathname);
   const finishRupeeIntro = useCallback(() => setAppState('logo_fade'), []);
   const finishLogoIntro = useCallback(() => setAppState('interactive'), []);
-  const activeRoute = pages.find(p=>p.path===location.pathname&&p.enabled) ?? NOT_FOUND_META;
+  const activeRoute = location.pathname === MEMBERS_COMING_SOON_META.path
+    ? MEMBERS_COMING_SOON_META
+    : pages.find(p=>p.path===location.pathname&&p.enabled) ?? NOT_FOUND_META;
 
   useEffect(() => {
     if (previousPath.current !== location.pathname) {
@@ -95,12 +97,7 @@ export default function PublicSite() {
           />
           <Route
             path="/members"
-            element={(
-              canView("/members") ? <MembersPage
-                onOpenJoin={openJoinEventForm}
-                onOpenContact={() => navigate('/connect')}
-              /> : <NotFoundPage />
-            )}
+            element={<ComingSoonPage />}
           />
           <Route path="/connect" element={canView("/connect") ? <ConnectPage /> : <NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />
