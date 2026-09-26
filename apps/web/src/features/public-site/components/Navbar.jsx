@@ -28,7 +28,7 @@ export default function Navbar({ onOpenContact }) {
     <header data-component="site-header" className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
       isScrolled ? 'bg-[#070709]/85 backdrop-blur-xl border-b border-zinc-800/80 py-3 shadow-2xl' : 'bg-transparent py-4'
     }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between">
         
         {/* Left Side (Static Brand): KCF Logo, KCF, and Katalyst Consulting Forum */}
         <Link
@@ -36,7 +36,7 @@ export default function Navbar({ onOpenContact }) {
           data-part="brand-home"
           aria-label="KCF home"
           onClick={closeMobileMenu}
-          className="flex items-center gap-3 cursor-pointer select-none shrink-0 group"
+          className="flex items-center gap-3 cursor-pointer select-none shrink-0 group md:justify-self-start"
         >
           <span className="relative w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 transition-all duration-300 shadow-md">
             <img 
@@ -58,7 +58,7 @@ export default function Navbar({ onOpenContact }) {
         </Link>
 
         {/* Middle Part: Dynamic Island Theme (iPhone Style Floating Pill) */}
-        <nav aria-label="Primary" data-part="desktop-navigation" className="hidden md:flex items-center justify-center flex-1 mx-4 lg:mx-8">
+        <nav aria-label="Primary" data-part="desktop-navigation" className="hidden md:flex items-center justify-center mx-4 lg:mx-8 md:justify-self-center">
           <div 
             className="group/island relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/95 border border-zinc-800/90 shadow-2xl shadow-black/90 backdrop-blur-2xl transition-all duration-300 hover:border-zinc-700 hover:shadow-red-950/20"
           >
@@ -96,7 +96,7 @@ export default function Navbar({ onOpenContact }) {
         </nav>
 
         {/* Right Side: Static "{<EventLabel />}" Action Button */}
-        <EventSlot><div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0">
+        <EventSlot><div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0 md:justify-self-end">
           <EventAction
             className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm font-mono tracking-wide transition-all duration-200 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
           >

@@ -10,7 +10,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "REPLACE_WITH_HYPERDRIVE_CONFIGURATION_ID",
+      "id": "b7076ddf7fe245c1a650c96806228dfb",
       "localConnectionString": "postgresql://kcf:local-development-only@localhost:5432/kcf"
     }
   ],
