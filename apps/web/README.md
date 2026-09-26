@@ -87,8 +87,10 @@ Security-sensitive actions fail closed:
 - public payloads never contain answer keys or private recipients.
 
 Static route generation produces route-specific HTML, canonical metadata,
-sitemap output, and a real 404. Administration direct loads use the admin entry
-and remain non-indexable.
+sitemap output, and a real 404. It also produces a non-indexable shell for
+`/admin/login` and every registered administration section. Cloudflare's
+automatic HTML handling serves canonical extensionless admin URLs; no `_redirects`
+rewrite is used for administration paths.
 
 ## Administration workspace
 
@@ -115,6 +117,22 @@ Client-side permission checks improve the experience but never replace API
 authorization. Use predicate names such as `isOwner` for the current actor,
 `ownerOnly` for navigation rules, and the literal role values `owner` or
 `editor` for domain data.
+
+### Authentication routes
+
+`/admin/login` is the only unauthenticated administration route. `/admin`
+canonically resolves to `/admin/dashboard`; registered administration sections
+require a valid session. A protected deep link redirects to login with an
+encoded `returnTo` value containing its path, query string, and hash. Before
+Google OAuth begins, that value is restricted to a same-origin registered
+`/admin/<section>` route. Invalid, external, login, and unknown targets fall
+back to `/admin/dashboard`.
+
+The validated target is passed to Better Auth as the complete OAuth callback
+URL. Signing out uses the same login URL and preserves the current protected
+location, so the next successful sign-in returns to that section. A `401` or
+`403` from the session check means signed out; network and server failures show
+a retryable session-check error instead of redirecting to login.
 
 ## File placement
 
@@ -166,6 +184,7 @@ npm test
 npm run test:e2e
 npm run build:web
 npm run test:build
+npm run test:web-worker-runtime
 ```
 
 The frontend is JavaScript/JSX. It is verified through lint, DOM/SEO tests, Vite

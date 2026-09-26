@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
+import { adminPages } from "../../apps/web/src/features/admin/config/navigation.js";
+import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/admin/config/routes.js";
 const read = (name) =>
   readFile(new URL("../../apps/web/dist/" + name, import.meta.url), "utf8");
 test("built routes contain canonical metadata, sitemap entries and safe JSON-LD", async () => {
@@ -47,10 +49,14 @@ test("built routes contain canonical metadata, sitemap entries and safe JSON-LD"
 });
 test("admin-only static fallback preserves public 404 and security headers", async () => {
   assert.match(await read("admin.html"), /noindex, nofollow/);
+  assert.match(
+    await read(`${ADMIN_LOGIN_PATH.slice(1)}.html`),
+    /noindex, nofollow/,
+  );
+  for (const route of Object.keys(adminPages))
+    assert.match(await read(`admin/${route}.html`), /noindex, nofollow/);
   assert.match(await read("404.html"), /noindex, follow/);
-  const rules = (await read("_redirects")).trim().split(/\r?\n/);
-  assert.ok(rules.some((r) => /^\/admin\/\*\s+\/admin.html\s+200$/.test(r)));
-  assert.ok(rules.every((r) => !r.startsWith("/*")));
+  await assert.rejects(() => read("_redirects"), { code: "ENOENT" });
   const headers = await read("_headers");
   assert.match(headers, /Content-Security-Policy:/);
   assert.match(headers, /frame-ancestors 'none'/);

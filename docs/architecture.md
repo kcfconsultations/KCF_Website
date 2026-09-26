@@ -104,6 +104,9 @@ Administration is invitation-only and uses Google OAuth through Better Auth.
 There is no local password or production authentication bypass.
 
 - A valid, unexpired invitation is required for the first sign-in.
+- `/admin/login` is the browser's sole unauthenticated administration route.
+  Protected deep links carry a validated, same-origin registered admin return
+  path into the Google OAuth callback; unsafe return targets use the dashboard.
 - The session cookie is HTTP-only and verified against database state on each
   administrative request.
 - Disabling an account invalidates its administrative access.

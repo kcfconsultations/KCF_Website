@@ -103,8 +103,15 @@ bypass.
 
 Browser coverage includes content publication, event-action enablement, member
 visibility, simulator evaluation, inquiry management, administrative
-permissions, media workflows, invitation lifecycle, job retry, sign-out,
-session rejection, unsaved-work protection, and mobile overflow.
+permissions, media workflows, invitation lifecycle, job retry, dedicated login
+routing, validated OAuth return targets, sign-out return preservation, session
+rejection, unsaved-work protection, and mobile overflow.
+
+`npm run test:web-worker-runtime` starts the built web application through
+Wrangler's static-assets runtime. It verifies direct public routes,
+`/admin/login`, registered admin deep links, canonical `.html` redirects, and
+the true public and admin 404 responses. This test is required because Vite's
+development fallback does not model Cloudflare's HTML canonicalization behavior.
 
 Screenshots and traces under `output/playwright/` and `test-results/` are
 diagnostics, not committed documentation or pixel-baseline assertions.
@@ -132,6 +139,8 @@ controlled accounts and data.
 - Unknown API routes return a JSON 404.
 - The homepage, direct public routes, `/admin`, and a true unknown route behave
   correctly over HTTPS.
+- `/admin`, `/admin/login`, and `/admin/dashboard` return the administration
+  shell directly without a redirect loop.
 - Cookies are Secure and HTTP-only; CORS allows only the intended origin.
 - Built JavaScript contains no secrets.
 
@@ -139,6 +148,9 @@ controlled accounts and data.
 
 - An uninvited Google account cannot complete administrator sign-in.
 - An invited owner and editor can sign in with the exact invited address.
+- A signed-out protected deep link reaches `/admin/login` once and returns to
+  the same registered route after OAuth; invalid return targets fall back to
+  `/admin/dashboard`.
 - Expired/revoked invitations and disabled accounts fail.
 - Editor restrictions and owner-only actions are enforced by the API.
 - Forged and revoked sessions fail.
@@ -181,7 +193,9 @@ controlled accounts and data.
 
 - Canonical URLs, social metadata, structured data, sitemap, and route HTML use
   the production origin.
-- `/admin/*` loads the administration entry and is not indexed.
+- `/admin/login` and every registered `/admin/<section>` route load the
+  administration entry and are not indexed; unknown admin routes serve the
+  generated 404.
 - A true unknown public route serves the generated 404.
 - A content publication that changes metadata produces a successful frontend
   deployment.

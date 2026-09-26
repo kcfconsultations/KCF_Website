@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../shared/api/client.js";
 import { adminPages } from "../config/navigation.js";
+import {
+  createLoginPath,
+  locationReturnTo,
+  safeAdminReturnTo,
+} from "../config/routes.js";
 
 export default function useAdminWorkspace() {
   const [loginToken, setLoginToken] = useState("");
   const location = useLocation();
+  const navigate = useNavigate();
   const tab = location.pathname.split("/")[2] || "dashboard";
   const page = adminPages[tab];
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,15 +31,24 @@ export default function useAdminWorkspace() {
   const allowed = page && (!page.ownerOnly || isOwner);
   const requestKey = tab + ":" + offset;
   const data = response?.key === requestKey ? response.value : null;
+  const checkSession = useCallback(async () => {
+    setChecking(true);
+    setSessionError("");
+    try {
+      setUser(await api("/admin/me"));
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) setUser(null);
+      else setSessionError(e.message);
+    } finally {
+      setChecking(false);
+    }
+  }, []);
   useEffect(() => {
     document
       .querySelector('meta[name="robots"]')
       ?.setAttribute("content", "noindex, nofollow");
-    void api("/admin/me")
-      .then(setUser)
-      .catch((e) => setError(e.message))
-      .finally(() => setChecking(false));
-  }, []);
+    void Promise.resolve().then(checkSession);
+  }, [checkSession]);
   useEffect(() => {
     document.title = (page?.label || "Workspace") + " · KCF Administration";
   }, [page]);
@@ -88,30 +104,36 @@ export default function useAdminWorkspace() {
     }
   }
 
-  function signIn() {
+  function signIn(returnTo) {
     return run(async () => {
+      const target = safeAdminReturnTo(returnTo, window.location.origin);
       const result = await api("/auth/sign-in/social", {
         method: "POST",
         headers: { "X-Turnstile-Token": loginToken },
         body: JSON.stringify({
           provider: "google",
-          callbackURL: window.location.origin + "/admin/dashboard",
+          callbackURL: window.location.origin + target,
         }),
       });
       if (result.url) window.location.assign(result.url);
     }, "Opening Google");
   }
-  function signOut() {
+  async function signOut() {
     if (contentLeaveGuard.current && !contentLeaveGuard.current()) return;
-    return run(
-      async () => {
-        await api("/auth/sign-out", { method: "POST", body: "{}" });
-        setUser(null);
-        setLoginToken("");
-      },
-      "Signed out",
-      false,
-    );
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await api("/auth/sign-out", { method: "POST", body: "{}" });
+      setUser(null);
+      setLoginToken("");
+      navigate(createLoginPath(locationReturnTo(location)), { replace: true });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
   const guardNavigation = (event) => {
     const link = event.target.closest("a[href]");
@@ -133,6 +155,8 @@ export default function useAdminWorkspace() {
   return {
     user,
     checking,
+    sessionError,
+    checkSession,
     loginToken,
     setLoginToken,
     tab,

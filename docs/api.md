@@ -55,6 +55,12 @@ Authentication routes are owned by Better Auth and may evolve with that library.
 Frontend code should use the configured auth client rather than hard-coding
 internal Better Auth endpoints beyond the supported sign-in flow.
 
+The browser starts social sign-in from `/admin/login`. Its callback URL may be a
+registered `/admin/<section>` deep link, including query and fragment data, but
+the frontend validates that target against the same browser origin before the
+request reaches Better Auth. The API remains authoritative for invitation,
+session, and role checks.
+
 ## Public routes
 
 Base path: `/api/v1/public`

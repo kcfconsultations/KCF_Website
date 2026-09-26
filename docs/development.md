@@ -56,7 +56,7 @@ Run commands from the repository root unless a command says otherwise.
 6. Verify the services.
 
    - Website: http://localhost:5173
-   - Administration: http://localhost:5173/admin
+   - Administration login: http://localhost:5173/admin/login
    - API liveness: http://localhost:3001/health/live
    - API readiness: http://localhost:3001/health/ready
 
@@ -85,6 +85,12 @@ Before any database write, verify both the variable and the host being used:
 
 There is no password login or development authentication bypass. Administration
 uses Google OAuth and a live invitation.
+
+`/admin/login` is the canonical unauthenticated route. Visiting a registered
+protected route such as `/admin/content?section=teams` sends the visitor to
+login with a URL-encoded `returnTo` value. After sign-in, the browser returns to
+that same valid route; external, public, login, and unknown return values are
+discarded in favor of `/admin/dashboard`.
 
 1. Create a Google Web OAuth client.
 2. Add `http://localhost:3001/api/v1/auth/callback/google` as an authorized

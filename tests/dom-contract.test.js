@@ -65,11 +65,11 @@ test('application routes render unique pages and crawlable navigation', async ()
   }
 });
 
-test('admin routes render the workspace without public navigation or intro screens', async () => {
-  for (const pathname of ['/admin', '/admin/content']) {
+test('admin login renders without public navigation or intro screens', async () => {
+  for (const pathname of ['/admin/login']) {
     const markup = await renderAppAt(pathname);
     assert.match(markup, /data-component="admin-workspace"/);
-    assert.match(markup, /Administrator sign in/);
+    assert.match(markup, /Checking session/);
     assert.doesNotMatch(markup, /data-component="app-shell"|data-page="home"|id="main-content"/);
     assert.equal((markup.match(/<main\b/g) || []).length, 1);
     checkReferences(markup);

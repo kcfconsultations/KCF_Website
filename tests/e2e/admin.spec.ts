@@ -66,6 +66,86 @@ test.afterAll(async () => {
     await pool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await pool.end();
 });
+test("admin login preserves protected destinations and OAuth callback URLs", async ({
+  page,
+}) => {
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: turnstileFixture,
+      }),
+  );
+  await page.goto("/admin/content?section=teams");
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/admin/content?section=teams",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Administrator sign in" }),
+  ).toBeVisible();
+
+  let callbackURL = "";
+  await page.route("**/api/v1/auth/sign-in/social", async (route) => {
+    callbackURL = route.request().postDataJSON().callbackURL;
+    await route.fulfill({ contentType: "application/json", body: "{}" });
+  });
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect.poll(() => callbackURL).toBe(
+    "http://127.0.0.1:5175/admin/content?section=teams",
+  );
+});
+
+test("authenticated login redirects only to safe registered admin routes", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "better-auth.session_token",
+      value: sessionCookie,
+      url: "http://127.0.0.1:5175",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.goto("/admin/login?returnTo=%2Fadmin%2Fcontent");
+  await expect(page).toHaveURL(/\/admin\/content$/);
+  await expect(page.getByRole("heading", { name: "Content" })).toBeVisible();
+
+  await page.goto("/admin/login?returnTo=https%3A%2F%2Fexample.com");
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+});
+
+test("session check failures stay on the requested route and can be retried", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/admin/me", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Session service is unavailable" }),
+    }),
+  );
+  await page.goto("/admin/content");
+  await expect(
+    page.getByRole("heading", { name: "Unable to check your session" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/content$/);
+  await page.unroute("**/api/v1/admin/me");
+  await page.getByRole("button", { name: "Retry session check" }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/admin/content",
+  );
+});
+
 test("Content tabs share social links and limit footer and page editors", async ({
   page,
   context,
@@ -1028,6 +1108,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   );
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/admin/content?section=teams",
+  );
   await expect(
     page.getByRole("heading", { name: "Administrator sign in" }),
   ).toBeVisible();

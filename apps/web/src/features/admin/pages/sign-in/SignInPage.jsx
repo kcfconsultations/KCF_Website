@@ -5,7 +5,6 @@ import { ShieldCheck } from "lucide-react";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 
 export default function AdminSignIn({
-  checking,
   busy,
   loginToken,
   onToken,
@@ -24,17 +23,13 @@ export default function AdminSignIn({
           your workspace.
         </p>
         <Turnstile onToken={onToken} />
-        {checking ? (
-          <p role="status">Checking session…</p>
-        ) : (
-          <button
-            className="admin-primary admin-google"
-            disabled={busy || !loginToken}
-            onClick={onSignIn}
-          >
-            Continue with Google
-          </button>
-        )}
+        <button
+          className="admin-primary admin-google"
+          disabled={busy || !loginToken}
+          onClick={onSignIn}
+        >
+          Continue with Google
+        </button>
         <p role="alert" className="admin-error">
           {error}
         </p>

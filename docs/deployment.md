@@ -241,7 +241,8 @@ The workflow in `.github/workflows/ci.yml`:
 5. builds the frontend with production origins and the Turnstile site key;
 6. deploys the web Worker when required; and
 7. verifies that both production origins serve the exact Git commit deployed by
-   the workflow.
+   the workflow, then confirms `/admin`, `/admin/login`, and every registered
+   admin route serve the administration shell without redirecting.
 
 When both areas change, the web deployment waits for the API deployment gate.
 Documentation-only and test-only changes verify without deploying either Worker.
@@ -264,8 +265,9 @@ Use this sequence:
    Gmail delivery, and scheduled-job recovery.
 7. Build and deploy `kcf-website` with the production API, site, and Turnstile
    values.
-8. Verify canonical HTML, public content, `/admin` direct loading, the real 404,
-   inquiry submission, simulator evaluation, and the shared event setting.
+8. Verify canonical HTML, public content, `/admin/login` direct loading, the
+   real 404, a protected `/admin/dashboard` OAuth return, inquiry submission,
+   simulator evaluation, and the shared event setting.
 9. Review Cloudflare logs and Admin → Background jobs before declaring the
    release complete.
 

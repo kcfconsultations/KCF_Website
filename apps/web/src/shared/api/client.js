@@ -16,11 +16,13 @@ export async function api(path, options = {}) {
     const error = await response
       .json()
       .catch(() => ({ error: "Request failed" }));
-    throw new Error(
+    const requestError = new Error(
       error.issues
         ? `${error.error}: ${error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`
         : error.error || "Request failed",
     );
+    requestError.status = response.status;
+    throw requestError;
   }
   if (response.status === 204) return null;
   const type = response.headers.get("content-type") || "";

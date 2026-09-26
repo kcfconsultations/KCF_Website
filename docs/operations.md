@@ -23,7 +23,9 @@ After each release:
 
 1. check API liveness and readiness;
 2. load the public homepage and a direct public route;
-3. load `/admin` directly and confirm the sign-in or workspace screen;
+3. load `/admin/login` and `/admin/dashboard` directly, confirm that the
+   protected route redirects once to login when signed out, and confirm a
+   successful OAuth return restores the requested registered admin route;
 4. inspect Cloudflare Worker errors and latency;
 5. inspect failed or repeatedly retrying jobs;
 6. confirm the latest content publication appears through the public API; and

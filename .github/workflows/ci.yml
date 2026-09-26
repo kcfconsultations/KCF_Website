@@ -75,6 +75,7 @@ jobs:
       - run: npm run test:e2e
       - run: npm run build
       - run: npm run test:build
+      - run: npm run test:web-worker-runtime
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -180,3 +181,28 @@ jobs:
           done
           echo "::error::Production website is not serving release $RELEASE_SHA"
           exit 1
+      - name: Verify production admin routes
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          routes=(admin)
+          while IFS= read -r shell; do
+            routes+=("admin/${shell%.html}")
+          done < <(find apps/web/dist/admin -maxdepth 1 -type f -name '*.html' -printf '%f\n' | sort)
+          for route in "${routes[@]}"; do
+            output="$RUNNER_TEMP/${route//\//-}.html"
+            status="$(curl --silent --show-error \
+              --header 'Cache-Control: no-cache' \
+              --max-redirs 0 \
+              --output "$output" \
+              --write-out '%{http_code}' \
+              "${PRODUCTION_WEB_ORIGIN%/}/$route?release=$RELEASE_SHA")"
+            if [ "$status" != "200" ]; then
+              echo "::error::/$route returned HTTP $status instead of 200"
+              exit 1
+            fi
+            if ! grep --quiet 'name="robots" content="noindex, nofollow"' "$output"; then
+              echo "::error::/$route did not serve the administration shell"
+              exit 1
+            fi
+          done

@@ -46,7 +46,8 @@ The Ubuntu runner provides Node.js 24 and PostgreSQL 17. The job:
 5. verifies the API in the local Workers runtime;
 6. installs Chrome and runs Playwright;
 7. builds the applications and static routes; and
-8. verifies generated build output.
+8. verifies generated build output and the web Worker's actual static-asset
+   routing.
 
 Browser diagnostics under `test-results/` and `output/playwright/` are uploaded
 for seven days when verification fails.
@@ -91,12 +92,16 @@ scripts.
 2. injects the public Turnstile site key;
 3. writes a commit-specific marker into the static build;
 4. deploys `apps/web/wrangler.jsonc`; and
-5. confirms the commit-specific marker is served through the production domain.
+5. confirms the commit-specific marker is served through the production domain;
+   and
+6. requires `/admin`, `/admin/login`, and every generated registered admin
+   route to return the noindex administration shell directly with HTTP 200.
 
 A successful Wrangler upload alone is not considered a successful release. The
 job remains unsuccessful until the configured production hostname serves the
 exact commit from that workflow run. This detects a custom domain attached to a
-different Worker, propagation failures, and stale production traffic.
+different Worker, propagation failures, stale production traffic, and broken
+administration routing.
 
 Both jobs use the GitHub `production` environment. Required values are listed in
 [configuration](configuration.md).

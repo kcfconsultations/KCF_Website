@@ -1,5 +1,7 @@
 import "dotenv/config";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { adminPages } from "../apps/web/src/features/admin/config/navigation.js";
+import { ADMIN_LOGIN_PATH } from "../apps/web/src/features/admin/config/routes.js";
 import { MEMBERS_COMING_SOON_META } from "../apps/web/src/features/public-site/config/site.js";
 import { renderStaticSeo } from "../apps/web/src/features/public-site/lib/seo.js";
 const dist = new URL("../apps/web/dist/", import.meta.url);
@@ -15,9 +17,7 @@ const contentRoutes = entries
   .map((e) => e.payload);
 const routes = [
   ...contentRoutes.map((route) =>
-    route.path === "/members"
-      ? MEMBERS_COMING_SOON_META
-      : route,
+    route.path === "/members" ? MEMBERS_COMING_SOON_META : route,
   ),
 ];
 const baseHtml = await readFile(new URL("index.html", dist), "utf8");
@@ -57,11 +57,16 @@ await writeFile(
     site.url +
     "/sitemap.xml\n",
 );
-await writeFile(
-  new URL("admin.html", dist),
-  baseHtml.replace(
-    seoBlock,
-    '<title>KCF Administration</title><meta name="robots" content="noindex, nofollow" />',
+const adminHtml = baseHtml.replace(
+  seoBlock,
+  '<title>KCF Administration</title><meta name="robots" content="noindex, nofollow" />',
+);
+await writeFile(new URL("admin.html", dist), adminHtml);
+const adminDirectory = new URL("admin/", dist);
+await mkdir(adminDirectory, { recursive: true });
+await Promise.all(
+  [ADMIN_LOGIN_PATH.slice("/admin/".length), ...Object.keys(adminPages)].map((route) =>
+    writeFile(new URL(route + ".html", adminDirectory), adminHtml),
   ),
 );
 await writeFile(
