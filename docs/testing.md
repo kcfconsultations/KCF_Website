@@ -1,52 +1,190 @@
-# Verification
+# Testing strategy
 
-Start local PostgreSQL, install dependencies, migrate and seed as in README. Run:
+The repository uses layered verification. No single suite proves production
+readiness; local automation, Workers compatibility, generated output, and live
+provider smoke tests cover different boundaries.
+
+## Prerequisites
+
+1. Install dependencies with `npm ci`.
+2. Start PostgreSQL with `docker compose up -d`.
+3. Copy `.env.example` to `.env`.
+4. Apply migrations and base seed data.
+5. Install Chrome for Playwright when needed:
+
+   ```sh
+   npx playwright install chrome
+   ```
+
+`TEST_DATABASE_URL` must point to a non-production PostgreSQL server where the
+test process can create and drop databases.
+
+## Recommended local sequence
 
 ```sh
 npm run lint
 npm run typecheck
 npm test
-npx playwright install chrome
+npm run test:worker-runtime
 npm run test:e2e
 npm run build
 npm run test:build
 npm audit
 ```
 
-API tests use actual PostgreSQL in isolated random kcf_test_* databases, not an in-memory substitute. They cover seed/schema validation, RBAC, invitation expiry, draft isolation, concurrent conflicts, publish/rollback/audit, members, simulator secrecy, inquiry persistence/deduplication/abuse, outbox retry/leases, retention, media references, CSV and ticker failures. SSR tests protect the public semantic DOM, event enablement, route navigation, SEO and existing globe geometry.
+Run the browser suite and production build sequentially. Both interact with the
+generated public-content snapshot; running them together can reload the active
+browser test.
 
-`tests/backend-http.test.ts` separately checks HTTP composition with injected
-dependencies: authentication across admin features, origin/CORS handling, the raw
-Better Auth request stream, health routing, and uncached parser/404 errors. These
-checks reject unexpected database calls; domain behavior remains covered by the
-PostgreSQL integration tests.
+## Suite matrix
 
-Browser tests run a separate Vite/API pair on 5175/3011. They use actual Better Auth database sessions with signed cookies. Only the external Turnstile challenge is a fixture; there is no production auth bypass. Tests publish content, disable/enable event links, create a visible member, answer a simulator, submit/manage an inquiry, check mobile overflow, and reject forged/revoked sessions. Google identity exchange and real Cloudinary/Gmail delivery require credentials and are deployment smoke checks, not mocked success claims.
+| Command                       | Boundary                           | Main coverage                                                                        |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run lint`                | Static source                      | JavaScript/TypeScript correctness and repository lint policy                         |
+| `npm run typecheck`           | Static source                      | API, database, contract, scripts, and test types                                     |
+| `npm test`                    | Node and PostgreSQL                | Domain rules, HTTP composition, DOM/SEO behavior, geometry, email transport fixtures |
+| `npm run test:worker-runtime` | Local workerd                      | Worker fetch, Hyperdrive readiness, and scheduled handlers                           |
+| `npm run test:e2e`            | Real Chrome, Vite, API, PostgreSQL | Public and administrative browser workflows                                          |
+| `npm run build`               | Production build                   | Public snapshot, Vite bundle, static routes, and API compilation                     |
+| `npm run test:build`          | Generated files                    | Route HTML, metadata, sitemap, admin fallback, and real 404 behavior                 |
+| `npm audit`                   | Dependency metadata                | Known dependency vulnerabilities requiring human review                              |
 
-Run the build and browser suite sequentially, not concurrently. `npm run build` regenerates `.cache/published-seed.json`, which the Vite development server imports. Rewriting it while Playwright is running can trigger a full page reload and invalidate the active test interaction.
+## Database integration tests
 
-Gmail tests use injected HTTP fixtures to verify MIME encoding, header-injection rejection, token refresh/cache, error redaction and retry classification. Database tests check atomic invitation/outbox commits, reissued/revoked/accepted/expired invitation suppression, inquiry recipients and Reply-To, retry timing, permanent failures and Gmail response ID persistence. No Gmail credentials or external mail sends are required for `npm test`.
+Database tests use real PostgreSQL, not an in-memory substitute. Each suite
+creates an isolated `kcf_test_*` database and drops it afterward.
 
-The admin redesign browser workflow captures all seven workspace pages and sign-in at desktop and 390px widths in `output/playwright/admin-*-desktop.png` and `admin-*-mobile.png`. It exercises media search/metadata/references, destructive cancellation, inquiry status/search/CSV export, invitation creation/revocation, activity search, failed-job retry, preservation of open content drafts during search, and sign-out. Fixtures are isolated database records; the test server does not run an email/deployment worker. Existing workflows continue to verify owner/editor restrictions, shared archive/deletion, attribution, conflicts, history restoration and unsaved-work guards. Screenshots are review artifacts rather than pixel-baseline assertions.
+Coverage includes:
 
-## Staging/production smoke checklist
+- schema and base-seed validation;
+- invitation expiry and account access;
+- owner/editor authorization;
+- draft isolation and optimistic-concurrency conflicts;
+- publish, unpublish, rollback, archive, restore, deletion, and audit history;
+- member and simulator privacy behavior;
+- inquiry persistence, deduplication, and rate limiting;
+- outbox leases, retries, permanent failure, retention, and provider IDs;
+- media reference protection;
+- CSV export; and
+- market-provider failure behavior.
 
-- Content collections: archive an entry as an editor, confirm another account sees it in Archived and the website remains unchanged; restore it, then delete as owner and confirm it disappears publicly while Deleted retains read-only revisions. Editor deletion and per-revision deletion must fail.
-- Attribution: save a draft with one account and publish with another. History must retain the writer and publisher emails separately across later edits, unpublish and rollback. Legacy missing writers should say Unknown; author emails must not appear in public API snapshots.
+Never set `TEST_DATABASE_URL` to production. The test harness requires database
+creation permission and is intentionally destructive within its generated test
+databases.
 
-- Health live/ready succeed; unknown API routes return JSON 404.
-- An uninvited Google account cannot finish login; invited owner can. Expired invite and disabled user fail.
-- Editor cannot invite, change global settings, rollback, delete media/inquiries or read audit. Forged/revoked cookies fail.
-- Save a draft, confirm public payload unchanged, publish, confirm web update without manually deploying.
-- Two browser editors saving the same version produce a conflict, not a lost update.
-- Publish a real member with consent and an alt-text image; confirm order/filtering; unpublish removes it.
-- Toggle event CTA off: no event anchors in navbar/mobile/pillar/cases/members/footer. On: configured HTTPS destination.
-- Submit a real inquiry: confirm DB/admin presence before email, then administrator notification and visitor acknowledgement. Test retry with provider disabled.
-- Invite a controlled owner/editor Google account: confirm the email's role, expiry, sign-in address and frontend admin URL; verify the invited account can sign in. Revoke before processing and confirm no invitation email is sent. Check Gmail Sent and Admin → Jobs; API acceptance alone does not prove inbox delivery.
-- Upload each allowed format; reject SVG and >10 MB; verify metadata completion, alt-text gate and referenced deletion guard.
-- Observe stale ticker timestamp/disclosure when providers are offline. Review market-data redistribution rights before launch.
-- Publish SEO/route edits and confirm automatic Pages deployment, canonical HTML, sitemap, social metadata and real unknown-page 404. /admin/content direct load must work and be noindex.
-- Disconnect API: public fallback renders, event actions disappear, inquiry/simulator report failure rather than fabricate success.
-- Verify HTTPS Secure/HttpOnly cookies, exact CORS, Turnstile domain, proxy setting, security headers, no secrets in built JS, backups and restore rehearsal.
+## HTTP and transport tests
 
-Do not mark live-provider or production acceptance complete until this checklist has been exercised with real environment credentials.
+`tests/backend-http.test.ts` verifies Hono composition with injected
+dependencies:
+
+- authentication across administrator features;
+- exact-origin and CORS behavior;
+- Better Auth access to the original request stream;
+- health endpoints;
+- body parsing and size handling; and
+- JSON 404/error behavior.
+
+Gmail tests use injected HTTP fixtures. They verify MIME encoding, header
+injection rejection, token refresh and caching, error redaction, retry
+classification, invitation suppression, recipient selection, Reply-To, and
+provider-message persistence. Unit tests do not require Gmail credentials and
+must not send real mail.
+
+## Browser tests
+
+Playwright runs one worker against:
+
+- Vite on `127.0.0.1:5175`; and
+- the test API on `127.0.0.1:3011`.
+
+The suite uses real Better Auth database sessions and signed cookies. Turnstile
+is the only external challenge fixture; there is no production authentication
+bypass.
+
+Browser coverage includes content publication, event-action enablement, member
+visibility, simulator evaluation, inquiry management, administrative
+permissions, media workflows, invitation lifecycle, job retry, sign-out,
+session rejection, unsaved-work protection, and mobile overflow.
+
+Screenshots and traces under `output/playwright/` and `test-results/` are
+diagnostics, not committed documentation or pixel-baseline assertions.
+
+## Live provider boundaries
+
+Automated tests do not prove:
+
+- Google identity exchange;
+- a real Turnstile widget and hostname;
+- Cloudinary upload, metadata, and deletion;
+- Gmail inbox delivery;
+- Cloudflare custom domains and scheduled triggers;
+- Neon backups and restoration; or
+- market-data licensing and production quotas.
+
+Exercise those boundaries during staging or production smoke tests with
+controlled accounts and data.
+
+## Release smoke checklist
+
+### Platform
+
+- API liveness and readiness succeed.
+- Unknown API routes return a JSON 404.
+- The homepage, direct public routes, `/admin`, and a true unknown route behave
+  correctly over HTTPS.
+- Cookies are Secure and HTTP-only; CORS allows only the intended origin.
+- Built JavaScript contains no secrets.
+
+### Authentication and authorization
+
+- An uninvited Google account cannot complete administrator sign-in.
+- An invited owner and editor can sign in with the exact invited address.
+- Expired/revoked invitations and disabled accounts fail.
+- Editor restrictions and owner-only actions are enforced by the API.
+- Forged and revoked sessions fail.
+
+### Content lifecycle
+
+- A saved draft does not alter public content until publication.
+- Concurrent stale saves produce a conflict.
+- Writer and publisher attribution remain distinct in history and absent from
+  public payloads.
+- Archive does not unpublish; restore re-enables editing.
+- Owner deletion removes public content while retaining read-only history.
+- Publishing triggers runtime content refresh and queued static metadata update.
+
+### Public behavior
+
+- Event disabled means no event anchor in desktop navigation, mobile navigation,
+  pages, calls to action, or footer.
+- Event enabled uses the configured HTTPS destination.
+- API loss retains safe fallback content while event, inquiry, and simulator
+  actions fail closed.
+- `/members` retains its URL while rendering the configured Coming Soon
+  experience.
+
+### Inquiries and jobs
+
+- A real inquiry appears in PostgreSQL and Admin before mail delivery.
+- Administrator and visitor messages reach controlled mailboxes.
+- Provider failure leaves retryable jobs rather than losing the inquiry.
+- Cron processing recovers a pending or stale-leased job.
+
+### Media
+
+- JPEG, PNG, WebP, and AVIF uploads complete and metadata is verified.
+- SVG and files over 10 MB are rejected.
+- Publication requires alt text where media is used.
+- Retained revision references prevent deletion.
+
+### Build and SEO
+
+- Canonical URLs, social metadata, structured data, sitemap, and route HTML use
+  the production origin.
+- `/admin/*` loads the administration entry and is not indexed.
+- A true unknown public route serves the generated 404.
+- A content publication that changes metadata produces a successful frontend
+  deployment.
+
+Do not mark production acceptance complete until the applicable live checks have
+been observed with the deployed configuration.

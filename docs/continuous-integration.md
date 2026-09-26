@@ -1,19 +1,164 @@
-# Continuous integration
+# Continuous integration and delivery
 
-GitHub Actions uses Node 24 and PostgreSQL 17. It installs the lockfile, applies
-migrations, seeds, runs lint/typecheck/unit and real-database tests, verifies the
-API in the local Cloudflare runtime, installs Chrome for Playwright, runs browser
-workflows, and builds both applications/static routes.
+GitHub Actions workflow `.github/workflows/ci.yml` is the repository's
+verification and production deployment authority.
 
-Pull requests and non-main pushes stop after verification and require no
-production credentials. On `main`, the path filter deploys only affected Workers.
-API/database/contract changes migrate Neon through `DIRECT_DATABASE_URL`, deploy
-and smoke-test `api.kcfkiit.in`; web deployment waits for that gate when both
-changed, then builds current public content and smoke-tests `kcfkiit.in`.
+## Triggers
 
-Gmail transport tests inject HTTP fixtures; outbox tests inject a recording mail
-sender. External Turnstile is replaced only in the browser test server. Test
-databases are isolated and dropped after each suite. Traces/screenshots are
-uploaded on failure. Credentialed provider smoke checks remain a release gate.
+| Event                                    | Behavior                                                 |
+| ---------------------------------------- | -------------------------------------------------------- |
+| Pull request                             | Full verification; no production deployment              |
+| Push to `codex/backend-admin-foundation` | Full verification; no production deployment              |
+| Push to `main`                           | Full verification, then path-aware production deployment |
+| Manual `workflow_dispatch`               | Full verification; no production deployment              |
 
-The lockfile overrides the legacy drizzle-kit development loader's esbuild to a patched version; verify db:generate and migrations when upgrading tooling.
+Deployment jobs explicitly require a push event on `main`. Clicking **Run
+workflow** is useful for verification but does not publish production.
+
+Concurrency is scoped to workflow and ref. A newer run on the same ref cancels
+the older in-progress run.
+
+## Job graph
+
+```mermaid
+flowchart LR
+  Event[GitHub event] --> Changes[changes]
+  Event --> Verify[verify]
+  Changes --> API[deploy-api]
+  Verify --> API
+  Changes --> Web[deploy-web]
+  Verify --> Web
+  API --> Web
+```
+
+`changes` determines whether API/shared or web/shared files changed.
+`verify` always runs. On `main`, the API deployment is the gate for the web
+deployment when both areas change.
+
+## Verification job
+
+The Ubuntu runner provides Node.js 24 and PostgreSQL 17. The job:
+
+1. installs dependencies with `npm ci`;
+2. migrates and seeds the CI database;
+3. runs lint and TypeScript checks;
+4. runs unit, DOM, HTTP, and PostgreSQL integration tests;
+5. verifies the API in the local Workers runtime;
+6. installs Chrome and runs Playwright;
+7. builds the applications and static routes; and
+8. verifies generated build output.
+
+Browser diagnostics under `test-results/` and `output/playwright/` are uploaded
+for seven days when verification fails.
+
+## Path filters
+
+API deployment is considered when these areas change:
+
+- `apps/api`;
+- `packages/db`;
+- `packages/contracts`;
+- root npm manifests;
+- `tsconfig.json`; or
+- the workflow itself.
+
+Web deployment is considered when these areas change:
+
+- `apps/web`;
+- `packages/contracts`;
+- public-content and static-route scripts;
+- root npm manifests;
+- `tsconfig.json`; or
+- the workflow itself.
+
+Documentation and test-only changes still verify but do not deploy. Keep the
+filter list aligned with build-time dependencies when adding shared packages or
+scripts.
+
+## Production deployment
+
+`deploy-api`:
+
+1. checks out and installs only when an API-related path changed;
+2. runs migrations through `DIRECT_DATABASE_URL`;
+3. deploys `apps/api/wrangler.jsonc`; and
+4. polls `/health/ready`.
+
+`deploy-web` runs only for web-related changes:
+
+1. builds current public content and static routes using production origins;
+2. injects the public Turnstile site key;
+3. deploys `apps/web/wrangler.jsonc`; and
+4. polls the public site root.
+
+Both jobs use the GitHub `production` environment. Required values are listed in
+[configuration](configuration.md).
+
+## Repository Actions policy
+
+If GitHub restricts actions to selected publishers or patterns, explicitly allow:
+
+```text
+actions/checkout
+actions/setup-node
+actions/upload-artifact
+dorny/paths-filter
+cloudflare/wrangler-action
+```
+
+The exact versions are defined in the workflow. Review the action source and
+release notes before upgrading.
+
+An action-policy rejection occurs before the workflow graph starts and appears
+as `Startup failure`. It is a repository configuration problem, not a test
+failure.
+
+## Restarting a run
+
+### Ordinary failed job
+
+Open the run and select **Re-run failed jobs**. This preserves successful jobs
+when GitHub permits the retry.
+
+### Startup failure
+
+GitHub does not allow retrying a run that never created jobs. After fixing
+Actions policy, start a new run:
+
+1. open **Actions**;
+2. select **Verify and deploy**;
+3. select **Run workflow**;
+4. choose the required branch; and
+5. start the workflow.
+
+That manual run verifies only. To exercise push-based deployment, merge or push a
+new commit to `main` through the normal release process. Do not create meaningless
+production commits merely to conceal an unresolved Actions policy problem.
+
+### Missing Run workflow button
+
+Confirm `workflow_dispatch` is present and the workflow file exists on the
+default branch. GitHub exposes manual dispatch from the default-branch workflow
+definition.
+
+## Maintenance
+
+When changing the workflow:
+
+1. validate YAML and expressions;
+2. update path filters for new dependencies;
+3. keep migration before API deployment;
+4. retain API readiness as the web gate;
+5. update the Actions allowlist and this document;
+6. verify failure artifacts do not contain secrets; and
+7. exercise a non-production branch before relying on `main`.
+
+The package-lock override for the Drizzle tooling dependency must be reviewed
+when upgrading `drizzle-kit`; run migration generation and application tests as
+part of that upgrade.
+
+## External references
+
+- [Manage repository Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)
+- [GitHub workflow-run API](https://docs.github.com/en/rest/actions/workflow-runs)
+- [Cloudflare Wrangler GitHub Action](https://github.com/cloudflare/wrangler-action)

@@ -1,172 +1,160 @@
-# Frontend structure and learning guide
+# Web application
 
-`apps/web` contains everything that runs in the browser: the public website and
-the administration workspace. `apps/api` handles server requests, permissions,
-database access, and background work. Admin is a different audience within the
-same frontend application, so it belongs in `web`.
+`apps/web` contains the React/Vite public website and the invitation-only
+administration workspace. They share one browser application and deployment,
+but remain separate features with independent UI ownership.
 
-## Why the previous structure looked different
+Server authorization, trusted provider access, and database work belong in
+`apps/api`; placing code in the administration feature does not make browser
+code private.
 
-The public site used a **file-type structure**: most React UI lived in
-`components/`, route screens lived in `pages/`, and helpers lived in `lib/`.
-This is easy to navigate when a site is small.
+## Entry points and routing
 
-Admin used a **feature structure**: its screens, styling, and helpers lived
-together in `admin/`. Repository history records admin arriving with the backend,
-then receiving later UI changes. Keeping that addition together was a reasonable
-way to work on it without spreading admin files across the public site.
+| File                                      | Responsibility                                    |
+| ----------------------------------------- | ------------------------------------------------- |
+| `index.html`                              | Vite HTML entry                                   |
+| `src/main.jsx`                            | React mount and browser router                    |
+| `src/app/App.jsx`                         | Select public or administration application       |
+| `src/app/AppProviders.jsx`                | Attach public content state only to public routes |
+| `src/app/routes.js`                       | Shared route classification                       |
+| `src/features/public-site/PublicSite.jsx` | Public layout and internal page selection         |
+| `src/features/admin/AdminApp.jsx`         | Administration composition root                   |
 
-The difficulty was mixing those conventions as the application grew:
+The browser keeps public URLs stable. `/members` currently selects the Coming
+Soon page internally without redirecting. The dormant member page and API remain
+available for later activation.
 
-- `CasesPage` and `MembersPage` were in `components/`, while other full screens
-  were in `pages/`.
-- `AdminPanels.jsx` contained five unrelated screens, making a media change share
-  a file with invitations, inquiries, activity, and jobs.
-- The generic `api()` request function lived inside public content state. Admin
-  imported that public module just to make authenticated requests.
-- The root `App` combined public navigation, animations, and page routing with
-  the decision to show admin. Public content polling also ran on admin routes.
-
-Neither organizing style is inherently wrong. The goal of this change is clear
-ownership and predictable locations at this application's current size.
-
-## Current structure
+## Structure
 
 ```text
-apps/web/
-  index.html                    HTML entry; Vite starts at src/main.jsx
-  public/                       Assets served by URL, such as /kcf-logo.png
-  src/
-    main.jsx                    Mount React and the browser router
-    app/
-      App.jsx                   Choose public site or admin workspace
-      AppProviders.jsx          Attach public content state to public routes
-      routes.js                 Shared definition of an admin URL
-    features/
-      public-site/
-        PublicSite.jsx          Public layout, navigation, intros, and routing
-        pages/                  Home, Cases, Members, Connect, Not Found
-        components/             Public UI sections and supporting widgets
-        content/                Content provider, hooks, fallback snapshot
-        config/                 Site and route metadata
-        lib/                    SEO, social links, globe geometry helpers
-        assets/                 Assets owned by the public feature
-      admin/
-        AdminApp.jsx            Small composition root for the admin feature
-        routes/                 Select the page for the current admin URL
-        layout/                 Persistent shell, sidebar, top bar, workspace
-        components/             UI reused by multiple admin pages
-        pages/
-          dashboard/           Page plus its private panels and model
-          content/             Page, editors, fields, hooks, and API actions
-          media/               Page, cards, upload form, and API actions
-          inquiries/           Page and inquiry card
-          administrators/      Page, account cards, and invitation form
-          activity/            Page and activity event
-          jobs/                Page and job card
-          sign-in/             Signed-out admin screen
-        hooks/                  State shared by the admin shell and routes
-        config/                 Workspace navigation labels and permissions
-        lib/                    Formatting and search helpers
-        styles/                 Admin-scoped styling split by concern
-    shared/
-      api/client.js             Request helper used by both features
-      components/Turnstile.jsx  Verification widget used by both features
-    styles/
-      global.css                Tailwind import and site-wide base styles
+src/
+  app/
+  features/
+    public-site/
+      PublicSite.jsx
+      assets/
+      components/
+      config/
+      content/
+      lib/
+      pages/
+    admin/
+      AdminApp.jsx
+      components/
+      config/
+      hooks/
+      layout/
+      lib/
+      pages/
+      routes/
+      styles/
+  shared/
+    api/
+    components/
+  styles/
+    global.css
 ```
 
-`public/` and `features/public-site/` have different purposes: `public/` contains
-files served directly, while `features/public-site/` contains application code
-for visitors. Admin styles remain inside admin because that feature owns them.
-The two features follow the same organizing rules without needing identical,
-empty subfolders.
-
-## How to decide where a file belongs
-
-| Question                                          | Location                       | Example                             |
-| ------------------------------------------------- | ------------------------------ | ----------------------------------- |
-| Does it start or connect application-wide pieces? | `app/`                         | Choosing admin versus public routes |
-| Is it a complete screen?                          | That feature's `pages/<name>/` | `admin/pages/media/MediaPage.jsx`   |
-| Is it used only by that screen?                   | Beside the page that owns it   | `media/MediaUploadForm.jsx`         |
-| Is it UI reused by multiple admin screens?        | That feature's `components/`   | Admin search and status controls    |
-| Is it persistent page framing?                    | That feature's `layout/`       | Admin sidebar and top bar           |
-| Is it plain calculation or formatting?            | That feature's `lib/`          | Admin date formatting               |
-| Do both features actually use it?                 | `shared/`                      | The API client                      |
-
-A **page is still a React component**. Calling it a page describes its role as a
-screen. A smaller component represents a part of a screen. A function used only
-by one page stays beside that page, so a developer can understand and change the
-feature without searching unrelated root folders. Extract it when doing so makes
-the page easier to understand; there is no requirement for one file per function.
-
-`layout/` is intentionally small. These components form the persistent frame
-around every authenticated page: the shell, sidebar, top bar, and workspace.
-Putting them inside one page would give that page false ownership, while putting
-them in `components/` would hide their application-level role. If admin later
-loses its shared frame, the folder can be dissolved; today it expresses a real
-boundary.
-
-`lib` means ordinary helper code. A React **provider** supplies state to its child
-components; the public content provider supplies published content and freshness
-information. `shared` means used across feature boundaries, not simply useful or
-generic sounding.
-
-The dependency direction is:
+The ownership rule is:
 
 ```text
 app -> features -> shared
 ```
 
-Admin and public-site should not import each other's UI or internal state.
-Move code into `shared` when both genuinely need it. Shared code should not
-import either feature. These are documented design conventions, not compiler
-enforcement. Explicit `.jsx` and `.js` imports make each dependency easy to find.
+- `app` connects application-wide pieces.
+- `features/public-site` owns visitor screens, public content state, SEO, and
+  presentation.
+- `features/admin` owns the authenticated workspace and its page-specific UI.
+- `shared` is used only when both features genuinely need the same primitive.
+- features do not import each other's internal UI or state.
+- shared code does not import either feature.
 
-## Follow a real operation
+`public/` is different from `features/public-site`: it contains files served
+directly by URL, while the feature directory contains application source.
 
-For a signed media upload:
+## Public content flow
 
-1. `admin/pages/media/MediaPage.jsx` collects the file and metadata in the browser.
-2. `shared/api/client.js` sends the request to `/api/v1/admin/media/sign`.
-3. In `apps/api`, the admin router authenticates the request before it reaches
-   `modules/media/media.admin.routes.ts`.
-4. `modules/media/media.service.ts` validates upload input, records the pending
-   asset, and creates the provider signature. The browser then uploads to
-   Cloudinary and calls the completion endpoint.
+The public site starts from a validated generated snapshot. At runtime,
+`ContentProvider` requests the current public API snapshot and refreshes on a
+short interval and browser focus. The last valid content remains available
+during transient failures.
 
-The frontend controls the experience; the API controls trusted operations.
-Hiding an owner-only button helps users understand their permissions, but server
-permission checks enforce them. Moving files into an `admin` folder does not
-make browser code private or create a security boundary.
+Security-sensitive actions fail closed:
+
+- a disabled or unverified event action does not render;
+- inquiry submission reports API failure;
+- simulator answers require server evaluation; and
+- public payloads never contain answer keys or private recipients.
+
+Static route generation produces route-specific HTML, canonical metadata,
+sitemap output, and a real 404. Administration direct loads use the admin entry
+and remain non-indexable.
+
+## Administration workspace
+
+Each administration screen owns its private components and request actions:
+
+```text
+features/admin/pages/
+  dashboard/
+  content/
+  media/
+  inquiries/
+  administrators/
+  activity/
+  jobs/
+  sign-in/
+```
+
+Persistent navigation and framing belong in `layout`; controls reused across
+multiple administration pages belong in `components`. Content field rendering
+and revision logic remain inside the content page because that feature owns
+them.
+
+Client-side permission checks improve the experience but never replace API
+authorization. Use predicate names such as `isOwner` for the current actor,
+`ownerOnly` for navigation rules, and the literal role values `owner` or
+`editor` for domain data.
+
+## File placement
+
+| Question                                            | Location                         |
+| --------------------------------------------------- | -------------------------------- |
+| Does it compose the whole browser application?      | `src/app`                        |
+| Is it a complete public or admin screen?            | The feature's `pages` directory  |
+| Is it used only by one screen?                      | Beside that screen               |
+| Is it persistent feature framing?                   | The feature's `layout` directory |
+| Is it reused across several screens in one feature? | That feature's `components`      |
+| Is it a plain feature-specific helper?              | That feature's `lib`             |
+| Is it truly used by public and admin?               | `src/shared`                     |
+
+Extract a component when it clarifies ownership or reuse, not to satisfy an
+arbitrary one-function-per-file rule.
 
 ## Adding or changing a screen
 
-For a new public screen, add its page under `public-site/pages` and register the
-route in `PublicSite.jsx`. For a new admin screen, create
-`admin/pages/<feature>/<Feature>Page.jsx`, keep its private pieces beside it, then
-connect the page in `admin/routes/AdminRoutes.jsx` and its navigation metadata in
-`admin/config/navigation.js`. Put any required server endpoint in the matching
-API feature. Keep existing backend URL names, such as `/admin/invites`, distinct
-from human-facing labels such as "Team access".
+### Public
 
-For existing work, start at the screen: media UI changes belong in
-`admin/pages/media`, public footer changes in the public `Footer`, and editor
-field changes in `admin/pages/content`. A change to the shared request helper can
-affect both features, so it deserves broader verification.
+1. add the page under `features/public-site/pages`;
+2. register its internal route selection in `PublicSite.jsx`;
+3. update route metadata and static route generation when the URL is crawlable;
+4. add or update contracts and API routes for server-owned data; and
+5. test direct navigation, SEO, fallback behavior, mobile layout, and keyboard
+   use.
 
-Permission booleans use predicate names such as `isOwner`. Navigation metadata
-uses `ownerOnly` because it describes a page rule. The role value from the API
-remains the domain string `"owner"`. These names separate a fact about the signed
-in user from a rule about a page and from the persisted role value.
+### Administration
 
-## What makes this suitable for production work
+1. add `features/admin/pages/<feature>/<Feature>Page.jsx`;
+2. keep page-private components and actions beside it;
+3. register the route in `features/admin/routes/AdminRoutes.jsx`;
+4. add navigation metadata in `features/admin/config/navigation.js`;
+5. add the matching API capability and server authorization; and
+6. test owner/editor behavior, loading, errors, mutations, and unsaved work.
 
-Folders help developers find and safely change code. Production quality also
-depends on validated input, server authorization, reliable persistence, useful
-error handling, accessibility, and tests. More folders alone do not provide those
-properties. This layout keeps one frontend build and deployment; separate
-deployments can be considered if the areas later need independent release cycles.
+Human-facing labels do not need to duplicate backend route names. Keep the API
+contract stable unless an explicit migration is planned.
+
+## Local commands
 
 Run from the repository root:
 
@@ -175,15 +163,26 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
-npm run build
-npm run test:build
 npm run test:e2e
+npm run build:web
+npm run test:build
 ```
 
-The existing TypeScript check covers the backend and shared TypeScript code.
-This frontend is JavaScript/JSX and is checked through lint, the Vite build,
-DOM/SEO tests, and browser tests. Run the production build before browser tests,
-not at the same time: the build rewrites their shared content snapshot.
+The frontend is JavaScript/JSX. It is verified through lint, DOM/SEO tests, Vite
+builds, generated-output checks, and Playwright. Run the build and browser suite
+sequentially because both use the generated content snapshot.
 
-The [API guide](../api/README.md) explains the corresponding server structure;
-[testing](../../docs/testing.md) explains database and browser prerequisites.
+## UI and accessibility
+
+Follow [frontend UI conventions](../../docs/ui-conventions.md). Use semantic
+HTML, visible focus, native controls, stable role/name test locators, and
+reduced-motion behavior. Responsive screenshot review and automation are useful
+evidence, but they are not a full accessibility certification.
+
+## Related documentation
+
+- [Architecture](../../docs/architecture.md)
+- [HTTP API](../../docs/api.md)
+- [Local development](../../docs/development.md)
+- [Testing](../../docs/testing.md)
+- [Deployment](../../docs/deployment.md)

@@ -1,0 +1,179 @@
+# HTTP API
+
+The API is served locally from `http://localhost:3001` and targets
+`https://api.kcfkiit.in` in production. All application endpoints use the
+`/api/v1` prefix; health probes are unversioned.
+
+The implementation and Zod schemas remain the source of truth. This document
+describes the stable route families and cross-cutting behavior rather than
+duplicating every request field.
+
+## Protocol conventions
+
+- Request and response bodies use JSON unless an endpoint explicitly returns
+  CSV.
+- Administrative authentication uses an HTTP-only Better Auth session cookie.
+- Browser requests include credentials.
+- Mutating requests require an exact allowed `Origin`; unknown origins receive
+  `403`.
+- JSON request bodies are limited to 256 KiB.
+- Every response receives an `X-Request-ID`.
+- Successful public GET responses use ETags and CDN caching.
+- Administrative responses, mutations, and errors use `Cache-Control: no-store`.
+
+Validation failures return `422`; malformed JSON returns `400`; unique conflicts
+return `409`; authorization failures return `401` or `403`; unknown endpoints
+return `404`. Unexpected failures return a generic `500` message.
+
+Typical error body:
+
+```json
+{
+  "error": "Validation failed",
+  "issues": []
+}
+```
+
+The `issues` field is present only for schema validation errors.
+
+## Health
+
+| Method | Route           | Authentication | Purpose                                        |
+| ------ | --------------- | -------------- | ---------------------------------------------- |
+| GET    | `/health/live`  | None           | Confirms that the HTTP runtime is responding   |
+| GET    | `/health/ready` | None           | Confirms that the runtime can query PostgreSQL |
+
+Readiness is the deployment and operational smoke-test endpoint.
+
+## Authentication
+
+Better Auth is mounted at `/api/v1/auth/*`. Google social sign-in is protected
+by database-backed rate limiting and Turnstile. The Google callback must match
+the configured `BETTER_AUTH_URL`.
+
+Authentication routes are owned by Better Auth and may evolve with that library.
+Frontend code should use the configured auth client rather than hard-coding
+internal Better Auth endpoints beyond the supported sign-in flow.
+
+## Public routes
+
+Base path: `/api/v1/public`
+
+| Method | Route                        | Purpose                                                         |
+| ------ | ---------------------------- | --------------------------------------------------------------- |
+| GET    | `/site`                      | Complete safe public snapshot, including referenced ready media |
+| GET    | `/pages/:slug`               | One enabled page definition                                     |
+| GET    | `/pillars`                   | Published pillar entries                                        |
+| GET    | `/cases`                     | Case page, case study, and simulator entries                    |
+| GET    | `/members`                   | Filterable, paginated published member entries                  |
+| GET    | `/ticker`                    | Market data with freshness and disclosure information           |
+| POST   | `/simulators/:slug/evaluate` | Evaluate a published simulator challenge                        |
+| POST   | `/inquiries`                 | Persist a consented, verified contact inquiry                   |
+
+`GET /members` supports:
+
+| Query    | Meaning                                              |
+| -------- | ---------------------------------------------------- |
+| `q`      | Case-insensitive search, truncated to 200 characters |
+| `type`   | Exact member type                                    |
+| `team`   | Required team slug                                   |
+| `offset` | Non-negative result offset                           |
+
+Responses contain at most 50 members per page.
+
+Simulator evaluation requires the published revision identity. Correct answers
+and private feedback are never included in ordinary public content payloads.
+
+Inquiry submission uses a request UUID for deduplication and a Turnstile token.
+Persistence succeeds independently of immediate Gmail delivery.
+
+## Administrative routes
+
+Base path: `/api/v1/admin`. Every route requires an authenticated,
+database-backed administrator session.
+
+### Workspace and content
+
+| Method | Route                          | Minimum role | Purpose                          |
+| ------ | ------------------------------ | ------------ | -------------------------------- |
+| GET    | `/me`                          | Editor       | Current actor                    |
+| GET    | `/dashboard`                   | Editor       | Workspace summary                |
+| GET    | `/templates`                   | Editor       | Maintained content templates     |
+| GET    | `/content`                     | Editor       | Active and archived content      |
+| GET    | `/content?includeDeleted=true` | Owner        | Include retained deleted entries |
+| POST   | `/content`                     | Editor       | Create an entry and draft        |
+| PUT    | `/content/:id`                 | Editor       | Save a version-checked draft     |
+| GET    | `/content/:id/revisions`       | Editor       | Immutable revision history       |
+| POST   | `/content/:id/publish`         | Editor       | Publish a saved revision         |
+| POST   | `/content/:id/unpublish`       | Editor       | Remove the live publication      |
+| POST   | `/content/:id/rollback`        | Owner        | Publish from retained history    |
+| POST   | `/content/:id/archive`         | Editor       | Archive an active entry          |
+| POST   | `/content/:id/unarchive`       | Editor       | Restore an archived entry        |
+| DELETE | `/content/:id`                 | Owner        | Retained-history deletion        |
+
+Draft and lifecycle mutations use expected-version checks. A stale editor must
+resolve the conflict rather than overwrite another user's work.
+
+### Media
+
+| Method | Route                   | Minimum role | Purpose                                           |
+| ------ | ----------------------- | ------------ | ------------------------------------------------- |
+| GET    | `/media`                | Editor       | List media assets                                 |
+| POST   | `/media/sign`           | Editor       | Validate metadata and create a provider signature |
+| POST   | `/media/:id/complete`   | Editor       | Verify uploaded provider metadata                 |
+| GET    | `/media/:id/references` | Editor       | List retained content references                  |
+| PATCH  | `/media/:id`            | Editor       | Update allowed metadata                           |
+| DELETE | `/media/:id`            | Owner        | Delete an unreferenced asset                      |
+
+### Inquiries
+
+| Method | Route               | Minimum role | Purpose                |
+| ------ | ------------------- | ------------ | ---------------------- |
+| GET    | `/inquiries`        | Editor       | Paginated inquiry list |
+| GET    | `/inquiries/export` | Editor       | CSV export             |
+| PATCH  | `/inquiries/:id`    | Editor       | Change workflow status |
+| DELETE | `/inquiries/:id`    | Owner        | Delete an inquiry      |
+
+### Access, audit, and jobs
+
+| Method | Route             | Minimum role | Purpose                                         |
+| ------ | ----------------- | ------------ | ----------------------------------------------- |
+| GET    | `/invites`        | Owner        | List invitations and accounts                   |
+| POST   | `/invites`        | Owner        | Create or refresh an invitation and queue email |
+| DELETE | `/invites/:id`    | Owner        | Revoke an invitation                            |
+| PATCH  | `/users/:id`      | Owner        | Change role or enabled state                    |
+| GET    | `/audit`          | Owner        | Read immutable audit events                     |
+| GET    | `/jobs`           | Owner        | Inspect outbox jobs                             |
+| POST   | `/jobs/:id/retry` | Owner        | Retry an eligible failed job                    |
+
+The API prevents owners from accidentally removing their own required access
+where doing so would violate account invariants.
+
+## Cache and resilience behavior
+
+Public GETs use:
+
+```text
+public, max-age=0, s-maxage=30, stale-while-revalidate=30
+```
+
+The browser also retains the last valid public snapshot through transient
+failures. Security-sensitive actions fail closed:
+
+- event links disappear when current enablement cannot be established;
+- inquiry submission reports failure rather than pretending delivery;
+- simulator evaluation requires the API; and
+- administrative data never falls back to a public snapshot.
+
+## Changing the API
+
+When adding or changing an endpoint:
+
+1. update the appropriate feature route and service;
+2. add or update a contract in `packages/contracts` when data crosses package
+   boundaries;
+3. preserve origin, authentication, size-limit, cache, and error behavior;
+4. add HTTP and domain-level tests;
+5. update this route inventory and any affected frontend documentation; and
+6. treat a breaking response change as an explicit migration, not a silent
+   refactor.

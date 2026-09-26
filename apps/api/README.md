@@ -1,70 +1,164 @@
-# API development
+# API application
 
-The API is a Hono application that runs natively in a Cloudflare Worker. The
-same routes can run through the Node adapter for local development, Supertest,
-and Playwright. `src/app.ts` composes HTTP behavior; `src/worker.ts` owns Worker
-`fetch` and `scheduled` events; `src/index.ts` is only the local Node listener.
+`apps/api` contains the KCF HTTP API and scheduled job runtime. The application
+uses Hono and Web Request/Response APIs so the same composition runs in a
+Cloudflare Worker and through a Node adapter for local development and tests.
 
-## Structure and cohesion
+## Entry points
+
+| File              | Responsibility                                                           |
+| ----------------- | ------------------------------------------------------------------------ |
+| `src/app.ts`      | Runtime-neutral Hono middleware, routes, cache policy, and error mapping |
+| `src/worker.ts`   | Cloudflare `fetch` and `scheduled` handlers                              |
+| `src/app.node.ts` | Hono-to-Node adapter                                                     |
+| `src/index.ts`    | Local Node database, auth, server, and shutdown lifecycle                |
+
+Production traffic uses `src/worker.ts`. The Node entrypoint exists for
+development, Supertest, and Playwright; it is not a separate API implementation.
+
+## Structure
 
 ```text
 src/
-  worker.ts                    Cloudflare fetch and cron entrypoints
-  app.ts                       Hono composition (runtime-neutral Web APIs)
-  app.node.ts                  Node HTTP adapter for local development/tests
-  index.ts                     Node connection/listener lifecycle only
-  config/env.ts                Typed variables and secret validation
-  http/                        Cross-cutting composition and cache policy
+  app.ts
+  app.node.ts
+  index.ts
+  worker.ts
+  config/
+    env.ts
+  http/
+    admin.routes.ts
+    health.routes.ts
+    public.routes.ts
+    types.ts
   modules/
-    auth/                      Better Auth, actors, policies
-    content/                   Draft, publish, history, public reads
-    inquiries/                 Public submission and admin management
-    jobs/                      Routes, outbox repository/handlers/processor, retention
-    media/                     Upload, verification and deletion
-    administrators/ audit/ dashboard/ simulators/ ticker/
-  integrations/               Gmail, Cloudinary and Turnstile transports
-  shared/                     Technical primitives with no business ownership
+    administrators/
+    audit/
+    auth/
+    content/
+    dashboard/
+    inquiries/
+    jobs/
+    media/
+    simulators/
+    ticker/
+  integrations/
+    cloudinary.ts
+    gmail.ts
+    turnstile.ts
+  shared/
+    csv.ts
+    security.ts
+    validation.ts
 ```
 
-`http`, `config`, and `integrations` use layer cohesion because their concerns
-are genuinely cross-cutting. `modules` uses feature cohesion: a business change
-stays with the capability that owns it. Within a larger feature, route, service,
-repository, handler, and processor suffixes make technical responsibility clear.
+Business modules use feature cohesion: a content change stays in `content`, an
+inquiry change stays in `inquiries`, and durable job behavior stays in `jobs`.
+Cross-cutting HTTP composition, configuration, provider transport, and technical
+utilities use layer cohesion.
 
-Dependency rules:
+## Dependency rules
 
-- A route calls its own feature service/repository; modules never import another
-  module's routes.
-- Repositories own SQL. Multi-write workflows keep their work in one transaction.
-- Provider transport belongs in `integrations`; business-specific authorization
-  remains in its feature.
-- `shared` cannot contain feature behavior.
-- Better Auth receives the raw Web `Request` before any JSON body is read.
+1. Routes own HTTP parsing, status codes, and response shape.
+2. Services coordinate business workflows.
+3. Repositories and database utilities own SQL and transactions.
+4. Provider calls belong in `integrations`.
+5. `shared` contains technical primitives, not feature behavior.
+6. Modules do not import another module's routes.
+7. Data crossing package or client boundaries uses
+   `packages/contracts`.
+8. Multi-record business changes and their outbox jobs commit in one
+   transaction.
+
+Better Auth must receive the original request before a feature handler parses
+the body. Preserve that middleware ordering in `src/app.ts`.
 
 ## Runtime model
 
-The Worker receives a Hyperdrive binding and creates invocation-scoped PostgreSQL
-clients. Transactions remain pinned to one client; Hyperdrive owns cross-request
-pooling. No migration runs from HTTP or cron.
+The Worker receives `HYPERDRIVE.connectionString` and opens an
+invocation-scoped database client. A request closes its auth and database
+resources in `finally`. Transactions remain pinned to one client; Hyperdrive
+manages connections across invocations.
 
-Successful mutating requests schedule a small outbox drain with `waitUntil`.
-`*/1 * * * *` performs durable recovery and `0 * * * *` performs retention.
-PostgreSQL remains authoritative through `FOR UPDATE SKIP LOCKED`, stale-lease
-recovery, exponential retry, eight-attempt terminal failure, and stable job IDs.
+Successful non-read requests call `waitUntil()` with a small outbox drain.
+Scheduled events provide durable recovery:
 
-## Commands
+- the every-minute schedule processes up to 25 pending jobs;
+- the hourly schedule runs retention and cleanup.
+
+Database job state, not `waitUntil()`, is authoritative. Keep outbox handlers,
+claiming, retry, and retention under `src/modules/jobs`.
+
+## HTTP composition
+
+The application applies:
+
+- secure response headers;
+- request IDs;
+- exact-origin checks;
+- credentialed CORS;
+- 256 KiB JSON body limits;
+- ETags and CDN policy for successful public GETs;
+- database-backed auth and inquiry rate limits; and
+- safe JSON error mapping.
+
+Administrative endpoints are authenticated once at the
+`/api/v1/admin` boundary. Feature routes still enforce owner-only operations
+where required.
+
+See [HTTP API](../../docs/api.md) for the route inventory.
+
+## Local commands
 
 Run from the repository root:
 
 ```sh
-npm run server                   # local Node adapter, loads repository .env
-npm run dev:worker -w @kcf/api  # local workerd runtime through Wrangler
+npm run server
+npm run dev:worker -w @kcf/api
 npm run typecheck
 npm run lint
-npm test                         # includes PostgreSQL integration tests
-npm run build -w @kcf/api        # Node/test adapter compilation
-npm run build:worker -w @kcf/api # Worker compatibility bundle check
+npm test
+npm run test:worker-runtime
+npm run build -w @kcf/api
+npm run build:worker -w @kcf/api
 ```
 
-See [deployment](../../docs/deployment.md), [architecture](../../docs/architecture.md),
-and [testing](../../docs/testing.md).
+`server` uses the Node adapter and root `.env`. `dev:worker` uses Wrangler and
+the local Hyperdrive connection string. Neither command runs migrations.
+
+## Adding a feature
+
+1. Create or extend a directory under `src/modules/<feature>`.
+2. Keep the route, service, repository, and feature-specific types together.
+3. Mount the route through the appropriate public or administrative router.
+4. Add shared request/response schemas to `packages/contracts` when another
+   package consumes them.
+5. Add domain tests and HTTP composition tests.
+6. Document new configuration, endpoints, scheduled behavior, and operational
+   failure modes.
+
+Do not create a permanent timer or a separate background service for API outbox
+work. Use the Worker scheduled handler and PostgreSQL-backed job state.
+
+## Security-sensitive changes
+
+Changes to authentication, origin validation, session handling, provider
+credentials, upload verification, inquiry abuse controls, or public-data
+filtering require:
+
+- negative authorization tests;
+- input and output validation;
+- safe error review;
+- configuration documentation; and
+- staging/provider smoke tests when an external boundary changes.
+
+Never log secrets, OAuth tokens, raw visitor IPs, inquiry bodies, or database
+connection strings.
+
+## Related documentation
+
+- [Architecture](../../docs/architecture.md)
+- [Configuration](../../docs/configuration.md)
+- [Testing](../../docs/testing.md)
+- [Deployment](../../docs/deployment.md)
+- [Operations](../../docs/operations.md)

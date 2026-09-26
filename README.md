@@ -1,10 +1,38 @@
 # KCF Consulting
 
-React/Vite public website and invitation-only administration workspace, backed by Neon PostgreSQL and a Hono API on Cloudflare Workers.
+KCF Consulting is a content-managed public website with an invitation-only
+administration workspace. The repository is an npm monorepo containing a React
+frontend, a Hono API, shared validation contracts, PostgreSQL persistence, and
+Cloudflare Worker deployment configuration.
 
-## Local start
+## System overview
 
-Requires Node.js 24, npm, and Docker Desktop/Compose.
+| Area           | Technology                                              | Responsibility                                                                             |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Public website | React 19, Vite, Cloudflare Workers static assets        | Public pages, SEO output, simulator, member content, and inquiry submission                |
+| Administration | React 19 in the same web application                    | Drafting, publishing, media, inquiries, access, audit, and job management                  |
+| API            | Hono on Cloudflare Workers                              | Authentication, authorization, content, media, inquiries, integrations, and scheduled jobs |
+| Database       | PostgreSQL, Drizzle ORM, Neon, Hyperdrive               | Content history, users, sessions, inquiries, audit records, and durable outbox jobs        |
+| Integrations   | Google OAuth, Gmail API, Cloudinary, Turnstile, Finnhub | Sign-in, transactional email, media, abuse prevention, and market data                     |
+
+The production topology targets two Workers:
+
+- `kcf-web` serves `kcfkiit.in`.
+- `kcf-api` serves `api.kcfkiit.in`.
+
+Deployment configuration is committed, but a successful configuration does not
+by itself prove that production is live. Confirm deployment state with the
+release and smoke-test procedures in
+[the deployment guide](docs/deployment.md).
+
+## Prerequisites
+
+- Node.js 24
+- npm
+- Docker Desktop or another Docker Compose implementation
+- Google Chrome when running the browser test suite
+
+## Quick start
 
 ```sh
 npm ci
@@ -15,41 +43,65 @@ npm run db:seed
 npm run dev:all
 ```
 
-On PowerShell, use `Copy-Item .env.example .env` instead of `cp`. Open [the website](http://localhost:5173) and [admin](http://localhost:5173/admin). API health: [ready](http://localhost:3001/health/ready). Seeding preserves existing entries and creates no fabricated members.
+On PowerShell, copy the environment file with:
 
-To sign in, configure a Google web OAuth client in `.env`, set its callback to `http://localhost:3001/api/v1/auth/callback/google`, then run:
-
-```sh
-npm run admin:invite -- your-google-email@example.com
+```powershell
+Copy-Item .env.example .env
 ```
 
-Sign in within seven days. There is no development password or authentication bypass. The initial owner can invite editors/owners through Admin → admins. Both bootstrap and admin invitations queue an email; the API worker must be running to deliver it. Use localhost consistently during OAuth. Cloudinary and Gmail sender credentials are required for real uploads and email delivery; inquiries remain stored if email is unavailable. See [Gmail setup](docs/deployment.md#gmail-sender-setup) for the separate mail OAuth credentials.
+Local services:
 
-## Daily workflow
+| Service        | URL                                |
+| -------------- | ---------------------------------- |
+| Public website | http://localhost:5173              |
+| Administration | http://localhost:5173/admin        |
+| API readiness  | http://localhost:3001/health/ready |
 
-For optional fictional local data, run `npm run db:demo`. This fills the member/team directory, demo cases, revision history, inquiries, media placeholders and a safely expired editor invitation. It preserves existing content, is repeatable, and refuses production/remote databases. Demo email jobs cannot send messages even when retried. Media placeholders are bundled local files, not CDN uploads. Never promote demo entries to production.
+The default environment is sufficient for local content development. Google
+sign-in, Cloudinary uploads, and real Gmail delivery require provider
+credentials. See [local development](docs/development.md) and
+[configuration](docs/configuration.md) before enabling those integrations.
 
-Admin → content → choose a collection → create/select → edit → Save draft → Publish saved revision. Order and enabled flags are versioned with the payload. Other users' changes produce a conflict instead of silently overwriting. Owners can restore and publish a historical revision.
+## Common commands
 
-Members, Teams, Case studies, Simulator cases and Radar hotspots have Active/Archived views shared by owners and editors. Archiving only cleans up the admin workspace; published content stays live. Restore from the archive before editing. Owners can delete entries from the website and inspect their retained, read-only histories in Deleted. Individual revisions cannot be deleted. Revision history shows who wrote, saved and published each revision using email addresses; unknown authors of legacy publications are labelled rather than inferred.
+| Command                           | Purpose                                                       |
+| --------------------------------- | ------------------------------------------------------------- |
+| `npm run dev:all`                 | Run the Node API adapter and Vite frontend                    |
+| `npm run dev`                     | Run only the frontend                                         |
+| `npm run server`                  | Run only the Node API adapter                                 |
+| `npm run db:migrate`              | Apply committed database migrations                           |
+| `npm run db:seed`                 | Insert the checked-in, idempotent base content                |
+| `npm run db:demo`                 | Add fictional local-only demonstration data                   |
+| `npm run admin:invite -- <email>` | Create or refresh an administrator invitation                 |
+| `npm run lint`                    | Run Oxlint across application, package, test, and script code |
+| `npm run typecheck`               | Run the repository TypeScript check                           |
+| `npm test`                        | Run unit, DOM, HTTP, and PostgreSQL integration tests         |
+| `npm run test:worker-runtime`     | Verify the API in the local Workers runtime                   |
+| `npm run test:e2e`                | Run Playwright browser workflows                              |
+| `npm run build`                   | Build the frontend, static routes, and Node API output        |
+| `npm run test:build`              | Verify generated static output                                |
+| `npm run build:workers`           | Build the project and dry-run the API Worker bundle           |
 
-Site settings control every event CTA. Disabled actions are removed from the DOM; actions also fail closed while the public API is unavailable. Published content updates through the API (30-second browser refresh, short CDN cache); a queued Cloudflare hook refreshes static metadata and the bundled outage snapshot.
+Never run `db:demo` against a shared or production database. The script contains
+explicit safety checks, but operators remain responsible for verifying
+`DATABASE_URL` before any database command.
 
-Members are public directory entries, not accounts. Connect is a real persisted inquiry form. Newsletter signup has been removed. Public content never includes simulator answer keys or private notification recipients.
+## Documentation
 
-## Commands
+Start with the [documentation index](docs/README.md).
 
-| Command                          | Purpose                                                    |
-| -------------------------------- | ---------------------------------------------------------- |
-| `npm run dev:all`                | API and Vite together                                      |
-| `npm run db:migrate` / `db:seed` | Apply committed SQL / idempotent initial content           |
-| `npm run db:generate`            | Generate SQL after changing Drizzle schema                 |
-| `npm run lint` / `typecheck`     | Code and backend/shared type checks                        |
-| `npm test`                       | PostgreSQL integration, SSR/DOM, SEO and geometry tests    |
-| `npm run test:e2e`               | Real-browser admin/public flows and real session rejection |
-| `npm run build`                  | Public snapshot, web/static routes, TypeScript API         |
-| `npm start`                      | Compiled API; run migrations before starting               |
+- [Local development](docs/development.md)
+- [Configuration reference](docs/configuration.md)
+- [System architecture](docs/architecture.md)
+- [HTTP API](docs/api.md)
+- [Testing strategy](docs/testing.md)
+- [Continuous integration](docs/continuous-integration.md)
+- [Deployment](docs/deployment.md)
+- [Operations](docs/operations.md)
+- [Frontend conventions](docs/ui-conventions.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
-Browser tests use Chrome: `npx playwright install chrome`. Tests create and drop uniquely named `kcf_test_*` databases; never point `TEST_DATABASE_URL` at production.
-
-See [frontend structure and learning guide](apps/web/README.md), [API development and structure](apps/api/README.md), [architecture and content inventory](docs/architecture.md), [deployment and provider setup](docs/deployment.md), [testing](docs/testing.md), and [CI](docs/continuous-integration.md).
+Component-specific guidance is available in the
+[web application README](apps/web/README.md) and
+[API README](apps/api/README.md).

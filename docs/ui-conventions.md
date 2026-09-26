@@ -1,4 +1,8 @@
-# UI identification and semantics
+# Frontend UI conventions
+
+These conventions apply to the public website and administration workspace.
+They define durable semantic, accessibility, ownership, and test-selector rules;
+page-specific visual work belongs with the feature that owns it.
 
 ## Naming contract
 

@@ -1,97 +1,216 @@
-# Backend and content architecture
+# System architecture
 
-## Ownership and layout
+KCF Consulting is a single repository with two deployable applications and two
+shared packages. Business content is managed through the web administration
+workspace, persisted in PostgreSQL, and served through the API to the public
+site.
 
-```text
-apps/web       Existing React/Vite public views plus /admin
-apps/api       Hono Worker, Better Auth, publication, media, inquiry/outbox services
-packages/contracts  Versioned, strict Zod payload and request schemas
-packages/db    Drizzle tables, committed SQL migrations, seed and bootstrap tools
-infra          PostgreSQL 17 Docker Compose
-scripts        Safe public snapshot and route/SEO generation
+## System context
+
+```mermaid
+flowchart LR
+  Visitor[Public visitor] --> Web[kcf-web Worker]
+  Admin[Invited administrator] --> Web
+  Web --> API[kcf-api Worker]
+  API --> Hyperdrive[Cloudflare Hyperdrive]
+  Hyperdrive --> Neon[(Neon PostgreSQL)]
+  API --> Google[Google OAuth]
+  API --> Cloudinary[Cloudinary]
+  API --> Gmail[Gmail API]
+  API --> Turnstile[Cloudflare Turnstile]
+  API --> Market[Market data providers]
+  API --> Hook[Frontend deployment hook]
 ```
 
-The API uses feature modules under `apps/api/src/modules`, with related routes and
-services kept together. `app.ts` composes the Hono HTTP stack; `worker.ts` handles
-Cloudflare fetch and scheduled events; `index.ts` is the local Node adapter.
-Shared HTTP behavior, provider integrations, and configuration have separate
-directories. See the [API development guide](../apps/api/README.md)
-for the directory map, dependency conventions, and middleware ordering.
+The browser never connects directly to PostgreSQL or trusted provider secrets.
+All authorization and provider verification occur in the API.
 
-The frontend has matching `features/public-site` and `features/admin` areas.
-Each owns its screens, UI, and helpers; `shared` contains the API client and
-verification widget used by both. `app` selects the area and attaches public
-content state only to public routes. See the [frontend learning guide](../apps/web/README.md)
-for the old-to-new structure, ownership rules, and a request walkthrough.
+## Repository boundaries
 
-PostgreSQL is the source of truth. Production uses Neon through a Cloudflare
-Hyperdrive binding and a separate direct migration URL. A static-assets Worker
-hosts the web bundle; a Hono Worker hosts the API and outbox schedules. Cloudinary
-stores public images; Gmail API delivers transactional messages using a dedicated
-sender OAuth client and refresh token, separate from admin sign-in.
+| Path                 | Responsibility                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `apps/web`           | React/Vite public website and administration workspace                                |
+| `apps/api`           | Hono HTTP API, Worker entrypoint, Node adapter, integrations, and scheduled work      |
+| `packages/contracts` | Strict Zod schemas and shared domain types                                            |
+| `packages/db`        | Drizzle schema, migrations, seed content, and database utilities                      |
+| `scripts`            | Public snapshot preparation, static route generation, and Worker runtime verification |
+| `tests`              | Unit, DOM, HTTP, integration, build, and browser tests                                |
+| `infra`              | Local PostgreSQL Compose configuration                                                |
+| `.github/workflows`  | Verification and production deployment automation                                     |
 
-## Admin content inventory
+Business capabilities use feature cohesion: authentication, content, inquiries,
+media, administrators, jobs, simulators, and ticker logic live in separate API
+modules. Cross-cutting concerns such as HTTP composition, configuration,
+provider transports, and technical utilities remain in shared layers.
 
-| Collection             | Editable business data                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| site-settings (owner)  | Identity, logo/social image, URLs, email/social/legal links, footer, intro, 404 copy, event enabled/label/HTTPS URL                |
-| page                   | Fixed route ID/path, visibility, navigation labels, title, description, schema type, optional social image                         |
-| home                   | Hero/status/copy/badges, pillar introduction, radar badges, CTA copy                                                               |
-| pillar                 | Icon choice, title/tag/descriptions, highlights, timeline, order and visibility                                                    |
-| radar-hotspot          | Location, label, metric, tag, category, review marker                                                                              |
-| marquee-item           | Label, emphasis, order and visibility                                                                                              |
-| case-page / case-study | Page copy, client/industry, metric, overview, tags, impacts, cover                                                                 |
-| simulator-case         | Scenario, difficulty, questions, options, one correct answer each, server-only feedback                                            |
-| ticker-config          | Enablement, supported IN/US symbol watchlists, disclosure; never editable prices                                                   |
-| member-page / team     | Page/empty-state copy, team name/description                                                                                       |
-| member                 | Slug, name, role/type, cohort/year, biography, skills, teams, credits, placements, image, links, featured, ordering and visibility |
-| connect-page           | Copy, audiences, contact channels, confirmation, private notification recipients                                                   |
+The web application follows the same ownership principle. Public and
+administration features own their pages and internal UI, while the application
+shell and truly cross-feature API client remain outside either feature.
 
-All collections also support a needsReview marker. Existing unsupported claims are flagged, not replaced with invented achievements. Member seeds are deliberately empty. Copy is plain text rendered through React escaping; raw HTML is not accepted/rendered. Layout, CSS classes, globe geometry, animations and accessibility mechanics remain code-owned.
+## Runtime entrypoints
 
-## Database and publication
+### Web
 
-Better Auth owns user/account/session/verification tables. Application tables are admin_invites, content_entries, content_revisions, media_assets, inquiries, audit_logs, outbox_jobs and rate_limits.
+`apps/web/src/main.jsx` mounts the React router.
+`apps/web/src/app/App.jsx` selects the public site or administration workspace.
+The production build produces static assets in `apps/web/dist`; Cloudflare's
+static-assets Worker serves them.
 
-Entries have stable UUIDs and immutable unique type/slug pairs. Each explicit draft save creates a new schema-versioned JSONB revision; typing unsaved changes in the browser does not create history. Publish locks the entry, checks its expected version, validates content/media, archives the old publication, creates the new publication, audits and enqueues a deploy job in one transaction. A partial unique index guarantees at most one published revision per entry. Rollback creates a new publication; historical payloads remain immutable. Unpublish archives the live revision and records a new unpublished revision with the acting user's attribution. Ordering and visibility belong to revisions, so drafts cannot leak through metadata.
+The public build can fetch published content from `PUBLIC_API_URL`, validate and
+sanitize the payload, generate route-specific HTML, and embed an outage fallback
+snapshot. Runtime API polling updates content without waiting for a frontend
+build. Search-engine metadata changes become crawlable after the queued
+frontend deployment completes.
 
-Revisions snapshot author email separately from publisher and acting-user emails. Publishing retains the source draft's writer and records the publisher; source_revision_id links back to that draft or restored version. The admin history includes these emails and action timestamps, including old publications that are no longer live. Migration 0004 treats pre-existing publication authors as publishers, marking unknown original writers honestly instead of guessing. Known seed/demo actors display as system content. Attribution is never included in public snapshots.
+The `/members` URL currently renders the Coming Soon screen internally. The
+member page implementation and public member API remain in place for later
+activation; there is no redirect to a separate `/coming-soon` route.
 
-Members, Teams, Case studies, Simulator cases and Radar hotspots have shared entry-level archives. Owners and editors can archive/restore; archived entries leave active content lists and dashboard summaries but remain published until separately unpublished or deleted. Archived entries must be restored before edits/publication. Archive/restore actions increment the entry's concurrency version and are audited, without rewriting content revisions.
+### API
 
-Only owners can delete these five collection types. Deletion is a retained-history removal: deleted_at is set, any live revision is unpublished, a rebuild is queued, and the event is audited atomically. Owners can inspect read-only histories in the Deleted view; deleted entries cannot be edited or republished. Slugs remain reserved, preventing reseeding from recreating a deleted entry. Historical media references remain protected. No API or UI allows deleting individual revisions. Required singleton settings cannot be archived or deleted.
+| File                       | Runtime responsibility                                           |
+| -------------------------- | ---------------------------------------------------------------- |
+| `apps/api/src/app.ts`      | Runtime-neutral Hono composition using Web Request/Response APIs |
+| `apps/api/src/worker.ts`   | Cloudflare `fetch` and `scheduled` handlers                      |
+| `apps/api/src/app.node.ts` | Node HTTP adapter used by local development and tests            |
+| `apps/api/src/index.ts`    | Node database, auth, listener, and shutdown lifecycle            |
 
-Owner: all actions, global settings, invites/access, audit, rollback, collection/inquiry/media deletion and deleted-content history. Editor: content drafts/publish/unpublish, shared archive/restore, media uploads/metadata, inquiry management and CSV. Admin sessions are Google-only, HTTP-only, verified against the database on each request. New users require a live invitation; disabling an account revokes its sessions.
+Worker requests create invocation-scoped PostgreSQL clients from
+`HYPERDRIVE.connectionString`. Transactions stay pinned to one database client;
+Hyperdrive provides cross-invocation connection management. Migrations never run
+inside HTTP or cron handlers.
 
-## API surface
+## Request flow
 
-Public /api/v1/public: GET site, pages/:slug, pillars, cases, members, ticker; POST simulators/:slug/evaluate, inquiries. Members supports q/type/team/offset. Simulator evaluation requires the published revision ID and rejects stale challenges. Site is a single safe public snapshot; answer/feedback flags and notification recipients are stripped.
+1. A request enters the API through the Worker or Node adapter.
+2. Global middleware adds security headers and a request ID.
+3. Exact-origin validation rejects unapproved origins. Mutating requests require
+   an Origin header.
+4. CORS, request-size limits, cache policy, and ETags are applied by route
+   family.
+5. Better Auth receives the original request before feature handlers parse JSON.
+6. Public or authenticated feature routes validate input and call their service
+   or repository logic.
+7. Errors use a safe JSON envelope; unexpected server details are logged rather
+   than exposed.
 
-Admin /api/v1/admin: me, dashboard, templates, content (POST, GET, PUT/DELETE :id), :id/revisions and :id/publish|unpublish|rollback|archive|unarchive; media sign/complete/references/metadata/delete; inquiries list/export/status/delete; invites and users/access; audit; jobs and retry. GET content?includeDeleted=true is owner-only. Archive/unarchive/delete require expectedVersion just like content edits. Mutations require an exact allowed Origin. Auth is /api/v1/auth/*; health probes are /health/live and /health/ready.
+Public successful GET responses allow 30 seconds of CDN freshness plus 30
+seconds of stale revalidation. Administrative responses, errors, and public
+mutations are `no-store`.
 
-Public GETs have strong ETags and 30-second CDN freshness plus 30-second stale revalidation. Admin, errors and public POSTs are no-store. Browser snapshots refresh every 30 seconds/on focus, retaining content on outages. Event links fail closed if freshness cannot be established; simulator answers require the API.
+## Authentication and authorization
 
-## Media, inquiries and jobs
+Administration is invitation-only and uses Google OAuth through Better Auth.
+There is no local password or production authentication bypass.
 
-Signed direct browser uploads support JPEG/PNG/WebP/AVIF up to 10 MB. The API checks metadata before signing and independently reads Cloudinary metadata on completion; mismatches/oversize are destroyed. SVG and executables are rejected. Alt text is required at publication. Assets referenced anywhere in retained revision history cannot be deleted, preserving rollback safety. Abandoned uploads are cleaned after one day. Only public website assets belong in this CDN.
+- A valid, unexpired invitation is required for the first sign-in.
+- The session cookie is HTTP-only and verified against database state on each
+  administrative request.
+- Disabling an account invalidates its administrative access.
+- Owners manage settings, access, audit, rollback, deletion, and failed jobs.
+- Editors manage ordinary content, archives, media metadata, and inquiry status
+  within server-enforced limits.
 
-Inquiries require consent, an allowed audience, honeypot and Turnstile. A peppered IP hash supports database-backed abuse limits; raw visitor IPs and user agents are not saved by the application. Request UUIDs deduplicate submissions. The inquiry and two email jobs commit before returning success; browser retries never depend on email availability.
+Frontend visibility is not an authorization boundary. Every privileged action is
+checked again in the API.
 
-The API Worker's `waitUntil` drain and every-minute cron both use PostgreSQL
-`SKIP LOCKED`, leases, exponential retry and eight-attempt failure states. The
-cron is authoritative recovery; `waitUntil` only reduces latency. Gmail
-authorization/permission and malformed-message failures fail immediately;
-transient failures retry, honoring Retry-After. Owners can retry failures.
-Message IDs are stable per outbox job and Gmail response IDs are recorded in
-completed job payloads. Gmail has no send idempotency key: an uncertain response
-or crash after Gmail accepts a message can produce a duplicate on retry.
+## Content and publication model
 
-Invitations and their email jobs commit atomically, including the bootstrap owner invitation. Reissuing an invitation gives it a fresh ID; queued jobs recheck the invitation before sending and skip revoked, expired, accepted or superseded invitations. The email links to the trusted ADMIN_APP_URL; Google sign-in and the invitation record still control access. A revocation after the worker's check cannot recall an in-flight email, but the revoked invitation cannot grant access.
+PostgreSQL is the source of truth. Better Auth owns user, session, account, and
+verification tables. Application tables store:
 
-Default retention is 12 months for inquiry data and related email jobs; completed jobs expire after 30 days. Review Gmail Sent mail, provider/platform access-log and backup retention separately: application retention cannot delete those copies.
+- administrator invitations;
+- stable content entries and immutable content revisions;
+- media assets;
+- inquiries;
+- audit records;
+- durable outbox jobs; and
+- database-backed rate limits.
 
-## Static content
+Each content entry has a stable UUID and unique type/slug identity. Saving a
+draft creates a schema-versioned JSONB revision. Publishing performs validation,
+checks the expected entry version, replaces the active publication, records
+audit information, and queues a frontend deployment job in one transaction.
+Only one published revision can exist for an entry.
 
-Builds fetch PUBLIC_API_URL when configured, fail safely if unavailable, remove private payloads, generate canonical HTML per enabled route, sitemap, Open Graph and JSON-LD, and embed a public fallback snapshot. A checked-in snapshot supports first boot without an API. Only /admin and /admin/* rewrite to admin.html; unknown public routes keep a real static 404. Runtime edits do not wait for a frontend build; crawlable metadata waits for the queued deployment.
+Rollback creates a new publication from historical content; it does not mutate
+history. Unpublishing records a new lifecycle revision. Ordering and enabled
+state belong to revisions, preventing draft metadata from leaking publicly.
 
-The original globe layout/geometry code lives in apps/web/src/features/public-site/lib, with its tests retained. The legacy standalone stock proxy has been consolidated into apps/api; no second unauthenticated administration server exists.
+Archive and delete are separate operations:
+
+- archive removes an entry from the active administration view but does not
+  unpublish it;
+- restore returns it to the active workspace;
+- owner-only deletion unpublishes the entry while retaining read-only revision
+  history and reserving its slug; and
+- individual revisions are never deleted through the application.
+
+## Managed content
+
+| Content type                    | Managed information                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| `site-settings`                 | Identity, links, footer contacts, legal copy, and the shared event action           |
+| `page`                          | Route metadata, visibility, navigation labels, titles, descriptions, and SEO schema |
+| `home`                          | Hero, status, introductory copy, badges, and CTA copy                               |
+| `pillar`                        | Titles, descriptions, highlights, timeline, order, and visibility                   |
+| `radar-hotspot`                 | Location, label, metric, category, and review state                                 |
+| `marquee-item`                  | Label, emphasis, order, and visibility                                              |
+| `case-page`, `case-study`       | Case-page copy, client context, metrics, tags, impacts, and media                   |
+| `simulator-case`                | Scenario, questions, choices, correct answers, and server-only feedback             |
+| `ticker-config`                 | Enablement, symbol lists, and disclosure text                                       |
+| `member-page`, `team`, `member` | Directory copy, people, teams, skills, media, links, order, and visibility          |
+| `connect-page`                  | Inquiry copy, audiences, contact channels, confirmations, and private recipients    |
+
+Content is plain structured data. React performs escaping; raw editable HTML is
+not part of the content model. Layout, component behavior, animations,
+accessibility mechanics, and styling remain code-owned.
+
+The event action is one shared setting. When disabled or when content freshness
+cannot be established, event links must not render anywhere in the public
+interface.
+
+## Media and inquiries
+
+The browser uploads media directly to Cloudinary using a short-lived signature.
+The API validates the requested metadata before signing and independently checks
+provider metadata on completion. JPEG, PNG, WebP, and AVIF are supported up to
+10 MB. SVG and executable formats are rejected. Media referenced by any retained
+revision cannot be deleted.
+
+Inquiry submission requires consent, an allowed audience, a honeypot check, and
+Turnstile verification. The application stores a peppered IP hash for abuse
+controls rather than a raw visitor IP or user agent. The inquiry and email jobs
+commit before the API returns success, so provider availability does not decide
+whether the inquiry is retained.
+
+## Durable jobs and scheduled work
+
+Outbox logic remains in `apps/api/src/modules/jobs`.
+
+- A successful mutation asks `waitUntil()` to process a small batch for low
+  latency.
+- The every-minute cron processes pending/retryable jobs and recovers stale
+  leases.
+- The hourly cron performs retention and queues cleanup work.
+- PostgreSQL status, lease timestamps, retry times, and attempt counters are the
+  durable state.
+- `FOR UPDATE SKIP LOCKED` allows safe concurrent claimers.
+
+`waitUntil()` is an optimization, not the recovery mechanism. The scheduled
+Worker and database state are authoritative.
+
+## Architectural invariants
+
+Changes must preserve these boundaries:
+
+1. The browser does not receive secrets or trusted provider credentials.
+2. Contracts validate data at application boundaries.
+3. Routes own HTTP concerns; repositories own SQL; services coordinate business
+   workflows; integrations own provider transport.
+4. Multi-record business changes and their outbox work commit atomically.
+5. Public payloads exclude simulator answers, notification recipients,
+   attribution emails, and administrative metadata.
+6. Scheduled recovery does not depend on a continuously running Node process.
+7. Local verification, Worker dry runs, and provider smoke tests are reported as
+   different levels of evidence.
