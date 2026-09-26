@@ -3,7 +3,7 @@
 The production target is a two-Worker Cloudflare deployment backed by Neon
 PostgreSQL:
 
-- `kcf-web` serves the built web assets on `kcfkiit.in`.
+- `kcf-website` serves the built web assets on `kcfkiit.in`.
 - `kcf-api` runs the Hono API and scheduled handlers on `api.kcfkiit.in`.
 
 GitHub Actions is the normal release path. Manual Wrangler deployment is an
@@ -15,7 +15,7 @@ operational fallback, not a separate release process.
 | ------------------------------- | -------------------------------------------------------------------------------------- |
 | GitHub `production` environment | Cloudflare deployment credentials, direct migration URL, and public Turnstile site key |
 | Cloudflare `kcf-api` Worker     | Runtime application secrets and Hyperdrive binding                                     |
-| Cloudflare `kcf-web` Worker     | Built static assets and the public custom domain                                       |
+| Cloudflare `kcf-website` Worker | Built static assets and the public custom domain                                       |
 | Neon                            | PostgreSQL database, roles, backups, and direct migration access                       |
 | Google Cloud                    | Administrator OAuth client and separate Gmail sender OAuth client                      |
 | Cloudinary                      | Public website media                                                                   |
@@ -240,7 +240,8 @@ The workflow in `.github/workflows/ci.yml`:
 4. smoke-tests API readiness;
 5. builds the frontend with production origins and the Turnstile site key;
 6. deploys the web Worker when required; and
-7. smoke-tests the web origin.
+7. verifies that both production origins serve the exact Git commit deployed by
+   the workflow.
 
 When both areas change, the web deployment waits for the API deployment gate.
 Documentation-only and test-only changes verify without deploying either Worker.
@@ -261,7 +262,7 @@ Use this sequence:
 5. Deploy `kcf-api`.
 6. Verify liveness, readiness, auth callback, cookies, CORS, one media lifecycle,
    Gmail delivery, and scheduled-job recovery.
-7. Build and deploy `kcf-web` with the production API, site, and Turnstile
+7. Build and deploy `kcf-website` with the production API, site, and Turnstile
    values.
 8. Verify canonical HTML, public content, `/admin` direct loading, the real 404,
    inquiry submission, simulator evaluation, and the shared event setting.

@@ -81,15 +81,22 @@ scripts.
 
 1. checks out and installs only when an API-related path changed;
 2. runs migrations through `DIRECT_DATABASE_URL`;
-3. deploys `apps/api/wrangler.jsonc`; and
-4. polls `/health/ready`.
+3. deploys `apps/api/wrangler.jsonc` with the Git commit SHA;
+4. polls `/health/ready`; and
+5. confirms `/health/release` reports the exact commit being released.
 
 `deploy-web` runs only for web-related changes:
 
 1. builds current public content and static routes using production origins;
 2. injects the public Turnstile site key;
-3. deploys `apps/web/wrangler.jsonc`; and
-4. polls the public site root.
+3. writes a commit-specific marker into the static build;
+4. deploys `apps/web/wrangler.jsonc`; and
+5. confirms the commit-specific marker is served through the production domain.
+
+A successful Wrangler upload alone is not considered a successful release. The
+job remains unsuccessful until the configured production hostname serves the
+exact commit from that workflow run. This detects a custom domain attached to a
+different Worker, propagation failures, and stale production traffic.
 
 Both jobs use the GitHub `production` environment. Required values are listed in
 [configuration](configuration.md).

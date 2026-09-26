@@ -7,13 +7,15 @@ Use [deployment](deployment.md) for provisioning and release steps.
 
 | Service             | Primary check                                | Dependency                                 |
 | ------------------- | -------------------------------------------- | ------------------------------------------ |
-| `kcf-web`           | `GET https://kcfkiit.in/`                    | Cloudflare static assets and API content   |
+| `kcf-website`       | `GET https://kcfkiit.in/`                    | Cloudflare static assets and API content   |
 | `kcf-api` liveness  | `GET https://api.kcfkiit.in/health/live`     | Worker runtime                             |
 | `kcf-api` readiness | `GET https://api.kcfkiit.in/health/ready`    | Worker runtime, Hyperdrive, and PostgreSQL |
 | Scheduled jobs      | Admin → Background jobs and Worker cron logs | API Worker, PostgreSQL, and providers      |
 
-Liveness confirms that the process can answer. Readiness performs `SELECT 1` and
-is the correct check for deployment gating.
+Liveness confirms that the process can answer. Readiness performs `SELECT 1`.
+Release verification additionally requires `/health/release` and the web release
+marker to match the workflow's exact Git commit; an HTTP 200 from an older
+deployment is not sufficient.
 
 ## Routine checks
 

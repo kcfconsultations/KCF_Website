@@ -111,9 +111,27 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config apps/api/wrangler.jsonc
+          command: deploy --config apps/api/wrangler.jsonc --var KCF_RELEASE_SHA:${{ github.sha }}
       - if: needs.changes.outputs.api == 'true'
         run: curl --fail --retry 8 --retry-delay 5 "$PRODUCTION_API_ORIGIN/health/ready"
+      - if: needs.changes.outputs.api == 'true'
+        name: Verify the API release reached production
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          for attempt in {1..12}; do
+            deployed_sha="$(curl --silent --show-error --fail \
+              --header 'Cache-Control: no-cache' \
+              "$PRODUCTION_API_ORIGIN/health/release?attempt=$attempt" \
+              | jq --raw-output '.commit' 2>/dev/null || true)"
+            if [ "$deployed_sha" = "$RELEASE_SHA" ]; then
+              echo "Verified API release $RELEASE_SHA"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production API is not serving release $RELEASE_SHA"
+          exit 1
 
   deploy-web:
     needs: [changes, verify, deploy-api]
@@ -134,9 +152,31 @@ jobs:
           PUBLIC_SITE_URL: ${{ env.PRODUCTION_WEB_ORIGIN }}
           VITE_API_BASE_URL: ${{ env.PRODUCTION_API_ORIGIN }}
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+      - name: Stamp the web release
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p apps/web/dist/deployments
+          printf '%s\n' "$RELEASE_SHA" > "apps/web/dist/deployments/$RELEASE_SHA.txt"
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config apps/web/wrangler.jsonc
-      - run: curl --fail --retry 8 --retry-delay 5 "$PRODUCTION_WEB_ORIGIN/"
+      - name: Verify the web release reached production
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          marker_url="${PRODUCTION_WEB_ORIGIN%/}/deployments/$RELEASE_SHA.txt"
+          for attempt in {1..12}; do
+            deployed_sha="$(curl --silent --show-error --fail \
+              --header 'Cache-Control: no-cache' \
+              "$marker_url?attempt=$attempt" || true)"
+            if [ "$deployed_sha" = "$RELEASE_SHA" ]; then
+              echo "Verified web release $RELEASE_SHA"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production website is not serving release $RELEASE_SHA"
+          exit 1

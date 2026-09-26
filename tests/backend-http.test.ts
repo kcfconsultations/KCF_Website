@@ -114,6 +114,10 @@ test("health, unknown routes and parser errors keep their response contracts", a
   const app = createApp(db, anonymous);
   await request(app).get("/health/live").expect(200, { status: "ok" });
   assert.equal(probes, 0);
+  await request(app)
+    .get("/health/release")
+    .expect(200, { commit: "development" });
+  assert.equal(probes, 0);
   await request(app).get("/health/ready").expect(200, { status: "ready" });
   assert.equal(probes, 1);
   for (const path of ["/missing", "/api/v1/public/missing"]) {

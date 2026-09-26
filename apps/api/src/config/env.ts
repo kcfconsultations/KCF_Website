@@ -40,6 +40,9 @@ const env = z
       .string()
       .default("1x0000000000000000000000000000000AA"),
     CLOUDFLARE_DEPLOY_HOOK: z.string().default(""),
+    KCF_RELEASE_SHA: z
+      .union([z.string().regex(/^[0-9a-f]{40}$/), z.literal("development")])
+      .default("development"),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   })
   .parse(process.env);

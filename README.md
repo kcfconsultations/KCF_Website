@@ -17,7 +17,7 @@ Cloudflare Worker deployment configuration.
 
 The production topology targets two Workers:
 
-- `kcf-web` serves `kcfkiit.in`.
+- `kcf-website` serves `kcfkiit.in`.
 - `kcf-api` serves `api.kcfkiit.in`.
 
 Deployment configuration is committed, but a successful configuration does not

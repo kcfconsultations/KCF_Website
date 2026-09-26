@@ -9,7 +9,7 @@ site.
 
 ```mermaid
 flowchart LR
-  Visitor[Public visitor] --> Web[kcf-web Worker]
+  Visitor[Public visitor] --> Web[kcf-website Worker]
   Admin[Invited administrator] --> Web
   Web --> API[kcf-api Worker]
   API --> Hyperdrive[Cloudflare Hyperdrive]
