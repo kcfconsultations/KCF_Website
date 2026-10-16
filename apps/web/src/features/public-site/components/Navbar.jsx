@@ -1,11 +1,11 @@
-import {useSite,useEntries,EventAction,EventLabel,EventSlot} from '../content/ContentProvider.jsx';
+import { useSite, useEntries, EventAction, EventLabel, EventSlot } from '../content/ContentProvider.jsx';
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X, ArrowRight, ChevronRight, Briefcase, Users, Home, Mail, Sparkles } from 'lucide-react';
 
-
 export default function Navbar({ onOpenContact }) {
-  const site=useSite();const pages=useEntries('page');
+  const site = useSite();
+  const pages = useEntries('page');
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -17,20 +17,24 @@ export default function Navbar({ onOpenContact }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const icons={home:Home,cases:Briefcase,members:Users,connect:Mail};
-  const navTabs=pages.filter(p=>p.enabled).map(p=>({...p,icon:icons[p.id]}));
+  const icons = { home: Home, cases: Briefcase, members: Users, connect: Mail };
+  const navTabs = pages.filter((p) => p.enabled).map((p) => ({ ...p, icon: icons[p.id] }));
 
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
   };
 
   return (
-    <header data-component="site-header" className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-      isScrolled ? 'bg-[#070709]/85 backdrop-blur-xl border-b border-zinc-800/80 py-3 shadow-2xl' : 'bg-transparent py-4'
-    }`}>
+    <header
+      data-component="site-header"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled
+          ? 'bg-[#070709]/92 backdrop-blur-xl border-b border-zinc-800/80 py-3 shadow-[0_4px_30px_rgba(0,0,0,0.8)]'
+          : 'bg-[#070709]/60 backdrop-blur-md border-b border-white/[0.06] py-3.5'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between">
-        
-        {/* Left Side (Static Brand): KCF Logo, KCF, and Katalyst Consulting Forum */}
+        {/* Left Side: Brand Identity */}
         <Link
           to="/"
           data-part="brand-home"
@@ -38,78 +42,89 @@ export default function Navbar({ onOpenContact }) {
           onClick={closeMobileMenu}
           className="flex items-center gap-3 cursor-pointer select-none shrink-0 group md:justify-self-start"
         >
-          <span className="relative w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 transition-all duration-300 shadow-md">
-            <img 
-              src={site.logoUrl} 
-              alt="KCF Logo" 
-              className="w-7 h-7 object-contain group-hover:scale-105 transition-transform duration-300"
+          <span className="relative w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 group-hover:shadow-[0_0_15px_rgba(255,46,46,0.3)] transition-all duration-300 shadow-md">
+            <img
+              src={site.logoUrl}
+              alt="KCF Logo"
+              className="w-6 h-6 object-contain group-hover:scale-105 transition-transform duration-300"
             />
-            <span aria-hidden="true" className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
+            />
           </span>
 
           <span className="flex flex-col text-left">
-            <span className="font-extrabold tracking-wider text-lg text-white group-hover:text-red-400 transition-colors leading-tight">
-              KCF
+            <span className="font-extrabold tracking-wider text-base text-white group-hover:text-red-400 transition-colors leading-tight">
+              {site.shortName || 'KCF'}
             </span>
-            <span className="text-[9px] uppercase tracking-wider text-zinc-400 font-medium whitespace-nowrap font-mono">
+            <span className="text-[9px] uppercase tracking-[0.16em] text-zinc-400 font-medium whitespace-nowrap font-mono">
               {site.legalName}
             </span>
           </span>
         </Link>
 
-        {/* Middle Part: Dynamic Island Theme (iPhone Style Floating Pill) */}
-        <nav aria-label="Primary" data-part="desktop-navigation" className="hidden md:flex items-center justify-center mx-4 lg:mx-8 md:justify-self-center">
-          <div 
-            className="group/island relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/95 border border-zinc-800/90 shadow-2xl shadow-black/90 backdrop-blur-2xl transition-all duration-300 hover:border-zinc-700 hover:shadow-red-950/20"
-          >
-            {/* Ambient Island Inner Glow */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-red-600/5 via-transparent to-red-600/5 pointer-events-none" />
-
-            {/* Navigation Tabs */}
-            {navTabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <NavLink
-                  key={tab.id}
-                  to={tab.path}
-                  end={tab.path === '/'}
-                  data-page-target={tab.id}
-                  className={({ isActive }) => `relative flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono font-medium transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? 'bg-zinc-800/90 text-white font-bold shadow-inner border border-zinc-700/80'
-                      : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/60'
-                  }`}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
-                      <span>{tab.label}</span>
-                      {isActive && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-red-500" />}
-                    </>
+        {/* Middle: Architectural Horizontal Navigation Links (No Segmented Pill Slider) */}
+        <nav
+          aria-label="Primary"
+          data-part="desktop-navigation"
+          className="hidden md:flex items-center gap-7 lg:gap-9 md:justify-self-center px-4"
+        >
+          {navTabs.map((tab) => (
+            <NavLink
+              key={tab.id}
+              to={tab.path}
+              end={tab.path === '/'}
+              data-page-target={tab.id}
+              className={({ isActive }) =>
+                `group relative flex items-center gap-2 py-1 text-xs font-mono font-semibold uppercase tracking-[0.14em] transition-all duration-200 cursor-pointer ${
+                  isActive ? 'text-white' : 'text-zinc-400 hover:text-white'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="relative">
+                    {tab.label}
+                    {/* Active scarlet underline accent */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -bottom-1.5 left-0 right-0 h-[2px] rounded-full transition-all duration-300 ${
+                        isActive
+                          ? 'bg-red-500 shadow-[0_0_8px_#ff2442] opacity-100 scale-x-100'
+                          : 'bg-red-500/0 opacity-0 scale-x-50 group-hover:bg-red-500/40 group-hover:opacity-100 group-hover:scale-x-100'
+                      }`}
+                    />
+                  </span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_#ff2442]"
+                    />
                   )}
-                </NavLink>
-              );
-            })}
-
-
-          </div>
+                </>
+              )}
+            </NavLink>
+          ))}
         </nav>
 
-        {/* Right Side: Static "{<EventLabel />}" Action Button */}
-        <EventSlot><div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0 md:justify-self-end">
-          <EventAction
-            className="group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm font-mono tracking-wide transition-all duration-200 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{<EventLabel />}</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </EventAction>
-        </div></EventSlot>
+        {/* Right Side: Event Action CTA */}
+        <EventSlot>
+          <div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0 md:justify-self-end">
+            <EventAction
+              className="group relative inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs font-mono tracking-wider uppercase transition-all duration-200 shadow-[0_0_20px_rgba(255,46,46,0.3)] hover:shadow-[0_0_28px_rgba(255,46,46,0.55)] hover:scale-[1.02] active:scale-100 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-red-200" />
+              <span>{<EventLabel />}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </EventAction>
+          </div>
+        </EventSlot>
 
-        {/* Mobile Menu & Dynamic Island Mini Pill */}
+        {/* Mobile Hamburger & Action */}
         <div className="flex items-center gap-2 md:hidden">
           <EventAction
-            className="px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-red-600 text-white flex items-center gap-1 shadow-md shadow-red-600/30"
+            className="px-3 py-1.5 text-xs font-mono font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow-md shadow-red-600/30"
           >
             <span>{<EventLabel />}</span>
             <ArrowRight className="w-3 h-3" />
@@ -124,65 +139,72 @@ export default function Navbar({ onOpenContact }) {
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
-
       </div>
 
       {/* Mobile Drawer Menu */}
-        <nav id="mobile-navigation" aria-label="Mobile" hidden={!mobileMenuOpen} data-part="mobile-navigation" className="md:hidden bg-[#09090d]/95 backdrop-blur-2xl border-b border-zinc-800 px-4 py-6 space-y-3">
-          <div className="space-y-1">
-            {navTabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <NavLink
-                  key={tab.id}
-                  to={tab.path}
-                  end={tab.path === '/'}
-                  data-page-target={tab.id}
-                  onClick={closeMobileMenu}
-                  className={({ isActive }) => `w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-mono transition-colors text-left ${
-                    isActive ? 'bg-zinc-800 text-white font-bold' : 'text-zinc-300 hover:bg-zinc-900'
-                  }`}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span className="flex items-center gap-2.5">
-                        <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
-                        <span>{tab.label}</span>
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-zinc-500" />
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
+      <nav
+        id="mobile-navigation"
+        aria-label="Mobile"
+        hidden={!mobileMenuOpen}
+        data-part="mobile-navigation"
+        className="md:hidden bg-[#09090d]/98 backdrop-blur-2xl border-b border-zinc-800 px-4 py-6 space-y-3"
+      >
+        <div className="space-y-1">
+          {navTabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <NavLink
+                key={tab.id}
+                to={tab.path}
+                end={tab.path === '/'}
+                data-page-target={tab.id}
+                onClick={closeMobileMenu}
+                className={({ isActive }) =>
+                  `w-full flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-mono transition-colors text-left ${
+                    isActive ? 'bg-zinc-800/90 text-white font-bold border-l-2 border-red-500' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-zinc-400'}`} />
+                      <span>{tab.label}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-zinc-500" />
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
 
-          <div className="pt-2 border-t border-zinc-800/60 space-y-2">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenContact();
-              }}
-              className="w-full py-2.5 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 hover:text-white flex items-center justify-between"
-            >
-              <span className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-red-500" />
-                <span>{site.email}</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-zinc-500" />
-            </button>
+        <div className="pt-2 border-t border-zinc-800/60 space-y-2">
+          <button
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenContact();
+            }}
+            className="w-full py-2.5 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 hover:text-white flex items-center justify-between"
+          >
+            <span className="flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-red-500" />
+              <span>{site.email}</span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-zinc-500" />
+          </button>
 
-            <EventAction
-              onClick={() => {
-                setMobileMenuOpen(false);
-              }}
-              className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm font-mono text-center flex items-center justify-center gap-2 shadow-lg shadow-red-600/30"
-            >
-              <span>{<EventLabel />}</span>
-              <ArrowRight className="w-4 h-4" />
-            </EventAction>
-          </div>
-        </nav>
+          <EventAction
+            onClick={() => {
+              setMobileMenuOpen(false);
+            }}
+            className="w-full py-3 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-sm font-mono text-center flex items-center justify-center gap-2 shadow-lg shadow-red-600/30"
+          >
+            <span>{<EventLabel />}</span>
+            <ArrowRight className="w-4 h-4" />
+          </EventAction>
+        </div>
+      </nav>
     </header>
   );
 }

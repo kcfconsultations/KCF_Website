@@ -1,6 +1,5 @@
 import {useEntries,useContent,useSite} from '../content/ContentProvider.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Radio } from 'lucide-react';
 import { GLOBE_STAND, getGlobeStandGeometry } from '../lib/globeStandGeometry.js';
 import { RADAR_LAYOUT, getRadarLayout } from '../lib/radarLayout.js';
 
@@ -580,15 +579,17 @@ export default function RadarVisual() {
   };
 
   return (
-    <figure data-component="strategy-radar" data-phase={phase} className="relative flex select-none items-center justify-center p-4">
+    <figure data-component="strategy-radar" data-phase={phase} className="relative flex select-none flex-col items-center justify-center p-2">
       <figcaption className="sr-only">KCF strategy engine. Click the globe to expand or restore the logo. Escape also restores the logo.</figcaption>
-      <div id="strategy-engine" data-part="engine-card" className="relative flex h-[340px] w-[340px] items-center justify-center overflow-hidden rounded-3xl border border-zinc-800/80 bg-[#0c0c10]/90 p-6 shadow-2xl sm:h-[420px] sm:w-[420px] lg:h-[460px] lg:w-[460px]">
-        <div data-part="radar-grid" aria-hidden="true" className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40" />
-        <div aria-hidden="true" className="pointer-events-none absolute left-5 top-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-900/90">
-          <Radio className="h-4 w-4 text-red-400" />
-        </div>
+      <div id="strategy-engine" data-part="engine-card" className="relative flex flex-col items-center justify-center bg-transparent">
+        <div ref={ringRef} data-part="radar-viewport" className="relative h-[310px] w-[310px] shrink-0 sm:h-[380px] sm:w-[380px] lg:h-[420px] lg:w-[420px]">
+          {/* Circular opaque dark backdrop: blocks dynamic background effect ONLY inside the circular globe area */}
+          <div
+            data-part="circular-backdrop"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[#0a0a0c] shadow-[0_0_60px_rgba(0,0,0,0.85),0_0_30px_rgba(255,46,46,0.12)] border border-red-500/30"
+          />
 
-        <div ref={ringRef} data-part="radar-viewport" className="relative h-[280px] w-[280px] shrink-0 sm:h-[340px] sm:w-[340px] lg:h-[370px] lg:w-[370px]">
           <div data-part="radar-decoration" aria-hidden="true" className="pointer-events-none absolute inset-0">
             {/* A is the outermost circle; B is the next circle, 16px inside it. */}
             <div data-ring="A" className="absolute inset-0 rounded-full border border-red-500/30" />
@@ -623,7 +624,7 @@ export default function RadarVisual() {
           <Tooltip tooltip={tooltip} />
         </div>
 
-        <div className="absolute inset-x-0 bottom-4 z-40 flex items-center justify-center">
+        <div className="mt-4 flex items-center justify-center z-40">
           <button
             type="button"
             aria-expanded={isolated}
@@ -631,7 +632,7 @@ export default function RadarVisual() {
             data-part="expand-engine"
             onClick={toggleExpanded}
             className={classNames(
-              'items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 font-mono text-[11px] text-zinc-300 hover:border-red-500/50',
+              'items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-3.5 py-1.5 font-mono text-[11px] text-zinc-300 hover:border-red-500/50 shadow-lg backdrop-blur-sm transition-all',
               isolated ? 'sr-only focus-visible:not-sr-only focus-visible:inline-flex' : 'inline-flex',
             )}
           >

@@ -47,9 +47,9 @@ export default function PublicSite() {
 
   const handleExplorePillars = () => {
     if (location.pathname !== '/') {
-      navigate('/#focus');
+      navigate('/#about-section');
     } else {
-      const el = document.getElementById('focus');
+      const el = document.getElementById('about-section') || document.getElementById('domains-section') || document.getElementById('focus');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
   };
