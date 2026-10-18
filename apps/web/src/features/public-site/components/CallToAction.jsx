@@ -1,9 +1,14 @@
 import {useContent} from '../content/ContentProvider.jsx';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import SectionTitleUnderline from './SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../hooks/useScrollReveal.js';
 
 export default function CallToAction({ onOpenContact }) {
   const content=useContent('home');
+  const titleLines = (content.ctaTitle || '').split('\n');
+  const [cardRef, cardInView] = useScrollReveal({ threshold: 0.1 });
+
   return (
     <section data-component="contact-call-to-action" aria-labelledby="contact-cta-title" className="relative py-16 sm:py-24 bg-[#070709] border-t border-zinc-800/80 overflow-hidden">
       
@@ -11,7 +16,12 @@ export default function CallToAction({ onOpenContact }) {
       <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-red-600/10 rounded-full blur-[140px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-3xl bg-[#0b0b0f] border border-zinc-800/90 p-8 sm:p-12 lg:p-16 overflow-hidden">
+        <div
+          ref={cardRef}
+          className={`relative rounded-3xl bg-[#0b0b0f] border border-zinc-800/90 p-8 sm:p-12 lg:p-16 overflow-hidden scroll-reveal-scale ${
+            cardInView ? 'is-revealed' : ''
+          }`}
+        >
           
           {/* Subtle grid pattern inside */}
           <div className="absolute inset-0 bg-grid-pattern opacity-20 pointer-events-none" />
@@ -19,17 +29,19 @@ export default function CallToAction({ onOpenContact }) {
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12">
             
             {/* Left Content */}
-            <div className="max-w-2xl space-y-4">
-              
-              {/* Red Overline */}
-              <div className="text-xs sm:text-sm font-mono font-bold tracking-[0.2em] uppercase text-red-500">
-                {content.ctaOverline}
-              </div>
-
+            <div className="max-w-3xl space-y-4">
               {/* Headline */}
-              <h2 id="contact-cta-title" className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
-                <span className="whitespace-pre-line">{content.ctaTitle}</span>
+              <h2 id="contact-cta-title" className="section-title text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.15]">
+                {titleLines.length > 1 ? (
+                  <>
+                    <span className="block text-white">{titleLines[0]}</span>
+                    <span className="block section-title-accent mt-1">{titleLines.slice(1).join(' ')}</span>
+                  </>
+                ) : (
+                  <span className="whitespace-pre-line text-white">{content.ctaTitle}</span>
+                )}
               </h2>
+              <SectionTitleUnderline />
 
               <p className="text-sm sm:text-base text-zinc-400 max-w-xl font-normal leading-relaxed pt-1">
                 {content.ctaDescription}

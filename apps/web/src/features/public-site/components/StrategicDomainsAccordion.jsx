@@ -15,11 +15,13 @@ import {
   ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
+import SectionTitleUnderline from './SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../hooks/useScrollReveal.js';
 
 const DOMAINS_DATA = [
   {
-    num: '01',
-    shortLabel: '01 Web',
+    id: 'web-arch',
+    shortLabel: 'Web Dev',
     spineTitle: 'WEB DEV',
     title: 'Web Architecture',
     tagline: 'Scalable cloud systems, edge APIs, and high-velocity web platforms.',
@@ -28,8 +30,8 @@ const DOMAINS_DATA = [
     SealIcon: Code,
   },
   {
-    num: '02',
-    shortLabel: '02 PR',
+    id: 'public-relations',
+    shortLabel: 'Public Relations',
     spineTitle: 'PUBLIC RELATIONS',
     title: 'Public Relations',
     tagline: 'Institutional narrative, media strategy, and executive reputation.',
@@ -38,8 +40,8 @@ const DOMAINS_DATA = [
     SealIcon: Award,
   },
   {
-    num: '03',
-    shortLabel: '03 Finance',
+    id: 'venture-finance',
+    shortLabel: 'Finance',
     spineTitle: 'FINANCE',
     title: 'Venture Finance',
     tagline: 'Valuation modeling, capital strategy, and quantitative diligence.',
@@ -48,8 +50,8 @@ const DOMAINS_DATA = [
     SealIcon: Landmark,
   },
   {
-    num: '04',
-    shortLabel: '04 Marketing',
+    id: 'growth-marketing',
+    shortLabel: 'Marketing',
     spineTitle: 'MARKETING',
     title: 'Growth Marketing',
     tagline: 'Full-funnel acquisition, market positioning, and growth loops.',
@@ -58,9 +60,9 @@ const DOMAINS_DATA = [
     SealIcon: Zap,
   },
   {
-    num: '05',
-    shortLabel: '05 UI/UX',
-    spineTitle: 'UI / UX DESIGN',
+    id: 'ui-ux-systems',
+    shortLabel: 'UI / UX',
+    spineTitle: 'UI / UX',
     title: 'UI/UX Systems',
     tagline: 'Human-centered design systems, atomic tokens, and friction audits.',
     tags: ['Design Tokens', 'Heuristics', 'Prototypes'],
@@ -68,8 +70,8 @@ const DOMAINS_DATA = [
     SealIcon: LayoutGrid,
   },
   {
-    num: '06',
-    shortLabel: '06 Creative',
+    id: 'creative-studio',
+    shortLabel: 'Creative',
     spineTitle: 'CREATIVE',
     title: 'Creative Studio',
     tagline: 'Visual identity systems, 3D motion craft, and editorial direction.',
@@ -78,8 +80,8 @@ const DOMAINS_DATA = [
     SealIcon: Sparkles,
   },
   {
-    num: '07',
-    shortLabel: '07 Ops',
+    id: 'operations',
+    shortLabel: 'Operations',
     spineTitle: 'OPERATIONS',
     title: 'Operations',
     tagline: 'Syndicate governance, case sprint execution, and fellowship ops.',
@@ -89,123 +91,95 @@ const DOMAINS_DATA = [
   },
 ];
 
-function ClosedScrollSvg({ seed }) {
+function RollerSpindle3D({ domain }) {
+  const DomainIcon = domain.Icon;
+  const SealIcon = domain.SealIcon;
+  const numFacets = 16;
+  const radius = 22;
+
+  const facets = [];
+  for (let i = 0; i < numFacets; i++) {
+    const angle = (i / numFacets) * 360;
+    const rad = (angle * Math.PI) / 180;
+    const darkness = Math.max(0.08, Math.cos(rad));
+    facets.push(
+      <div
+        key={i}
+        className="cyl-facet"
+        style={{
+          transform: `rotateY(${angle}deg) translateZ(${radius}px)`,
+          filter: `brightness(${0.38 + darkness * 0.72})`,
+        }}
+        aria-hidden="true"
+      />
+    );
+  }
+
   return (
-    <svg
-      viewBox="0 0 120 620"
-      preserveAspectRatio="none"
-      className="w-full h-full absolute inset-0 z-10 pointer-events-none overflow-visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`cylBodyGrad${seed}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#4a3018" />
-          <stop offset="9%" stopColor="#78532b" />
-          <stop offset="20%" stopColor="#b08852" />
-          <stop offset="33%" stopColor="#d8b67d" />
-          <stop offset="42%" stopColor="#e9cb94" />
-          <stop offset="50%" stopColor="#dfc089" />
-          <stop offset="63%" stopColor="#c39c62" />
-          <stop offset="77%" stopColor="#966f3d" />
-          <stop offset="89%" stopColor="#644321" />
-          <stop offset="97%" stopColor="#39210f" />
-          <stop offset="100%" stopColor="#221206" />
-        </linearGradient>
-        <linearGradient id={`coilGradBack${seed}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#3d2410" />
-          <stop offset="30%" stopColor="#8f6836" />
-          <stop offset="58%" stopColor="#c8a36b" />
-          <stop offset="82%" stopColor="#755227" />
-          <stop offset="100%" stopColor="#2b1608" />
-        </linearGradient>
-        <linearGradient id={`coilGradMid${seed}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#4d3118" />
-          <stop offset="26%" stopColor="#b89158" />
-          <stop offset="48%" stopColor="#e2c28a" />
-          <stop offset="74%" stopColor="#946d3b" />
-          <stop offset="100%" stopColor="#331c0b" />
-        </linearGradient>
-        <linearGradient id={`botCoilGrad${seed}`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#3d2410" />
-          <stop offset="25%" stopColor="#8c6736" />
-          <stop offset="46%" stopColor="#d4b178" />
-          <stop offset="72%" stopColor="#876234" />
-          <stop offset="100%" stopColor="#2b1709" />
-        </linearGradient>
-        <linearGradient id={`botCoilShadow${seed}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#1c0b04" stopOpacity="0.72" />
-          <stop offset="55%" stopColor="#3d1d0b" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#3d1d0b" stopOpacity="0.0" />
-        </linearGradient>
-        <radialGradient id={`sootUpperRight${seed}`} cx="88%" cy="13%" r="24%">
-          <stop offset="0%" stopColor="#180903" stopOpacity="0.78" />
-          <stop offset="55%" stopColor="#3a1909" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#3a1909" stopOpacity="0.0" />
-        </radialGradient>
-        <radialGradient id={`sootLowerRight${seed}`} cx="85%" cy="88%" r="24%">
-          <stop offset="0%" stopColor="#180903" stopOpacity="0.72" />
-          <stop offset="55%" stopColor="#3a1909" stopOpacity="0.32" />
-          <stop offset="100%" stopColor="#3a1909" stopOpacity="0.0" />
-        </radialGradient>
-      </defs>
+    <div className="scroll-roller-head" aria-hidden="true">
+      {/* Dynamic Trailing Shadow onto unrolling paper */}
+      <div className="roller-trailing-shadow" />
 
-      {/* A. TOP TELESCOPING SPIRAL COIL */}
-      <path d="M 0,19 Q 9,12 20,13 L 20,26 L 0,26 Z" fill="#2b1608" />
-      <path d="M 96,13 Q 110,12 120,20 L 120,26 L 96,26 Z" fill="#241206" />
+      {/* Top and Bottom Coils with Ember Glow Borders */}
+      <div className="cyl-top-coil" />
+      <div className="cyl-bot-coil" />
 
-      <path d="M 16,28 L 16,9 C 28,4 48,4 66,5 C 78,6 88,3 95,2 L 95,28 Z" fill={`url(#coilGradBack${seed})`} />
-      <path d="M 18,9 C 34,16 66,17 93,4 C 76,19 36,20 18,9 Z" fill="#140703" opacity="0.92" />
-      <path d="M 16,9 C 28,4 48,4 66,5 C 78,6 88,3 95,2" fill="none" stroke="#140502" strokeWidth="2.0" strokeLinecap="round" />
-      <path d="M 60,5 C 74,5.5 86,3 94,2.2" fill="none" stroke="#ff3b14" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M 72,4.5 C 82,3.5 89,2.8 93,2.3" fill="none" stroke="#ffae22" strokeWidth="0.9" strokeLinecap="round" />
+      {/* 3D Rotating Spindle Cylinder */}
+      <div className="cylinder-spindle-3d">
+        {facets}
 
-      <path d="M 16,28 L 16,10 C 28,17 50,18 70,14 C 82,12 92,11 99,14 L 99,28 Z" fill={`url(#coilGradMid${seed})`} />
-      <path d="M 6,19 C 34,27 84,27 114,19 L 114,27 L 6,27 Z" fill="#1c0b04" opacity="0.72" />
-      <path d="M 16,10 C 28,17 50,18 70,14 C 82,12 92,11 99,14" fill="none" stroke="#1a0803" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M 76,13 C 86,11.5 93,12 98,13.8" fill="none" stroke="#ff4518" strokeWidth="1.2" strokeLinecap="round" />
+        {/* Front Spine Face (NO NUMBERING) */}
+        <div
+          className="cyl-spine"
+          style={{ transform: `translateZ(${radius + 2}px)` }}
+        >
+          {/* Top domain icon badge */}
+          <div className="spine-badge">
+            <DomainIcon className="w-4 h-4 text-[#f0d5ad]" />
+          </div>
 
-      {/* B. BOTTOM PROTRUDING INNER COIL */}
-      <path d="M 16,585 L 16,611 C 32,605 52,606 72,610 C 82,612 90,613 96,612 L 96,585 Z" fill={`url(#botCoilGrad${seed})`} />
-      <path d="M 16,585 L 96,585 L 96,612 C 90,613 82,612 72,610 C 52,606 32,605 16,611 Z" fill={`url(#botCoilShadow${seed})`} />
-      <path d="M 16,611 Q 22,607 28,607 L 16,603 Z" fill="#160803" opacity="0.8" />
-      <path d="M 16,611 C 32,605 52,606 72,610 C 82,612 90,613 96,612" fill="none" stroke="#140502" strokeWidth="2.1" strokeLinecap="round" />
-      <path d="M 58,607.5 C 72,610 84,612.5 95,612" fill="none" stroke="#ff4518" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M 68,609.2 C 78,611.2 86,612.2 92,612" fill="none" stroke="#ffae22" strokeWidth="1.0" strokeLinecap="round" />
+          {/* Vertical Domain Title in Syne */}
+          <div className="flex-1 flex items-center justify-center py-3">
+            <span className="spine-title-text">
+              {domain.spineTitle}
+            </span>
+          </div>
 
-      {/* C. MAIN CONTINUOUS 3D PARCHMENT CYLINDER BODY */}
-      <path
-        d="M 0,19 C 12,24 24,26 36,22 C 50,18 62,28 76,26 C 92,23 106,16 120,20 L 120,598 C 104,596 90,600 76,596 C 62,591 52,588 38,594 C 22,600 10,597 0,599 Z"
-        fill={`url(#cylBodyGrad${seed})`}
-      />
-      <path
-        d="M 0,19 C 12,24 24,26 36,22 C 50,18 62,28 76,26 C 92,23 106,16 120,20 L 120,598 C 104,596 90,600 76,596 C 62,591 52,588 38,594 C 22,600 10,597 0,599 Z"
-        fill={`url(#sootUpperRight${seed})`}
-      />
-      <path
-        d="M 0,19 C 12,24 24,26 36,22 C 50,18 62,28 76,26 C 92,23 106,16 120,20 L 120,598 C 104,596 90,600 76,596 C 62,591 52,588 38,594 C 22,600 10,597 0,599 Z"
-        fill={`url(#sootLowerRight${seed})`}
-      />
+          {/* Bottom Seal Medallion */}
+          <div className="spine-seal">
+            <SealIcon className="w-3.5 h-3.5 text-[#fbe1b3]" />
+          </div>
+        </div>
 
-      {/* D. WAVY BURNED & GLOWING EMBER LIPS ON MAIN CYLINDER */}
-      <path d="M 0,21.5 C 12,26.5 24,28.5 36,24.5 C 50,20.5 62,30.5 76,28.5 C 92,25.5 106,18.5 120,22.5" fill="none" stroke="#2d1207" strokeWidth="4.5" opacity="0.68" />
-      <path d="M 0,19 C 12,24 24,26 36,22 C 50,18 62,28 76,26 C 92,23 106,16 120,20" fill="none" stroke="#120402" strokeWidth="2.3" strokeLinecap="round" />
-      <path d="M 8,21.8 C 16,24.5 24,25.8 33,22.8" fill="none" stroke="#ff3814" strokeWidth="2.0" strokeLinecap="round" />
-      <path d="M 14,23.5 C 19,24.8 24,25.2 28,24.2" fill="none" stroke="#ffae22" strokeWidth="1.1" strokeLinecap="round" />
-      <path d="M 56,22.5 C 64,27.2 74,27 88,22.2" fill="none" stroke="#ff2e2e" strokeWidth="2.0" strokeLinecap="round" />
-      <path d="M 64,25.5 C 70,27 76,26.2 82,24" fill="none" stroke="#ff9e22" strokeWidth="1.0" strokeLinecap="round" />
-      <path d="M 96,19.2 C 105,17 112,17.8 119,19.8" fill="none" stroke="#ff5518" strokeWidth="1.5" strokeLinecap="round" />
-
-      <path d="M 0,596.5 C 10,594.5 22,597.5 38,591.5 C 52,585.5 62,588.5 76,593.5 C 90,597.5 104,593.5 120,595.5" fill="none" stroke="#2d1207" strokeWidth="4.5" opacity="0.68" />
-      <path d="M 0,599 C 10,597 22,600 38,594 C 52,588 62,591 76,596 C 90,600 104,596 120,598" fill="none" stroke="#120402" strokeWidth="2.3" strokeLinecap="round" />
-      <path d="M 2,598.8 C 12,597.2 22,599.5 34,595.5" fill="none" stroke="#ff2e2e" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M 50,589.5 C 62,590.5 74,596 92,598.5" fill="none" stroke="#ff4518" strokeWidth="2.1" strokeLinecap="round" />
-      <path d="M 58,590.5 C 68,593 76,596 84,597.5" fill="none" stroke="#ffae22" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+        {/* Opposite Face (at 180deg) for complete visual continuity during 540deg roll */}
+        <div
+          className="cyl-spine"
+          style={{
+            transform: `rotateY(180deg) translateZ(${radius + 2}px)`,
+            opacity: 0.85,
+          }}
+        >
+          <div className="spine-badge">
+            <DomainIcon className="w-4 h-4 text-[#f0d5ad]" />
+          </div>
+          <div className="flex-1 flex items-center justify-center py-3">
+            <span className="spine-title-text">
+              {domain.spineTitle}
+            </span>
+          </div>
+          <div className="spine-seal">
+            <SealIcon className="w-3.5 h-3.5 text-[#fbe1b3]" />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function StrategicDomainsAccordion({ onOpenJoin }) {
   const [activeIdx, setActiveIdx] = useState(4);
+  const [headerRef, headerInView] = useScrollReveal({ threshold: 0.1 });
+  const [stageRef, stageInView] = useScrollReveal({ threshold: 0.08 });
 
   return (
     <section
@@ -230,23 +204,56 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col justify-center w-full">
         {/* Section Header */}
-        <div className="mb-4 pb-2 border-b border-zinc-800/80">
-          <h2 id="domains-heading" className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight font-heading">
-            Our Domains
-          </h2>
+        <div
+          ref={headerRef}
+          className={`flex flex-col md:flex-row md:items-center justify-between mb-8 gap-6 border-b border-zinc-800/70 pb-6 scroll-reveal ${
+            headerInView ? 'is-revealed' : ''
+          }`}
+        >
+          <div>
+            <h2
+              id="domains-heading"
+              className="section-title text-2xl sm:text-3xl lg:text-4xl"
+            >
+              Strategic Domains <span className="text-zinc-600 font-light mx-2">•</span> <span className="section-title-accent whitespace-nowrap">Core Capabilities</span>
+            </h2>
+            <SectionTitleUnderline />
+          </div>
+          {/* Quick Unroll Pill Navigation */}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Domain quick navigation">
+              {DOMAINS_DATA.map((d, i) => (
+                <button
+                  key={d.id}
+                  role="tab"
+                  aria-selected={i === activeIdx}
+                  onClick={() => setActiveIdx(i)}
+                  className={`px-2.5 py-1 text-xs rounded-full font-mono transition-all duration-200 cursor-pointer ${
+                    i === activeIdx
+                      ? 'border border-red-500/80 bg-red-600/25 text-red-200 shadow-[0_0_12px_rgba(255,46,46,0.35)] font-semibold'
+                      : 'border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                  }`}
+                >
+                  {d.shortLabel}
+                </button>
+              ))}
+            </div>
         </div>
 
         {/* Main Scroll Accordion Stage */}
-        <div className="relative z-10 w-full flex items-stretch gap-3 lg:gap-3.5 h-[520px] min-h-[520px] overflow-x-auto pb-2 scrollbar-none">
+        <div
+          ref={stageRef}
+          className={`relative z-10 w-full flex items-stretch gap-3 lg:gap-3.5 h-[520px] min-h-[520px] overflow-x-auto pb-2 scrollbar-none scroll-reveal ${
+            stageInView ? 'is-revealed' : ''
+          }`}
+        >
           {DOMAINS_DATA.map((domain, idx) => {
             const isActive = idx === activeIdx;
             const DomainIcon = domain.Icon;
-            const SealIcon = domain.SealIcon;
 
             return (
               <div
-                key={domain.num}
-                data-domain-card={domain.num}
+                key={domain.id}
+                data-domain-card={domain.id}
                 data-active={isActive ? 'true' : 'false'}
                 className="scroll-item group"
                 role="button"
@@ -276,10 +283,10 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
                       <DomainIcon className="w-44 h-44" />
                     </div>
 
-                    {/* Minimalist Top Header */}
+                    {/* Minimalist Top Header (NO NUMBERING) */}
                     <div className="relative z-30 flex items-center justify-between">
-                      <span className="px-3 py-1 rounded bg-[#210f07]/90 border border-[#6e3b22]/70 font-mono text-xs text-[#f7dfc0] font-bold tracking-widest shadow-sm">
-                        {domain.num}
+                      <span className="px-3 py-1 rounded bg-[#210f07]/90 border border-[#6e3b22]/70 font-mono text-[11px] text-[#f7dfc0] font-bold tracking-widest uppercase shadow-sm">
+                        Domain Codex
                       </span>
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#7a0909] to-[#240303] border border-[#ff6b5b]/45 flex items-center justify-center shadow-[0_3px_12px_rgba(0,0,0,0.6),0_0_14px_rgba(255,46,46,0.3)]">
                         <DomainIcon className="w-5 h-5 text-[#fbe1b3]" />
@@ -323,49 +330,8 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
                   </div>
                 </div>
 
-                {/* 3. THE PERSISTENT TRAVELING ROLLER HEAD (rolls from left to right as spindle) */}
-                <div className="scroll-roller-head" aria-hidden={isActive ? 'true' : 'false'}>
-                  {/* Dynamic Trailing Shadow onto unrolling paper */}
-                  <div className="roller-trailing-shadow" />
-
-                  {/* Optical rotation sheen sweep */}
-                  <div className="roller-sheen-overlay" />
-
-                  {/* 3D Cylinder SVG */}
-                  <div className="roller-cylinder-asset">
-                    <ClosedScrollSvg seed={domain.num} />
-                  </div>
-
-                  {/* Closed Cylinder Spine Content (title & seal) */}
-                  <div className="roller-spine-content">
-                    <div className="relative z-20 flex flex-col items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-[#f5dfc0] font-bold px-2 py-0.5 rounded bg-[#211108]/90 border border-[#6e4526]/70 shadow-sm">
-                        {domain.num}
-                      </span>
-                      <div className="w-7 h-7 rounded-full bg-[#241208]/85 border border-[#7c4f2b]/60 flex items-center justify-center text-[#f0d5ad] shadow-inner">
-                        <DomainIcon className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-
-                    <div className="relative z-20 flex-1 flex items-center justify-center py-3">
-                      <span
-                        className="font-syne text-[15px] sm:text-[16px] text-[#211006] uppercase tracking-[0.22em] font-extrabold whitespace-nowrap drop-shadow-[0_1px_1px_rgba(255,235,200,0.45)] group-hover:text-[#7a0909] transition-colors"
-                        style={{
-                          writingMode: 'vertical-rl',
-                          transform: 'rotate(180deg)',
-                        }}
-                      >
-                        {domain.spineTitle}
-                      </span>
-                    </div>
-
-                    <div className="relative z-20 flex items-center justify-center">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#8c0d0d] via-[#520404] to-[#240202] flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.75),0_0_10px_rgba(255,46,46,0.35)] border border-[#ff8e8e]/35">
-                        <SealIcon className="w-3.5 h-3.5 text-[#fbe1b3]" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                {/* 3. 3D Traveling Rotating Roller Spindle */}
+                <RollerSpindle3D domain={domain} />
               </div>
             );
           })}

@@ -92,6 +92,50 @@ sitemap output, and a real 404. It also produces a non-indexable shell for
 automatic HTML handling serves canonical extensionless admin URLs; no `_redirects`
 rewrite is used for administration paths.
 
+## Public homepage architecture & components
+
+The public landing page (`HomePage.jsx`, `data-page="home"`) is structured as a high-performance quantitative strategy showcase. It composes four primary feature windows in an authoritative dark theme (`#070709`, `#0c0c11`):
+
+```text
+HomePage
+├── Hero (CatalystEmberCanvas + 3D Spotlight Headline + RadarVisual)
+├── AboutSection
+│   ├── AboutCharterWindow (Founding Thesis + 3 Tenets + SectionTitleUnderline)
+│   └── AboutMachineWindow (4 Proof-of-Work Metrics + 2 Advisory Wings + SectionTitleUnderline)
+├── StrategicDomainsAccordion (3D Rotating Spindle Cylinders + Parchment Codex + SectionTitleUnderline)
+└── CallToAction (Conviction Closing Card + SectionTitleUnderline)
+```
+
+### 1. Hero & Interactive Visuals (`Hero.jsx`)
+- **Interactive 3D Spotlight Headline**: Follows the Stitch quantitative aesthetic with a radial cursor spotlight glow. Computes normalized mouse coordinates on cursor hover to drive dynamic 3D perspective tilt angles (`--tilt-x`, `--tilt-y`), multi-layer directional extrusion shadows (`--shadow-x1`, `--shadow-y1`, etc.), and a localized crimson aura on `"meaningful work"`. Text is split into sibling spotlight spans to prevent background-clip rasterization artifacts in Blink/WebKit.
+- **Catalyst Ember Canvas (`CatalystEmberCanvas.jsx`)**: Renders 65 kinetic embers with sinusoidal drift, thermal cursor attraction, proximity scarlet synapses, and spark burst emission on mouse movement and clicks.
+- **Interactive 3D Radar (`RadarVisual.jsx`)**: Three.js globe calibrated to the physical globe stand (`globe-stand.png`), featuring orthographic camera alignment, drag/spin physics, and interactive marker hotspots.
+
+### 2. About Section & Proof of Work (`AboutSection.jsx`)
+- **Ethos & Charter (`AboutCharterWindow.jsx`)**: Displays the "Founding Thesis" manifesto card alongside three core operating tenets: *First-Principles Rigor*, *72-Hour Sprint Velocity*, and *Autonomous Meritocracy*.
+- **The Advisory Machine (`AboutMachineWindow.jsx`)**: Showcases four high-contrast impact metrics (Client Engagements, Podium Trophies, Cohort Selectivity, Student-Governed) and dual advisory wings (*Client Advisory Desk* and *The Strategy Foundry*).
+
+### 3. Strategic Domains 3D Codex (`StrategicDomainsAccordion.jsx`)
+- **Physical 3D Rotating Spindle Cylinder (`RollerSpindle3D`)**: An interactive 7-domain accordion (Web Dev, Public Relations, Finance, Marketing, UI/UX Systems, Creative, Operations).
+- **Physical Unspooling Simulation**: As a domain opens, the 16-facet radial cylinder physically rotates 720° along its vertical Y-axis while traveling across the viewport. Synchronized top and bottom spiral coils spin in unison.
+- **Parchment Codex & Trailing Shadow**: Revealing content unrolls as aged parchment with burned ember borders (`#ff4518`), accompanied by a dynamic trailing contact shadow (`.roller-trailing-shadow`).
+- **Zero Sequential Numbering**: All sequential number badges (`01`, `02`, etc.) are omitted across closed spines, domain pills, and open parchment headers to focus on qualitative capability craft.
+
+### 4. Theme-Accurate Architectural Underlines (`SectionTitleUnderline.jsx`)
+All major section headings utilize a unified architectural underline system:
+- **Active Lead Bar**: 44px glowing gradient bar (`#ff4518` to `#ff884d`).
+- **Ember Apex Anchor**: 3px centered glowing dot (`#ff544a`).
+- **Guide Track**: 140px fading architectural guide line (`#27272a`).
+
+### 5. Smooth Viewport Scroll-Reveal Engine (`useScrollReveal.js`)
+- Viewport intersection tracking via native `IntersectionObserver` with an SSR/reduced-motion safe initial state to eliminate cascading re-render warnings.
+- GPU-accelerated CSS transition utilities:
+  - `.scroll-reveal`: 18px translateY rise with opacity fade-in.
+  - `.scroll-reveal-left`: 24px translateX slide-in from the left.
+  - `.scroll-reveal-scale`: Subtle scale-up from 0.96 to 1.0.
+  - `.stagger-1` through `.stagger-7`: 60ms progressive stagger intervals.
+- Automatic disabling of transitions when `@media (prefers-reduced-motion)` is active.
+
 ## Administration workspace
 
 Each administration screen owns its private components and request actions:

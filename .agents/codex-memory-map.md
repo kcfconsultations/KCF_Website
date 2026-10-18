@@ -24,8 +24,7 @@ repository files are the shared project context, not a transcript of CLI session
 ## Active component map
 
 - Shared: `Navbar`, `Footer`, `ModalDialog`, `ContentProvider`.
-- Home: `Hero` → `RadarVisual`, `KineticKcfMarquee`, `PillarsGrid` →
-  `PillarDetailModal`, `CallToAction`. `ImpactMetrics` is NOT mounted.
+- Home: `HomePage` → `Hero` (`CatalystEmberCanvas`, 3D interactive cursor-tracking spotlight headline, `RadarVisual`), `AboutSection` (`AboutCharterWindow` [Founding Thesis + 3 Tenets], `AboutMachineWindow` [4 Proof-of-Work Metrics + 2 Advisory Wings]), `StrategicDomainsAccordion` (3D Rotating Spindle Cylinders & unrolled parchment codex across 7 capabilities, zero sequential numbering), and `CallToAction`. All major sections use `SectionTitleUnderline` and `useScrollReveal`. `KineticKcfMarquee` and `PillarsGrid` are unmounted.
 - Cases: CasesPage simulator/archive and StockTickerBanner. Correct answers stay
   in private DB revisions; evaluate against the current published revision API.
 - Members: real published profiles with search/type/team filters and empty state.

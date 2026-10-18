@@ -161,53 +161,214 @@ h1, h2, h3, h4, h5, h6 {
   border-color: rgba(239, 68, 68, 0.35);
 }
 
-/* Stitch Dynamic Mouse-Illuminated Headline */
-.dynamic-tagline {
+/* ==========================================================================
+   Stitch Dynamic Mouse-Illuminated Spotlight Headline with 3D Depth
+   Screen: KCF KIIT - Desktop Home with Interactive Codex & Mesh (ID: 11055e226e884cd5803af48520371b3f)
+   ========================================================================== */
+
+.spotlight-headline-wrapper {
   position: relative;
-  cursor: default;
-  user-select: none;
+  perspective: 1200px;
+  perspective-origin: center center;
+  transform-style: preserve-3d;
 }
-.tagline-base {
-  color: #FFFFFF;
-  display: block;
-}
-.tagline-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+
+/* Base Headline Container */
+.spotlight-headline {
+  cursor: crosshair;
   user-select: none;
-  color: transparent;
-  display: block;
-  background: radial-gradient(
-    circle 175px at var(--glow-x, 62%) var(--glow-y, 60%),
-    #ff2e2e 0%,
-    #ff544a 32%,
-    #ff9d3b 58%,
-    rgba(255, 46, 46, 0.35) 75%,
-    transparent 95%
+  transform-style: preserve-3d;
+  will-change: transform, filter;
+  transition: 
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.28s ease-out;
+  transform: perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0px);
+}
+
+/* Stitch Dynamic Mouse-Illuminated Spotlight Text (White/Peach/Platinum/Zinc) */
+.spotlight-headline .spotlight-text {
+  background-image: radial-gradient(
+    circle 240px at var(--mouse-x, 35%) var(--mouse-y, 50%),
+    #ffffff 0%,
+    rgba(255, 180, 171, 0.95) 30%,
+    rgba(229, 225, 228, 0.7) 60%,
+    rgba(113, 113, 122, 0.45) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 22px rgba(255, 46, 46, 0.95)) drop-shadow(0 0 45px rgba(255, 84, 74, 0.55));
-  will-change: background;
-  opacity: var(--glow-opacity, 0);
-  transition: opacity 0.25s ease;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 0.05s ease-out;
+  display: inline;
 }
-.tagline-halo {
-  position: absolute;
-  inset: -12px;
-  pointer-events: none;
-  border-radius: 24px;
-  background: radial-gradient(
-    circle 190px at var(--glow-x, 62%) var(--glow-y, 60%),
-    rgba(255, 46, 46, 0.22),
-    transparent 72%
+
+/* Stitch Crimson Spotlight Accent Span (Clean without blurry red overglow) */
+.spotlight-headline .accent-spot {
+  background-image: radial-gradient(
+    circle 200px at var(--mouse-x, 35%) var(--mouse-y, 50%),
+    #ffffff 0%,
+    #ff544a 45%,
+    #c00013 100%
   );
-  filter: blur(14px);
-  will-change: background;
-  opacity: var(--halo-opacity, 0);
-  transition: opacity 0.25s ease;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  transform-style: preserve-3d;
+  will-change: transform, filter;
+  transition: 
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.28s ease-out;
 }
+
+/* --- 3D Look On Mouse Hover --- */
+.spotlight-headline.is-3d-hovered {
+  transform: 
+    perspective(1200px)
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg))
+    translateZ(18px)
+    scale3d(1.025, 1.025, 1.025);
+  transition: transform 0.06s ease-out, filter 0.06s ease-out;
+  filter: 
+    drop-shadow(var(--shadow-x1, 1px) var(--shadow-y1, 2px) 0px rgba(255, 180, 171, 0.45))
+    drop-shadow(var(--shadow-x2, 2.5px) var(--shadow-y2, 4.5px) 1px rgba(147, 0, 11, 0.6))
+    drop-shadow(var(--shadow-x3, 4.5px) var(--shadow-y3, 8px) 3px rgba(0, 0, 0, 0.85));
+}
+
+/* Floating 3D parallax on the accent spot ("meaningful work") without blurry overglow */
+.spotlight-headline.is-3d-hovered .accent-spot {
+  transform: translateZ(28px);
+  transition: transform 0.06s ease-out, filter 0.06s ease-out;
+  filter: 
+    drop-shadow(var(--shadow-x1, 1px) var(--shadow-y1, 2px) 0px rgba(255, 84, 74, 0.5))
+    drop-shadow(var(--shadow-x2, 2.5px) var(--shadow-y2, 4.5px) 1px rgba(147, 0, 11, 0.6))
+    drop-shadow(var(--shadow-x3, 4.5px) var(--shadow-y3, 8px) 3px rgba(0, 0, 0, 0.85));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-headline,
+  .spotlight-headline.is-3d-hovered,
+  .spotlight-headline .accent-spot,
+  .spotlight-headline.is-3d-hovered .accent-spot {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Cohesive Section Heading System
+   ========================================================================== */
+
+
+
+/* Unified Theme Heading Typography */
+.section-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+/* Glowing Theme Gradient Accent */
+.section-title-accent {
+  background: linear-gradient(135deg, #ffffff 0%, #ffb4ab 40%, #ff544a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline;
+  filter: drop-shadow(0 0 18px rgba(255, 84, 74, 0.35));
+  transition: filter 0.3s ease;
+}
+
+.section-title:hover .section-title-accent {
+  filter: drop-shadow(0 0 25px rgba(255, 84, 74, 0.65));
+}
+
+/* Theme-Accurate Architectural Section Underline */
+.section-title-underline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0.75rem;
+  user-select: none;
+  pointer-events: none;
+}
+
+.section-title-underline-lead {
+  height: 2px;
+  width: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #ff4518 0%, #ff884d 100%);
+  box-shadow: 0 0 10px rgba(255, 69, 24, 0.6);
+}
+
+.section-title-underline-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #ff544a;
+  box-shadow: 0 0 8px #ff544a;
+}
+
+.section-title-underline-track {
+  height: 1px;
+  width: 140px;
+  background: linear-gradient(90deg, rgba(255, 69, 24, 0.35) 0%, rgba(39, 39, 42, 0.6) 60%, transparent 100%);
+}
+
+/* ==========================================================================
+   Performant Scroll-Reveal Animation System
+   ========================================================================== */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scroll-reveal-left {
+  opacity: 0;
+  transform: translate3d(-20px, 16px, 0);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-left.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.scroll-reveal-scale {
+  opacity: 0;
+  transform: scale3d(0.95, 0.95, 1) translateY(14px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-scale.is-revealed {
+  opacity: 1;
+  transform: scale3d(1, 1, 1) translateY(0);
+}
+
+/* Sequential Stagger Delays */
+.stagger-1 { transition-delay: 70ms; }
+.stagger-2 { transition-delay: 140ms; }
+.stagger-3 { transition-delay: 210ms; }
+.stagger-4 { transition-delay: 280ms; }
+.stagger-5 { transition-delay: 350ms; }
+.stagger-6 { transition-delay: 420ms; }
+.stagger-7 { transition-delay: 490ms; }
+
+
 
 /* ==========================================================================
    Stitch Strategic Domains Scroll Accordion (Parchment Codex v3 Unroll Engine)
@@ -262,16 +423,18 @@ h1, h2, h3, h4, h5, h6 {
 /* OPEN SCROLL LAYER: Bounded by the expanding card, reveals solid paper 0% to 100% */
 .open-scroll-layer {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
   overflow: hidden;
-  opacity: 1; /* Solid paper: ZERO ghost fading */
+  border-radius: 4px;
   pointer-events: none;
 }
 
+.scroll-item[data-active="false"] .open-scroll-layer {
+  display: none;
+}
+
 .scroll-item[data-active="true"] .open-scroll-layer {
+  display: block;
   pointer-events: auto;
 }
 
@@ -352,57 +515,196 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ==========================================================================
-   THE TRAVELING ROLLER HEAD (Persistent Scroll Cylinder Spindle)
+   THE 3D TRAVELING ROLLER SPINDLE (3D Physical Rotating Cylinder)
    ========================================================================== */
 .scroll-roller-head {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: 0;
+  right: 4px;
+  width: 48px;
   z-index: 30;
+  perspective: 1200px;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.92));
+  transition: right 880ms cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+.scroll-item[data-active="true"] .scroll-roller-head {
+  right: 0px;
+}
+
+/* 3D Spindle Cylinder */
+.cylinder-spindle-3d {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 880ms cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+/* When opening: rotates 720 degrees around vertical Y axis */
+.scroll-item[data-active="true"] .cylinder-spindle-3d {
+  transform: rotateY(720deg) translateZ(12px);
+}
+
+/* When closed: docked at 0 degrees */
+.scroll-item[data-active="false"] .cylinder-spindle-3d {
+  transform: rotateY(0deg) translateZ(0px);
+}
+
+/* 3D Cylindrical Facet Strips */
+.cyl-facet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 19px;
+  width: 10px;
+  height: 100%;
+  backface-visibility: hidden;
+  background: linear-gradient(
+    180deg,
+    #2a1508 0%,
+    #825b2a 10%,
+    #d4b074 25%,
+    #ebd29e 50%,
+    #be9557 78%,
+    #523418 92%,
+    #1f0e04 100%
+  );
+  box-shadow: inset 0 0 3px rgba(20, 8, 3, 0.35);
+}
+
+/* Cylinder Spine Content (Front face, NO numbering) */
+.cyl-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 48px;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  pointer-events: none;
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.9));
-  transition:
-    width 880ms cubic-bezier(0.25, 1, 0.35, 1),
-    transform 880ms cubic-bezier(0.25, 1, 0.35, 1);
+  align-items: center;
+  padding: 34px 0 30px 0;
+  backface-visibility: hidden;
 }
 
-/* Closed state: fills the 56px closed card width at right: 0 */
-.scroll-item[data-active="false"] .scroll-roller-head {
-  width: 100%;
+.spine-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #241208;
+  border: 1px solid #7c4f2b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f0d5ad;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
 }
 
-/* Open state: glides smoothly to 44px docked right spindle */
-.scroll-item[data-active="true"] .scroll-roller-head {
-  width: 44px;
+.spine-title-text {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.22em;
+  color: #211006;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(255, 235, 200, 0.45);
+  transition: color 0.2s ease;
 }
 
-/* 3D Cylinder Container */
-.roller-cylinder-asset {
+.scroll-item:hover .spine-title-text {
+  color: #7a0909;
+}
+
+.spine-seal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #a81515, #5a0707 70%, #2b0202 100%);
+  border: 1px solid rgba(255, 142, 142, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fbe1b3;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.8), 0 0 10px rgba(255,46,46,0.35);
+}
+
+/* Top & Bottom Wound Coils with Glowing Ember Borders */
+.cyl-top-coil {
   position: absolute;
-  inset: 0;
-  z-index: 10;
-  width: 100%;
-  height: 100%;
+  top: -6px;
+  left: 2px;
+  right: 2px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #ebd19d 0%, #b88f54 45%, #42240d 80%, #1a0802 100%);
+  border: 1.5px solid #ff4518;
+  box-shadow: 0 0 12px rgba(255, 69, 24, 0.6);
+  transform: rotateX(65deg);
+  z-index: 35;
+  transition: transform 880ms cubic-bezier(0.25, 1, 0.35, 1);
 }
 
-/* Trailing Curl Shadow: Casts deep shadow onto unrolling parchment behind roller */
+.scroll-item[data-active="true"] .cyl-top-coil {
+  transform: rotateX(65deg) rotateZ(720deg);
+}
+
+.cyl-bot-coil {
+  position: absolute;
+  bottom: -6px;
+  left: 2px;
+  right: 2px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #ebd19d 0%, #b88f54 45%, #42240d 80%, #1a0802 100%);
+  border: 1.5px solid #ff4518;
+  box-shadow: 0 0 12px rgba(255, 69, 24, 0.6);
+  transform: rotateX(65deg);
+  z-index: 35;
+  transition: transform 880ms cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+.scroll-item[data-active="true"] .cyl-bot-coil {
+  transform: rotateX(65deg) rotateZ(720deg);
+}
+
+/* Realistic 3D Cylindrical Lighting & Specular Highlight Sheen */
+.cylinder-lighting-sheen {
+  position: absolute;
+  inset: 16px 0;
+  pointer-events: none;
+  z-index: 40;
+  background: linear-gradient(
+    90deg,
+    rgba(15, 6, 2, 0.75) 0%,
+    rgba(30, 12, 4, 0.15) 20%,
+    rgba(255, 255, 255, 0.45) 45%,
+    rgba(255, 235, 190, 0.2) 65%,
+    rgba(15, 6, 2, 0.85) 100%
+  );
+  mix-blend-mode: overlay;
+  border-radius: 4px;
+}
+
+/* Trailing Curl Shadow onto the revealed unrolled paper */
 .roller-trailing-shadow {
   position: absolute;
   top: 0;
   bottom: 0;
   right: 100%;
-  width: 46px;
+  width: 50px;
   pointer-events: none;
   background: linear-gradient(
     to right,
     transparent 0%,
-    rgba(14, 5, 2, 0.25) 30%,
-    rgba(14, 5, 2, 0.65) 65%,
-    rgba(14, 5, 2, 0.94) 100%
+    rgba(14, 5, 2, 0.3) 35%,
+    rgba(14, 5, 2, 0.7) 70%,
+    rgba(14, 5, 2, 0.95) 100%
   );
   opacity: 0;
   transition: opacity 350ms ease;
@@ -412,76 +714,18 @@ h1, h2, h3, h4, h5, h6 {
   opacity: 1;
 }
 
-/* Optical Rotation Sheen: Sweeps light highlight across cylinder during motion */
-.roller-sheen-overlay {
-  position: absolute;
-  inset: 24px 4px;
-  pointer-events: none;
-  z-index: 15;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 235, 190, 0.2) 35%,
-    rgba(255, 255, 255, 0.5) 50%,
-    rgba(255, 235, 190, 0.2) 65%,
-    transparent 100%
-  );
-  opacity: 0;
-  mix-blend-mode: overlay;
-}
-
-.scroll-item[data-active="true"] .roller-sheen-overlay {
-  animation: roll-sheen-sweep 880ms cubic-bezier(0.25, 1, 0.35, 1) forwards;
-}
-
-@keyframes roll-sheen-sweep {
-  0% {
-    opacity: 0.8;
-    transform: translateX(-100%);
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.2;
-    transform: translateX(100%);
-  }
-}
-
-/* Spine Content: Visible only when closed, cleanly fades when unrolling */
-.roller-spine-content {
-  position: relative;
-  z-index: 20;
-  flex: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 42px 6px 36px 6px;
-  transition: opacity 140ms ease;
-}
-
-.scroll-item[data-active="false"] .roller-spine-content {
-  opacity: 1;
-  transition: opacity 280ms ease 500ms; /* delayed fade-in until cylinder docks */
-  pointer-events: auto;
-}
-
-.scroll-item[data-active="true"] .roller-spine-content {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease; /* immediately fades out on unroll start */
-}
-
 /* Keep after animation definitions so the preference wins the cascade. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .animate-marquee, .animate-spin-slow, .animate-spin-reverse-slow,
   .animate-spin-fast-pulse, .glow-red-pulse { animation: none; }
   .scroll-item, .open-scroll-layer, .scroll-roller-head,
-  .roller-trailing-shadow, .left-scroll-anchor, .roller-spine-content {
+  .roller-trailing-shadow, .left-scroll-anchor, .cylinder-spindle-3d,
+  .cyl-top-coil, .cyl-bot-coil,
+  .scroll-reveal, .scroll-reveal-left, .scroll-reveal-scale {
     transition: none !important;
     animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

@@ -1,35 +1,115 @@
 import { useContent } from '../content/ContentProvider.jsx';
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo, useCallback } from 'react';
 import { ArrowRight } from 'lucide-react';
 import RadarVisual from './RadarVisual.jsx';
 import CatalystEmberCanvas from './CatalystEmberCanvas.jsx';
 
 export default function Hero({ onExplorePillars }) {
   const content = useContent('home');
-  const taglineRef = useRef(null);
-  const [glowState, setGlowState] = useState({ x: '62%', y: '60%', isHovered: false });
+  const heroRef = useRef(null);
+  const headlineRef = useRef(null);
+  const wrapperRef = useRef(null);
 
-  const handleMouseMove = (e) => {
-    if (!taglineRef.current) return;
-    const rect = taglineRef.current.getBoundingClientRect();
+  const [mousePos, setMousePos] = useState({ x: '35%', y: '50%' });
+  const [is3dHovered, setIs3dHovered] = useState(false);
+  const [tilt, setTilt] = useState({ x: '0deg', y: '0deg' });
+  const [shadows, setShadows] = useState({
+    x1: '0px',
+    y1: '0px',
+    x2: '0px',
+    y2: '0px',
+    x3: '0px',
+    y3: '0px',
+  });
+
+  // Ambient mouse illumination across hero section (Stitch logic)
+  const handleHeroMouseMove = useCallback((e) => {
+    if (is3dHovered) return;
+    if (!headlineRef.current) return;
+    const rect = headlineRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    setGlowState({
-      x: `${x}px`,
-      y: `${y}px`,
-      isHovered: true,
-    });
-  };
+    setMousePos({ x: `${Math.round(x)}px`, y: `${Math.round(y)}px` });
+  }, [is3dHovered]);
 
-  const handleMouseLeave = () => {
-    setGlowState((prev) => ({
-      ...prev,
-      isHovered: false,
-    }));
-  };
+  // Precise 3D perspective tilt & dynamic extrusion shadows on hover
+  const handleHeadlineMouseMove = useCallback((e) => {
+    if (!wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Center coordinates
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+
+    // Normalized coordinates (-1 to 1)
+    const nx = Math.max(-1, Math.min(1, (x - cx) / cx));
+    const ny = Math.max(-1, Math.min(1, (y - cy) / cy));
+
+    // Dynamic 3D tilt angles
+    const tiltX = -ny * 12; // deg
+    const tiltY = nx * 14;  // deg
+
+    // Directional shadow shifts opposing the cursor light source
+    const sx = -nx * 5;
+    const sy = -ny * 5;
+
+    setMousePos({ x: `${Math.round(x)}px`, y: `${Math.round(y)}px` });
+    setTilt({ x: `${tiltX.toFixed(2)}deg`, y: `${tiltY.toFixed(2)}deg` });
+    setShadows({
+      x1: `${(sx * 0.4).toFixed(2)}px`,
+      y1: `${(sy * 0.4).toFixed(2)}px`,
+      x2: `${(sx * 0.8).toFixed(2)}px`,
+      y2: `${(sy * 0.8).toFixed(2)}px`,
+      x3: `${(sx * 1.5).toFixed(2)}px`,
+      y3: `${(sy * 1.5).toFixed(2)}px`,
+    });
+    setIs3dHovered(true);
+  }, []);
+
+  const handleHeadlineMouseEnter = useCallback((e) => {
+    handleHeadlineMouseMove(e);
+  }, [handleHeadlineMouseMove]);
+
+  const handleHeadlineMouseLeave = useCallback(() => {
+    setIs3dHovered(false);
+    setTilt({ x: '0deg', y: '0deg' });
+    setShadows({
+      x1: '0px',
+      y1: '0px',
+      x2: '0px',
+      y2: '0px',
+      x3: '0px',
+      y3: '0px',
+    });
+  }, []);
+
+  const title = content?.title;
+  // Format title: "Where sharp minds move <span class="accent-spot inline-block">meaningful work</span> forward."
+  // Wrapped as sibling spotlight spans to prevent nested background-clip text rasterization artifacts in Blink/WebKit
+  const renderedHeadline = useMemo(() => {
+    const raw = (title || 'Where sharp minds move meaningful work forward.').replace(/\r\n/g, '\n');
+    const match = raw.match(/(.*?)(meaningful[\s\n]+work)(.*)/s);
+    if (match) {
+      const [, before, accent, after] = match;
+      return (
+        <>
+          <span className="spotlight-text">{before.replace(/\n/g, ' ')}</span>
+          <span className="accent-spot inline-block" data-part="accent-spot">
+            {accent.replace(/\n/g, ' ')}
+          </span>
+          <span className="spotlight-text">{after.replace(/\n/g, ' ')}</span>
+        </>
+      );
+    }
+    return <span className="spotlight-text">{raw}</span>;
+  }, [title]);
 
   return (
     <section
+      ref={heroRef}
+      onMouseMove={handleHeroMouseMove}
       id="about"
       data-component="home-hero"
       aria-labelledby="home-title"
@@ -53,28 +133,35 @@ export default function Hero({ onExplorePillars }) {
               <span>{content.overline}</span>
               <p>{content.description}</p>
             </div>
-            {/* Dynamic Mouse-Illuminated Headline (Stitch Implementation) */}
+
+            {/* Dynamic Mouse-Illuminated 3D Headline (Stitch Implementation + 3D Hover) */}
             <div
-              ref={taglineRef}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-              className="dynamic-tagline w-full max-w-2xl"
-              style={{
-                '--glow-x': glowState.x,
-                '--glow-y': glowState.y,
-                '--glow-opacity': glowState.isHovered ? 1 : 0,
-                '--halo-opacity': glowState.isHovered ? 0.8 : 0,
-              }}
+              ref={wrapperRef}
+              onMouseEnter={handleHeadlineMouseEnter}
+              onMouseMove={handleHeadlineMouseMove}
+              onMouseLeave={handleHeadlineMouseLeave}
+              className="spotlight-headline-wrapper w-full max-w-2xl"
             >
               <h1
+                ref={headlineRef}
                 id="home-title"
-                className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] relative"
+                className={`spotlight-headline font-['Syne',sans-serif] text-4xl sm:text-5xl lg:text-[56px] lg:leading-[64px] font-extrabold tracking-tight leading-[1.08] max-w-2xl cursor-crosshair relative select-none ${
+                  is3dHovered ? 'is-3d-hovered' : ''
+                }`}
+                style={{
+                  '--mouse-x': mousePos.x,
+                  '--mouse-y': mousePos.y,
+                  '--tilt-x': tilt.x,
+                  '--tilt-y': tilt.y,
+                  '--shadow-x1': shadows.x1,
+                  '--shadow-y1': shadows.y1,
+                  '--shadow-x2': shadows.x2,
+                  '--shadow-y2': shadows.y2,
+                  '--shadow-x3': shadows.x3,
+                  '--shadow-y3': shadows.y3,
+                }}
               >
-                <span className="tagline-halo" aria-hidden="true" />
-                <span className="tagline-base whitespace-pre-line">{content.title}</span>
-                <span className="tagline-glow whitespace-pre-line" aria-hidden="true">
-                  {content.title}
-                </span>
+                {renderedHeadline}
               </h1>
             </div>
 

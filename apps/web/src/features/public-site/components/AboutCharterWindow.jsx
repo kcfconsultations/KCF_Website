@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Zap, Award, ArrowUpRight } from 'lucide-react';
+import SectionTitleUnderline from './SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../hooks/useScrollReveal.js';
 
 const TENETS = [
   {
@@ -24,6 +26,8 @@ const TENETS = [
 
 export default function AboutCharterWindow({ onOpenJoin }) {
   const [activeTenet, setActiveTenet] = useState(0);
+  const [headerRef, headerInView] = useScrollReveal({ threshold: 0.1 });
+  const [contentRef, contentInView] = useScrollReveal({ threshold: 0.1 });
 
   return (
     <div
@@ -31,20 +35,33 @@ export default function AboutCharterWindow({ onOpenJoin }) {
       className="relative min-h-[100svh] flex flex-col justify-center py-6 sm:py-8 lg:py-10 border-b border-zinc-900/80 scroll-mt-16"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex flex-col justify-center">
-        {/* Window Eyebrow */}
-        <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-zinc-900">
-          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_#ff2e2e]" />
-          <h2 id="about-title" className="text-xs font-mono font-bold tracking-[0.2em] text-red-500 uppercase">
-            About Us
+        {/* Section Header */}
+        <div
+          ref={headerRef}
+          className={`mb-8 border-b border-zinc-800/70 pb-6 scroll-reveal ${
+            headerInView ? 'is-revealed' : ''
+          }`}
+        >
+          <h2
+            id="about-title"
+            className="section-title text-2xl sm:text-3xl lg:text-4xl"
+          >
+            About KCF <span className="text-zinc-600 font-light mx-2">•</span> <span className="section-title-accent whitespace-nowrap">Our Ethos</span>
           </h2>
-          <span className="text-zinc-700">•</span>
-          <span className="font-mono text-xs text-zinc-400">Our Ethos</span>
+          <SectionTitleUnderline />
         </div>
 
         {/* 2-Column Split: The 4 Boxes (Left: Founding Thesis, Right: 3 Tenets) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+        <div
+          ref={contentRef}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch"
+        >
           {/* Left Column: The Genesis Manifesto / Founding Thesis */}
-          <div className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#0c0c11] border border-zinc-800/90 shadow-2xl relative overflow-hidden group">
+          <div
+            className={`lg:col-span-5 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#0c0c11] border border-zinc-800/90 shadow-2xl relative overflow-hidden group scroll-reveal-left ${
+              contentInView ? 'is-revealed' : ''
+            }`}
+          >
             {/* Ambient accent light */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-red-600/10 rounded-full blur-[90px] pointer-events-none" />
 
@@ -103,7 +120,9 @@ export default function AboutCharterWindow({ onOpenJoin }) {
                   type="button"
                   key={tenet.id}
                   onClick={() => setActiveTenet(idx)}
-                  className={`text-left w-full p-4 sm:p-5 rounded-2xl border transition-all duration-300 cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                  className={`text-left w-full p-4 sm:p-5 rounded-2xl border transition-all duration-300 cursor-pointer relative overflow-hidden flex flex-col justify-between scroll-reveal stagger-${idx + 1} ${
+                    contentInView ? 'is-revealed' : ''
+                  } ${
                     isSelected
                       ? 'bg-gradient-to-br from-[#140b0e] to-[#0c0c10] border-red-500/50 shadow-xl shadow-red-950/20'
                       : 'bg-[#0a0a0e]/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#0c0c11]'

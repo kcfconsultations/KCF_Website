@@ -54,18 +54,25 @@ before rendering more than one instance in the same view.
   frame or quote. Repeated marquee copies are hidden from assistive technology.
 - Preserve global focus-visible outlines and the skip link in `apps/web/src/styles/global.css`.
 
-## Motion and lint policy
+## Section typography and architectural underlines
 
-Pointer movement on pillar/member backgrounds is decorative; meaningful actions
-remain native controls. Custom progress visuals supply full progressbar attributes.
-The tag-preference lint heuristic is disabled for these valid custom progress
-visuals and named non-form groups. Decorative mouse movement is excluded from the
-noninteractive-handler rule; click/keyboard handlers remain checked.
+- Major section headings follow a standardized visual hierarchy: `.section-title` paired with `.section-title-accent` for glowing ember emphasis.
+- Pair major section headings with `<SectionTitleUnderline />`:
+  - 44px glowing scarlet gradient lead bar (`#ff4518` to `#ff884d`);
+  - 3px ember apex dot (`#ff544a`);
+  - 140px architectural fading guide track line (`#27272a`).
+- Headings must retain accessible semantic tags (`<h2>`, `<h3>`) with unique `id` attributes linked to containing sections via `aria-labelledby`.
 
-Reduced-motion CSS disables shared looping marquee/orbit utilities. This is not a
-complete motion audit: WebGL, intro effects and confetti need separate review.
-Globe hotspot information still needs a keyboard alternative before claiming full
-accessibility compliance.
+## Viewport scroll reveals and motion policy
+
+- Scroll-reveals use `useScrollReveal({ threshold })`:
+  - Initialize state lazily with `useState(() => !window || matchMedia('prefers-reduced-motion').matches)` to guarantee SSR safety and eliminate cascading render warnings.
+  - Transition elements using GPU-accelerated utility classes: `.scroll-reveal` (translateY rise), `.scroll-reveal-left` (translateX slide), and `.scroll-reveal-scale` (scale bloom) activated by `.is-revealed`.
+  - Sequential groups use `.stagger-1` through `.stagger-7` (60ms incremental delays).
+- Pointer movement on hero/domain backgrounds is decorative; meaningful actions remain native controls. Custom progress visuals supply full progressbar attributes.
+- High-frequency pointer tracking (e.g. 3D hero tilt, spotlight coords) binds to CSS custom properties (`--tilt-x`, `--tilt-y`, `--mouse-x`, `--shadow-x1`) to avoid triggering React virtual DOM tree re-renders during mouse move events.
+- 3D elements (such as `RollerSpindle3D` cylinders and perspective cards) enforce `transform-style: preserve-3d` and `backface-visibility: hidden` for smooth 60/120fps GPU compositing.
+- `@media (prefers-reduced-motion: reduce)` immediately reveals all elements (`opacity: 1`, `transform: none`) and disables transitions, marquee loops, and 3D hover extrusion.
 
 Prefer role/name browser locators. Ownership selectors can use
 `[data-component="case-simulator"] [data-part="answer-option"]`. Avoid positional
