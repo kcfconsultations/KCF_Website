@@ -56,7 +56,7 @@ try {
   assert.equal(ready.status, 200, await ready.text());
 
   const scheduled = await fetch(
-    "http://127.0.0.1:8788/__scheduled?cron=0%201%20*%20*%200",
+    "http://127.0.0.1:8788/__scheduled?cron=0%201%20*%20*%20SUN",
   );
   assert.equal(scheduled.status, 200, await scheduled.text());
   console.log("Worker fetch, Hyperdrive readiness and scheduled retention passed");
