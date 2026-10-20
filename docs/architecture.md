@@ -193,9 +193,9 @@ Outbox logic remains in `apps/api/src/modules/jobs`.
 
 - A successful mutation asks `waitUntil()` to process a small batch for low
   latency.
-- The every-minute cron processes pending/retryable jobs and recovers stale
-  leases.
-- The hourly cron performs retention and queues cleanup work.
+- The daily cron (`0 0 * * *`) processes pending/retryable jobs and recovers
+  stale leases.
+- The weekly cron (`0 1 * * 0`) performs retention and queues cleanup work.
 - PostgreSQL status, lease timestamps, retry times, and attempt counters are the
   durable state.
 - `FOR UPDATE SKIP LOCKED` allows safe concurrent claimers.

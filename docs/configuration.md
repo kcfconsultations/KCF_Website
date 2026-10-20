@@ -90,7 +90,7 @@ than fabricated prices.
 - the `HYPERDRIVE` binding;
 - production origins and runtime variables;
 - the `api.kcfkiit.in` custom domain;
-- every-minute outbox processing and hourly retention crons.
+- daily outbox processing and weekly retention crons.
 
 The Hyperdrive configuration ID is not a password, but it must identify the
 intended Cloudflare account and Neon database. The database password remains in

@@ -61,7 +61,7 @@ export default {
   },
 
   async scheduled(event: ScheduledEvent, env: WorkerBindings) {
-    if (event.cron === "0 * * * *")
+    if (event.cron === "0 1 * * 0" || event.cron === "0 * * * *")
       await withDatabase(env, (database) => cleanup(database));
     else await drainOutbox(env, 25);
   },

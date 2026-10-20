@@ -83,8 +83,8 @@ manages connections across invocations.
 Successful non-read requests call `waitUntil()` with a small outbox drain.
 Scheduled events provide durable recovery:
 
-- the every-minute schedule processes up to 25 pending jobs;
-- the hourly schedule runs retention and cleanup.
+- the daily schedule (`0 0 * * *`) processes up to 25 pending jobs;
+- the weekly schedule (`0 1 * * 0`) runs retention and cleanup.
 
 Database job state, not `waitUntil()`, is authoritative. Keep outbox handlers,
 claiming, retry, and retention under `src/modules/jobs`.
