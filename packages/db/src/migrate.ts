@@ -8,6 +8,7 @@ const pool = new pg.Pool({
     process.env.DIRECT_DATABASE_URL ||
     process.env.DATABASE_URL ||
     "postgresql://kcf:local-development-only@localhost:5432/kcf",
+  connectionTimeoutMillis: 10000,
 });
 try {
   await migrate(drizzle(pool), {
