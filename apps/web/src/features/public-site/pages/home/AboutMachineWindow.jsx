@@ -1,7 +1,7 @@
 import React from 'react';
 import { Briefcase, Layers, TrendingUp, Award, Users, CheckCircle2, ArrowRight } from 'lucide-react';
-import SectionTitleUnderline from './SectionTitleUnderline.jsx';
-import { useScrollReveal } from '../hooks/useScrollReveal.js';
+import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const METRICS = [
   {

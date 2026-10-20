@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MEMBERS_COMING_SOON_META, NOT_FOUND_META } from '../config/site.js';
-import {useEntries,useSite} from '../content/ContentProvider.jsx';
+import { useEntries, useSite } from '../content/ContentProvider.jsx';
 import { createStructuredData } from '../lib/seo.js';
 
 function setMeta(selector, attribute, value) {
@@ -10,25 +10,39 @@ function setMeta(selector, attribute, value) {
 }
 
 export default function RouteSeo() {
-  const SITE=useSite();const pages=useEntries('page');
+  const SITE = useSite();
+  const pages = useEntries('page');
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const route = pathname === MEMBERS_COMING_SOON_META.path
-      ? MEMBERS_COMING_SOON_META
-      : pages.find(p=>p.path===pathname&&p.enabled) ?? NOT_FOUND_META;
-    const pageUrl = route.path ? new URL(route.path,SITE.url+'/').href : null;
+    const route =
+      pathname === MEMBERS_COMING_SOON_META.path
+        ? MEMBERS_COMING_SOON_META
+        : pages.find((p) => p.path === pathname && p.enabled) ?? NOT_FOUND_META;
+    const pageUrl = route.path ? new URL(route.path, SITE.url + '/').href : null;
 
     document.title = route.title;
     setMeta('meta[name="description"]', 'content', route.description);
-    setMeta('meta[name="robots"]', 'content', route.robots ?? 'index, follow, max-image-preview:large');
+    setMeta(
+      'meta[name="robots"]',
+      'content',
+      route.robots ?? 'index, follow, max-image-preview:large',
+    );
     setMeta('meta[property="og:title"]', 'content', route.title);
     setMeta('meta[property="og:description"]', 'content', route.description);
     setMeta('meta[name="twitter:title"]', 'content', route.title);
     setMeta('meta[name="twitter:description"]', 'content', route.description);
 
-    setMeta('meta[property="og:image"]','content',new URL(route.socialImageUrl||SITE.socialImageUrl,SITE.url+'/').href);
-    setMeta('meta[name="twitter:image"]','content',route.socialImageUrl||SITE.socialImageUrl);
+    setMeta(
+      'meta[property="og:image"]',
+      'content',
+      new URL(route.socialImageUrl || SITE.socialImageUrl, SITE.url + '/').href,
+    );
+    setMeta(
+      'meta[name="twitter:image"]',
+      'content',
+      route.socialImageUrl || SITE.socialImageUrl,
+    );
     const canonical = document.head.querySelector('link[rel="canonical"]');
     if (pageUrl) {
       canonical?.setAttribute('href', pageUrl);
@@ -40,9 +54,11 @@ export default function RouteSeo() {
 
     const structuredData = document.getElementById('route-structured-data');
     if (structuredData) {
-      structuredData.textContent = route.path ? JSON.stringify(createStructuredData(route,SITE)) : '';
+      structuredData.textContent = route.path
+        ? JSON.stringify(createStructuredData(route, SITE))
+        : '';
     }
-  }, [pathname,SITE,pages]);
+  }, [pathname, SITE, pages]);
 
   return null;
 }

@@ -1,7 +1,7 @@
-import {useEntries,useContent,useSite} from '../content/ContentProvider.jsx';
+import {useEntries,useContent,useSite} from '../../content/ContentProvider.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { GLOBE_STAND, getGlobeStandGeometry } from '../lib/globeStandGeometry.js';
-import { RADAR_LAYOUT, getRadarLayout } from '../lib/radarLayout.js';
+import { GLOBE_STAND, getGlobeStandGeometry } from '../../lib/globeStandGeometry.js';
+import { RADAR_LAYOUT, getRadarLayout } from '../../lib/radarLayout.js';
 
 const BRAND_RED = '#ef233c';
 const BRAND_RED_LIGHT = '#ff4d6d';
@@ -520,12 +520,20 @@ function RadarBadge({ badge }) {
   );
 }
 
+function getInitialRadarDiameter() {
+  if (typeof window === 'undefined') return 280;
+  if (window.innerWidth >= 1024) return 420;
+  if (window.innerWidth >= 640) return 380;
+  return 310;
+}
+
 export default function RadarVisual() {
   const hotspots=useEntries('radar-hotspot');const content=useContent('home');
   const positions=['top-[8%] left-[13%] sm:left-[17%]','top-[34%] right-[-1%] sm:right-[2%]','bottom-[10%] right-[8%] sm:right-[14%]'];
   const RADAR_BADGES=content.radarBadges.map((b,i)=>({...b,className:positions[i]}));
   const [phase, setPhase] = useState('collapsed');
-  const [diameter, setDiameter] = useState(280);
+  const [isReturning, setIsReturning] = useState(false);
+  const [diameter, setDiameter] = useState(getInitialRadarDiameter);
   const [tooltip, setTooltip] = useState({ visible: false, x: 0, y: 0, hotspot: null });
   const ringRef = useRef(null);
   const isolated = phase !== 'collapsed';
@@ -537,7 +545,11 @@ export default function RadarVisual() {
 
   useEffect(() => {
     const ring = ringRef.current;
-    const updateSize = () => setDiameter(ring.clientWidth);
+    const updateSize = () => {
+      if (ring && ring.clientWidth) {
+        setDiameter((prev) => (prev === ring.clientWidth ? prev : ring.clientWidth));
+      }
+    };
     const observer = new ResizeObserver(updateSize);
     updateSize();
     observer.observe(ring);
@@ -551,10 +563,17 @@ export default function RadarVisual() {
       return () => clearTimeout(timer);
     }
     if (phase === 'shrinking') {
-      const timer = setTimeout(() => setPhase('collapsed'), RADAR_LAYOUT.expandDuration);
+      const timer = setTimeout(() => {
+        setIsReturning(true);
+        setPhase('collapsed');
+      }, RADAR_LAYOUT.expandDuration);
       return () => clearTimeout(timer);
     }
-  }, [phase]);
+    if (isReturning) {
+      const timer = setTimeout(() => setIsReturning(false), RADAR_LAYOUT.centerDuration);
+      return () => clearTimeout(timer);
+    }
+  }, [phase, isReturning]);
 
   useEffect(() => {
     if (!isolated) return;
@@ -577,6 +596,11 @@ export default function RadarVisual() {
     willChange: 'opacity, transform',
     pointerEvents: 'none',
   };
+
+  const isTransitioning = phase === 'centering' || phase === 'expanded' || phase === 'shrinking' || isReturning;
+  const globeTransition = isTransitioning
+    ? `left ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, top ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, transform ${RADAR_LAYOUT.expandDuration}ms ${RADAR_LAYOUT.motionEasing}`
+    : 'none';
 
   return (
     <figure data-component="strategy-radar" data-phase={phase} className="relative flex select-none flex-col items-center justify-center p-2">
@@ -616,7 +640,7 @@ export default function RadarVisual() {
               width: layout.collapsedCanvasSize,
               height: layout.collapsedCanvasSize,
               transform: `translate(-50%, -50%) scale(${globeScale})`,
-              transition: `left ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, top ${RADAR_LAYOUT.centerDuration}ms ${RADAR_LAYOUT.motionEasing}, transform ${RADAR_LAYOUT.expandDuration}ms ${RADAR_LAYOUT.motionEasing}`,
+              transition: globeTransition,
             }}
           >
             <ThreeGlobe hotspots={hotspots} onToggle={toggleExpanded} onTooltipChange={setTooltip} renderScale={renderScale} />
@@ -643,3 +667,4 @@ export default function RadarVisual() {
     </figure>
   );
 }
+

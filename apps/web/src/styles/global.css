@@ -714,11 +714,207 @@ h1, h2, h3, h4, h5, h6 {
   opacity: 1;
 }
 
+/* ==========================================================================
+   Members Page Initial Entrance & Heading Shade Shift Animation
+   ========================================================================== */
+@keyframes membersHeadingIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Members Page Heading: Sequential Letter-by-Letter Loading Wave
+   "make the same color go round all the letters while changing the shades
+   just a little, do not deviate too much from the redish color of the final
+   static look, give a loading-like feel to the viewers"
+   ========================================================================== */
+@keyframes baseLetterLoadingWave {
+  0% {
+    color: rgba(255, 255, 255, 0.4);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 1: Traveling red light beam sweeps this letter */
+  14% {
+    color: var(--char-shade);
+    text-shadow: 0 0 16px var(--char-shade), 0 0 28px rgba(239, 68, 68, 0.45);
+    transform: translateY(-2.5px);
+  }
+  26% {
+    color: var(--char-shade);
+    opacity: 0.85;
+    text-shadow: 0 0 8px var(--char-shade);
+    transform: translateY(0);
+  }
+  38% {
+    color: rgba(255, 255, 255, 0.45);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 2: Second loading pulse sweeps across all letters */
+  50% {
+    color: var(--char-shade);
+    text-shadow: 0 0 18px var(--char-shade), 0 0 32px rgba(239, 68, 68, 0.5);
+    transform: translateY(-2.5px);
+  }
+  62% {
+    color: var(--char-shade);
+    text-shadow: 0 0 8px var(--char-shade);
+    transform: translateY(0);
+  }
+  74% {
+    color: rgba(255, 255, 255, 0.55);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 3 / final settle into static appearance */
+  86% {
+    color: var(--char-shade);
+    text-shadow: 0 0 14px var(--char-shade);
+    transform: translateY(-1px);
+  }
+  100% {
+    color: #ffffff;
+    text-shadow: none;
+    transform: translateY(0);
+  }
+}
+
+@keyframes accentLetterLoadingWave {
+  0% {
+    color: rgba(239, 68, 68, 0.4);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 1: Traveling red light beam sweeps this letter */
+  14% {
+    color: var(--char-shade);
+    text-shadow: 0 0 18px var(--char-shade), 0 0 32px rgba(239, 68, 68, 0.55);
+    transform: translateY(-2.5px);
+  }
+  26% {
+    color: var(--char-shade);
+    text-shadow: 0 0 10px var(--char-shade);
+    transform: translateY(0);
+  }
+  38% {
+    color: rgba(239, 68, 68, 0.45);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 2: Second loading pulse sweeps across all letters */
+  50% {
+    color: var(--char-shade);
+    text-shadow: 0 0 22px var(--char-shade), 0 0 36px rgba(239, 68, 68, 0.6);
+    transform: translateY(-2.5px);
+  }
+  62% {
+    color: var(--char-shade);
+    text-shadow: 0 0 10px var(--char-shade);
+    transform: translateY(0);
+  }
+  74% {
+    color: rgba(239, 68, 68, 0.55);
+    text-shadow: none;
+    transform: translateY(0);
+  }
+  /* Wave 3 / final settle into static appearance */
+  86% {
+    color: var(--char-shade);
+    text-shadow: 0 0 16px var(--char-shade);
+    transform: translateY(-1px);
+  }
+  100% {
+    color: var(--char-final);
+    text-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+    transform: translateY(0);
+  }
+}
+
+.animate-letter-load-base {
+  display: inline-block;
+  animation: baseLetterLoadingWave 3.2s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--char-idx) * 75ms) both;
+  will-change: color, transform, text-shadow;
+}
+
+.animate-letter-load-accent {
+  display: inline-block;
+  animation: accentLetterLoadingWave 3.2s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--char-idx) * 75ms) both;
+  will-change: color, transform, text-shadow;
+}
+
+.animate-underline-expand {
+  animation: underlineExpand 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+  will-change: width, opacity;
+}
+
+.animate-quote-intro {
+  animation: quoteFadeIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+  will-change: opacity, transform;
+}
+
+.animate-fic-intro {
+  animation: ficEntrance 1s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
+  will-change: opacity, transform;
+}
+
+/* ==========================================================================
+   Connect Page Landing Entrance Animations
+   ========================================================================== */
+@keyframes connectHeroIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes connectFormIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-connect-left {
+  animation: connectHeroIntro 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
+}
+
+.animate-connect-form {
+  animation: connectFormIntro 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  will-change: opacity, transform;
+}
+
 /* Keep after animation definitions so the preference wins the cascade. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .animate-marquee, .animate-spin-slow, .animate-spin-reverse-slow,
-  .animate-spin-fast-pulse, .glow-red-pulse { animation: none; }
+  .animate-spin-fast-pulse, .glow-red-pulse,
+  .animate-members-heading, .animate-letter-load-base, .animate-letter-load-accent,
+  .animate-underline-expand, .animate-quote-intro, .animate-fic-intro,
+  .animate-connect-left, .animate-connect-form {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    color: var(--char-final, inherit) !important;
+    text-shadow: none !important;
+  }
   .scroll-item, .open-scroll-layer, .scroll-roller-head,
   .roller-trailing-shadow, .left-scroll-anchor, .cylinder-spindle-3d,
   .cyl-top-coil, .cyl-bot-coil,

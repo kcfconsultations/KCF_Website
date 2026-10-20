@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 /**
  * Performant, SSR-safe IntersectionObserver hook for scroll-reveal animations.
@@ -8,11 +8,11 @@ import { useEffect, useRef, useState } from 'react';
  * @param {number} [options.threshold=0.1] - Percentage of target visible before triggering
  * @param {string} [options.rootMargin='0px 0px -50px 0px'] - Viewport inset trigger boundary
  * @param {boolean} [options.once=true] - Only trigger animation once
- * @returns {[import('react').RefObject<HTMLElement | null>, boolean]}
+ * @returns {[((element: HTMLElement | null) => void) & { current: HTMLElement | null }, boolean]}
  */
 export function useScrollReveal(options = {}) {
   const { threshold = 0.1, rootMargin = '0px 0px -50px 0px', once = true } = options;
-  const ref = useRef(null);
+  const [node, setNode] = useState(null);
 
   const [isRevealed, setIsRevealed] = useState(() => {
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
@@ -21,8 +21,12 @@ export function useScrollReveal(options = {}) {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
+  const ref = useCallback((element) => {
+    setNode(element);
+  }, []);
+
   useEffect(() => {
-    if (isRevealed || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    if (isRevealed || !node || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
       return;
     }
 
@@ -30,23 +34,20 @@ export function useScrollReveal(options = {}) {
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsRevealed(true);
-          if (once && ref.current) {
-            observer.unobserve(ref.current);
+          if (once) {
+            observer.disconnect();
           }
         }
       },
       { threshold, rootMargin }
     );
 
-    const el = ref.current;
-    if (el) {
-      observer.observe(el);
-    }
+    observer.observe(node);
 
     return () => {
       observer.disconnect();
     };
-  }, [threshold, rootMargin, once, isRevealed]);
+  }, [node, threshold, rootMargin, once, isRevealed]);
 
   return [ref, isRevealed];
 }

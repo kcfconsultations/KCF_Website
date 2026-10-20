@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 
 const alumniFirms = [
   'McKinsey & Company',
@@ -67,3 +67,4 @@ export default function ImpactMetrics() {
     </section>
   );
 }
+

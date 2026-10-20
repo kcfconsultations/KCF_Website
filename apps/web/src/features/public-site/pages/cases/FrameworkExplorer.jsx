@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 
 const frameworks = [
@@ -189,3 +189,4 @@ export default function FrameworkExplorer() {
     </section>
   );
 }
+

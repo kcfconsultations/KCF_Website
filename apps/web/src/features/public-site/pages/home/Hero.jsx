@@ -1,8 +1,8 @@
-import { useContent } from '../content/ContentProvider.jsx';
+import { useContent } from '../../content/ContentProvider.jsx';
 import React, { useRef, useState, useMemo, useCallback } from 'react';
 import { ArrowRight } from 'lucide-react';
 import RadarVisual from './RadarVisual.jsx';
-import CatalystEmberCanvas from './CatalystEmberCanvas.jsx';
+import CatalystEmberCanvas from '../../components/CatalystEmberCanvas.jsx';
 
 export default function Hero({ onExplorePillars }) {
   const content = useContent('home');
@@ -87,7 +87,6 @@ export default function Hero({ onExplorePillars }) {
 
   const title = content?.title;
   // Format title: "Where sharp minds move <span class="accent-spot inline-block">meaningful work</span> forward."
-  // Wrapped as sibling spotlight spans to prevent nested background-clip text rasterization artifacts in Blink/WebKit
   const renderedHeadline = useMemo(() => {
     const raw = (title || 'Where sharp minds move meaningful work forward.').replace(/\r\n/g, '\n');
     const match = raw.match(/(.*?)(meaningful[\s\n]+work)(.*)/s);
@@ -167,8 +166,8 @@ export default function Hero({ onExplorePillars }) {
 
             {/* CTA Buttons & Badges */}
             <div data-part="actions" className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2">
-              {/* Primary Red Button: Meet KCF -> */}
               <button
+                type="button"
                 onClick={onExplorePillars}
                 className="group inline-flex items-center gap-3 px-7 py-3.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-base transition-all duration-200 shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
@@ -176,7 +175,6 @@ export default function Hero({ onExplorePillars }) {
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
               </button>
 
-              {/* Status / Tag Pill */}
               <div className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-zinc-900/80 border border-zinc-800 text-xs sm:text-sm font-mono tracking-wide text-zinc-300 backdrop-blur-sm">
                 {content.badges.map((badge, i) => (
                   <React.Fragment key={badge}>

@@ -88,13 +88,47 @@ const stocks = [
 ];
 
 export default function StockTickerBanner() {
-  const config=useContent('ticker-config');const [remote,setRemote]=useState(null);
-  useEffect(()=>{let active=true;const refresh=()=>api('/public/ticker').then(data=>{if(active)setRemote(data);}).catch(()=>{if(active)setRemote(previous=>previous?{...previous,stale:true}:null);});void refresh();const timer=setInterval(refresh,60000);return()=>{active=false;clearInterval(timer);};},[config.enabled,config.indianSymbols,config.usSymbols]);
-  const shownStocks=(remote?.stocks?.length?remote.stocks:stocks).filter(s=>(s.market==='IN'?config.indianSymbols:config.usSymbols).includes(s.symbol));
-  if(!config.enabled||remote?.enabled===false)return null;
+  const config = useContent('ticker-config');
+  const [remote, setRemote] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      api('/public/ticker')
+        .then((data) => {
+          if (active) setRemote(data);
+        })
+        .catch(() => {
+          if (active) setRemote((previous) => (previous ? { ...previous, stale: true } : null));
+        });
+
+    void refresh();
+    const timer = setInterval(refresh, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [config.enabled, config.indianSymbols, config.usSymbols]);
+
+  const shownStocks = (remote?.stocks?.length ? remote.stocks : stocks).filter((s) =>
+    (s.market === 'IN' ? config.indianSymbols : config.usSymbols).includes(s.symbol),
+  );
+
+  if (!config.enabled || remote?.enabled === false) return null;
+
+  const headerNotice = remote?.stocks?.length
+    ? config.disclosure +
+      (remote.stale ? ' — stale data' : '') +
+      (remote.lastUpdated ? ' · Updated ' + new Date(remote.lastUpdated).toLocaleString() : '')
+    : 'Static market snapshot — not live prices';
+
   return (
-    <section data-component="stock-ticker" aria-label={remote?.stocks?.length ? config.disclosure : "Static market snapshot — not live prices"} className="relative py-2.5 bg-[#060609] border-b border-zinc-800/80 overflow-hidden select-none">
-      <p className="text-center text-xs text-zinc-400">{remote?.stocks?.length ? config.disclosure + (remote.stale ? " — stale data" : "") + (remote.lastUpdated ? " · Updated " + new Date(remote.lastUpdated).toLocaleString() : "") : "Static market snapshot — not live prices"}</p>
+    <section
+      data-component="stock-ticker"
+      aria-label={remote?.stocks?.length ? config.disclosure : 'Static market snapshot — not live prices'}
+      className="relative py-2.5 bg-[#060609] border-b border-zinc-800/80 overflow-hidden select-none"
+    >
+      <p className="text-center text-xs text-zinc-400">{headerNotice}</p>
       
       {/* Side gradient feathering */}
       <div className="absolute left-0 inset-y-0 w-20 sm:w-28 bg-gradient-to-r from-[#060609] via-[#060609]/95 to-transparent z-10 pointer-events-none" />

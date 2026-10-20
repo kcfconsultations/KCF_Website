@@ -64,7 +64,7 @@ export default function Navbar({ onOpenContact }) {
           </span>
         </Link>
 
-        {/* Middle: Architectural Horizontal Navigation Links (No Segmented Pill Slider) */}
+        {/* Middle: Architectural Horizontal Navigation Links */}
         <nav
           aria-label="Primary"
           data-part="desktop-navigation"
@@ -130,8 +130,9 @@ export default function Navbar({ onOpenContact }) {
             <ArrowRight className="w-3 h-3" />
           </EventAction>
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white"
+            className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -181,11 +182,12 @@ export default function Navbar({ onOpenContact }) {
 
         <div className="pt-2 border-t border-zinc-800/60 space-y-2">
           <button
+            type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onOpenContact();
             }}
-            className="w-full py-2.5 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 hover:text-white flex items-center justify-between"
+            className="w-full py-2.5 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 hover:text-white flex items-center justify-between cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Mail className="w-3.5 h-3.5 text-red-500" />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Zap, Award, ArrowUpRight } from 'lucide-react';
-import SectionTitleUnderline from './SectionTitleUnderline.jsx';
-import { useScrollReveal } from '../hooks/useScrollReveal.js';
+import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const TENETS = [
   {

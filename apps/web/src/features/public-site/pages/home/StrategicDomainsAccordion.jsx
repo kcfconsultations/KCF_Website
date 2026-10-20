@@ -15,8 +15,8 @@ import {
   ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
-import SectionTitleUnderline from './SectionTitleUnderline.jsx';
-import { useScrollReveal } from '../hooks/useScrollReveal.js';
+import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const DOMAINS_DATA = [
   {
@@ -269,7 +269,7 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
                   }
                 }}
               >
-                {/* 1. Left Anchoring Seam: Gives physical anchor context to the unrolling sheet */}
+                {/* 1. Left Anchoring Seam */}
                 <div className="left-scroll-anchor" aria-hidden="true" />
 
                 {/* 2. OPEN STATE: Unrolled Charred Parchment Sheet with Minimalist Content */}
@@ -283,7 +283,7 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
                       <DomainIcon className="w-44 h-44" />
                     </div>
 
-                    {/* Minimalist Top Header (NO NUMBERING) */}
+                    {/* Minimalist Top Header */}
                     <div className="relative z-30 flex items-center justify-between">
                       <span className="px-3 py-1 rounded bg-[#210f07]/90 border border-[#6e3b22]/70 font-mono text-[11px] text-[#f7dfc0] font-bold tracking-widest uppercase shadow-sm">
                         Domain Codex

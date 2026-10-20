@@ -1,7 +1,7 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { BrainCircuit, Award, ArrowRight, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { EventAction, EventLabel } from '../content/ContentProvider.jsx';
+import { EventAction, EventLabel } from '../../content/ContentProvider.jsx';
 
 const cases = [
   {
@@ -285,3 +285,4 @@ export default function CaseSimulator() {
     </section>
   );
 }
+

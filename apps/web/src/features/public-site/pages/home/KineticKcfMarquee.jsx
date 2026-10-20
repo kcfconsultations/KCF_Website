@@ -1,4 +1,4 @@
-import {useEntries} from '../content/ContentProvider.jsx';
+import {useEntries} from '../../content/ContentProvider.jsx';
 import React from 'react';
 
 export default function KineticKcfMarquee() {
@@ -25,3 +25,4 @@ export default function KineticKcfMarquee() {
     </div>
   );
 }
+

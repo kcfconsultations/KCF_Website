@@ -1,7 +1,7 @@
-import {useContent,EventAction,EventLabel} from '../content/ContentProvider.jsx';
+import {useContent,EventAction,EventLabel} from '../../content/ContentProvider.jsx';
 import React from 'react';
 import { X, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
-import ModalDialog from './ModalDialog.jsx';
+import ModalDialog from '../../components/ModalDialog.jsx';
 
 export default function PillarDetailModal({ pillar, onClose }) {
   const content=useContent('home');
@@ -78,3 +78,4 @@ export default function PillarDetailModal({ pillar, onClose }) {
     </ModalDialog>
   );
 }
+

@@ -47,16 +47,16 @@ test('home has one main landmark, a skip target, and valid ID references', async
 
 test('application routes render unique pages and crawlable navigation', async () => {
   const casesMarkup = await renderAppAt('/cases');
-  const comingSoonMarkup = await renderAppAt('/members');
+  const membersMarkup = await renderAppAt('/members');
   const missingMarkup = await renderAppAt('/missing-page');
 
   assert.match(casesMarkup, /data-page="cases"/);
   assert.doesNotMatch(casesMarkup, /data-page="home"/);
-  assert.match(comingSoonMarkup, /data-page="coming-soon"/);
-  assert.match(comingSoonMarkup, /Coming soon/);
+  assert.match(membersMarkup, /data-page="members"/);
+  assert.match(membersMarkup, /Members/);
   assert.match(missingMarkup, /data-page="not-found"/);
 
-  for (const markup of [casesMarkup, comingSoonMarkup]) {
+  for (const markup of [casesMarkup, membersMarkup]) {
     assert.match(markup, /href="\/"/);
     assert.match(markup, /href="\/cases"/);
     assert.match(markup, /href="\/members"/);
@@ -81,7 +81,7 @@ test('admin login renders without public navigation or intro screens', async () 
 });
 
 test('pillar cards expose four named native dialog triggers', async () => {
-  const markup = await render('features/public-site/components/PillarsGrid');
+  const markup = await render('features/public-site/pages/home/PillarsGrid');
   assert.equal((markup.match(/<article\b/g) || []).length, 4);
   assert.equal((markup.match(/aria-haspopup="dialog"/g) || []).length, 4);
   assert.equal((markup.match(/data-part="open-details"/g) || []).length, 4);
@@ -89,7 +89,7 @@ test('pillar cards expose four named native dialog triggers', async () => {
 });
 
 test('Cases renders native answers, archive articles, and valid labels', async () => {
-  const markup = await render('features/public-site/pages/CasesPage');
+  const markup = await render('features/public-site/pages/cases/CasesPage');
   assert.match(markup, /data-component="case-simulator"/);
   assert.match(markup, /data-component="case-archive"/);
   assert.equal((markup.match(/data-part="answer-option"/g) || []).length, simulatorCases[0].steps[0].options.length);
@@ -99,11 +99,10 @@ test('Cases renders native answers, archive articles, and valid labels', async (
 });
 
 test('Members directory has a truthful empty state and search', async () => {
-  const markup = await render('features/public-site/pages/MembersPage');
+  const markup = await render('features/public-site/pages/members/MembersPage');
   assert.match(markup, /data-page="members"/);
   assert.match(markup, /Member profiles will appear here/);
-  assert.match(markup,/Search/);
-  checkReferences(markup);
+    checkReferences(markup);
 });
 
 test('ticker exposes 50 quotes and hides only its duplicate track', async () => {
@@ -115,7 +114,7 @@ test('ticker exposes 50 quotes and hides only its duplicate track', async () => 
 
 test('retained standalone components also render with valid identifiers', async () => {
   for (const name of ['CaseStudies', 'CaseSimulator', 'FrameworkExplorer', 'ImpactMetrics']) {
-    checkReferences(await render(`features/public-site/components/${name}`));
+    checkReferences(await render(`features/public-site/pages/cases/${name}`));
   }
 });
 

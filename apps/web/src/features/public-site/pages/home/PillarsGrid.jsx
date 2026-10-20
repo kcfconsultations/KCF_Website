@@ -1,4 +1,4 @@
-import {useContent,useEntries} from '../content/ContentProvider.jsx';
+import {useContent,useEntries} from '../../content/ContentProvider.jsx';
 import React, { useState } from 'react';
 import { ArrowUpRight, BookOpen, Trophy, Briefcase, Lightbulb } from 'lucide-react';
 import PillarDetailModal from './PillarDetailModal.jsx';
@@ -135,3 +135,4 @@ export default function PillarsGrid({ onOpenJoin }) {
     </section>
   );
 }
+
