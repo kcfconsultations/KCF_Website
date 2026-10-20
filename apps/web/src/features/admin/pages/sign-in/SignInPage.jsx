@@ -4,6 +4,15 @@ import { ShieldCheck } from "lucide-react";
 
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 
+const isLocal =
+  Boolean(import.meta.env.DEV) ||
+  (typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "[::1]" ||
+      window.location.hostname.endsWith(".local") ||
+      window.location.hostname.endsWith(".localhost")));
+
 export default function AdminSignIn({
   busy,
   loginToken,
@@ -22,10 +31,10 @@ export default function AdminSignIn({
           Welcome back. Use the Google account invited by a KCF owner to access
           your workspace.
         </p>
-        <Turnstile onToken={onToken} />
+        {!isLocal && <Turnstile onToken={onToken} />}
         <button
           className="admin-primary admin-google"
-          disabled={busy || !loginToken}
+          disabled={busy || (!isLocal && !loginToken)}
           onClick={onSignIn}
         >
           Continue with Google

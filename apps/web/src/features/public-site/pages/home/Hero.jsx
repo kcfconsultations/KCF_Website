@@ -54,6 +54,17 @@ export default function Hero({ onExplorePillars }) {
     // Directional shadow shifts opposing the cursor light source
     const sx = -nx * 5;
     const sy = -ny * 5;
+    const bx = -nx * 3;
+    const by = -ny * 3;
+
+    if (headlineRef.current) {
+      headlineRef.current.style.setProperty('--b-x', `${bx.toFixed(2)}px`);
+      headlineRef.current.style.setProperty('--b-y', `${by.toFixed(2)}px`);
+      headlineRef.current.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+      headlineRef.current.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+      headlineRef.current.style.setProperty('--mouse-x', `${Math.round(x)}px`);
+      headlineRef.current.style.setProperty('--mouse-y', `${Math.round(y)}px`);
+    }
 
     setMousePos({ x: `${Math.round(x)}px`, y: `${Math.round(y)}px` });
     setTilt({ x: `${tiltX.toFixed(2)}deg`, y: `${tiltY.toFixed(2)}deg` });
@@ -83,6 +94,12 @@ export default function Hero({ onExplorePillars }) {
       x3: '0px',
       y3: '0px',
     });
+    if (headlineRef.current) {
+      headlineRef.current.style.setProperty('--b-x', '0px');
+      headlineRef.current.style.setProperty('--b-y', '0px');
+      headlineRef.current.style.setProperty('--tilt-x', '0deg');
+      headlineRef.current.style.setProperty('--tilt-y', '0deg');
+    }
   }, []);
 
   const title = content?.title;
@@ -158,6 +175,8 @@ export default function Hero({ onExplorePillars }) {
                   '--shadow-y2': shadows.y2,
                   '--shadow-x3': shadows.x3,
                   '--shadow-y3': shadows.y3,
+                  '--b-x': '0px',
+                  '--b-y': '0px',
                 }}
               >
                 {renderedHeadline}

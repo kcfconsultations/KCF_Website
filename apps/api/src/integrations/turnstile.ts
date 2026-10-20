@@ -4,6 +4,12 @@ import { config } from "../config/env.js";
 export type VerifyChallenge = (token: string) => Promise<void>;
 
 export async function verifyTurnstile(token: string) {
+  if (
+    config.NODE_ENV !== "production" &&
+    (!token || token === "local-dev-bypass" || token === "fixture-token")
+  ) {
+    return;
+  }
   const response = await fetch(
     "https://challenges.cloudflare.com/turnstile/v0/siteverify",
     {

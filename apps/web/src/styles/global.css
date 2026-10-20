@@ -221,35 +221,48 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* --- 3D Look On Mouse Hover --- */
-.spotlight-headline.is-3d-hovered {
+.spotlight-headline.is-3d-hovered,
+.spotlight-headline-wrapper:hover .spotlight-headline,
+.spotlight-headline:hover {
   transform: 
     perspective(1200px)
     rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg))
     translateZ(18px)
     scale3d(1.025, 1.025, 1.025);
-  transition: transform 0.06s ease-out, filter 0.06s ease-out;
+  transition: transform 0.08s ease-out, filter 0.08s ease-out;
   filter: 
     drop-shadow(var(--shadow-x1, 1px) var(--shadow-y1, 2px) 0px rgba(255, 180, 171, 0.45))
     drop-shadow(var(--shadow-x2, 2.5px) var(--shadow-y2, 4.5px) 1px rgba(147, 0, 11, 0.6))
     drop-shadow(var(--shadow-x3, 4.5px) var(--shadow-y3, 8px) 3px rgba(0, 0, 0, 0.85));
 }
 
-/* Floating 3D parallax on the accent spot ("meaningful work") without blurry overglow */
-.spotlight-headline.is-3d-hovered .accent-spot {
-  transform: translateZ(28px);
-  transition: transform 0.06s ease-out, filter 0.06s ease-out;
+/* Floating 3D Chiseled Block Letters on the Accent Spot ("Business" / "meaningful work") */
+.spotlight-headline.is-3d-hovered .accent-spot,
+.spotlight-headline-wrapper:hover .accent-spot,
+.spotlight-headline:hover .accent-spot {
+  transform: translateZ(36px) scale(1.035);
+  transition: transform 0.12s ease-out, filter 0.08s ease-out;
   filter: 
-    drop-shadow(var(--shadow-x1, 1px) var(--shadow-y1, 2px) 0px rgba(255, 84, 74, 0.5))
-    drop-shadow(var(--shadow-x2, 2.5px) var(--shadow-y2, 4.5px) 1px rgba(147, 0, 11, 0.6))
-    drop-shadow(var(--shadow-x3, 4.5px) var(--shadow-y3, 8px) 3px rgba(0, 0, 0, 0.85));
+    drop-shadow(calc(var(--b-x, 1px) * 0.35 + 0.8px) calc(var(--b-y, 1px) * 0.35 + 0.8px) 0px #ff6358)
+    drop-shadow(calc(var(--b-x, 1px) * 0.70 + 1.6px) calc(var(--b-y, 1px) * 0.70 + 1.6px) 0px #ef4444)
+    drop-shadow(calc(var(--b-x, 1px) * 1.05 + 2.4px) calc(var(--b-y, 1px) * 1.05 + 2.4px) 0px #dc2626)
+    drop-shadow(calc(var(--b-x, 1px) * 1.40 + 3.2px) calc(var(--b-y, 1px) * 1.40 + 3.2px) 0px #b91c1c)
+    drop-shadow(calc(var(--b-x, 1px) * 1.75 + 4.0px) calc(var(--b-y, 1px) * 1.75 + 4.0px) 0px #991b1b)
+    drop-shadow(calc(var(--b-x, 1px) * 2.10 + 4.8px) calc(var(--b-y, 1px) * 2.10 + 4.8px) 0px #7f1d1d)
+    drop-shadow(calc(var(--b-x, 1px) * 2.50 + 5.8px) calc(var(--b-y, 1px) * 2.50 + 6.8px) 4px rgba(0, 0, 0, 0.95))
+    drop-shadow(calc(var(--b-x, 1px) * 3.20 + 7.5px) calc(var(--b-y, 1px) * 3.20 + 11.0px) 14px rgba(0, 0, 0, 0.85));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spotlight-headline,
   .spotlight-headline.is-3d-hovered,
+  .spotlight-headline-wrapper:hover .spotlight-headline,
+  .spotlight-headline:hover,
   .spotlight-headline .accent-spot,
-  .spotlight-headline.is-3d-hovered .accent-spot {
+  .spotlight-headline.is-3d-hovered .accent-spot,
+  .spotlight-headline-wrapper:hover .accent-spot,
+  .spotlight-headline:hover .accent-spot {
     transform: none !important;
     transition: none !important;
   }

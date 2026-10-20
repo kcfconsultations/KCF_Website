@@ -1,6 +1,6 @@
 import { api } from "../../../../shared/api/client.js";
 import React, { useState } from "react";
-import { ArrowUpRight, Mail, Send, ShieldCheck, Zap, Target } from "lucide-react";
+import { ArrowUpRight, Mail, Send, ShieldCheck } from "lucide-react";
 import { useContent, useSite } from "../../content/ContentProvider.jsx";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 import { socialLinks } from "../../lib/social-links.js";
@@ -52,7 +52,7 @@ export default function ConnectPage() {
   return (
     <div
       data-page="connect"
-      className="min-h-screen bg-[#070709] text-zinc-100 relative overflow-hidden px-4 sm:px-6 lg:px-8 pb-24 pt-28 sm:pt-32"
+      className="min-h-screen bg-[#070709] text-zinc-100 relative overflow-hidden px-4 sm:px-6 lg:px-8 pb-24 pt-16 sm:pt-18 lg:pt-16"
     >
       {/* Static Atmospheric Background matching website theme */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
@@ -62,26 +62,20 @@ export default function ConnectPage() {
         <div className="absolute inset-0 bg-grid-pattern opacity-20" />
       </div>
 
-      <div className="relative z-10 mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
+      <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
         {/* ===================================================================
-            LEFT COLUMN: BRAND CUES, ONE-LINERS, AND DIRECT CHANNELS
+            LEFT COLUMN: BRAND CUES, ILLUSTRATION, AND DIRECT CHANNELS
             =================================================================== */}
-        <section className="animate-connect-left space-y-6 lg:sticky lg:top-32">
-          {/* Eyebrow Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-red-500/20 bg-red-950/20 text-red-400 font-mono text-[11px] uppercase tracking-[0.25em]">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-            <span>Direct Engagement</span>
-          </div>
-
-          {/* Heading with brand gradient accent */}
-          <div>
-            <h1 className="font-['Syne',sans-serif] font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.08]">
+        <section className="animate-connect-left space-y-5 lg:sticky lg:top-18">
+          {/* Heading with brand gradient accent - flushed to top */}
+          <div className="pt-0">
+            <h1 className="font-['Syne',sans-serif] font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.05]">
               Connect with{' '}
               <span className="bg-gradient-to-r from-red-500 via-rose-500 to-amber-400 bg-clip-text text-transparent">
                 KCF.
               </span>
             </h1>
-            <div className="w-16 h-1 bg-red-600 rounded-full shadow-[0_0_14px_rgba(220,38,38,0.5)] mt-3.5" />
+            <div className="w-16 h-1 bg-red-600 rounded-full shadow-[0_0_14px_rgba(220,38,38,0.5)] mt-3" />
           </div>
 
           {/* Context Description */}
@@ -89,49 +83,14 @@ export default function ConnectPage() {
             {content.description || 'For corporate consulting engagements, student initiatives, or strategic partnerships, initiate contact directly with our practice leaders.'}
           </p>
 
-          {/* Institutional Consulting One-Liners on the Left of the Form */}
-          <div className="space-y-3 pt-1 pb-1">
-            <div className="p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02] flex items-start gap-3 transition-colors hover:border-red-500/30">
-              <div className="p-1.5 rounded-lg bg-red-500/10 text-red-400 shrink-0 mt-0.5">
-                <Zap className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-200">
-                  24-Hour Routing
-                </p>
-                <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                  Inquiries are triaged directly to the Executive Board and Practice Heads within 24 hours.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02] flex items-start gap-3 transition-colors hover:border-red-500/30">
-              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">
-                <Target className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-200">
-                  Forensic Scoping
-                </p>
-                <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                  Engagements across Strategy, Web Architecture, and Venture Finance structured from first principles.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02] flex items-start gap-3 transition-colors hover:border-red-500/30">
-              <div className="p-1.5 rounded-lg bg-red-500/10 text-red-400 shrink-0 mt-0.5">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-200">
-                  Institutional Discretion
-                </p>
-                <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                  All strategic problem statements and shared organizational details remain strictly confidential.
-                </p>
-              </div>
-            </div>
+          {/* Minimalist Line-Art Outline Sketch (Hollow, Transparent Outline) */}
+          <div className="relative w-full max-w-[320px] sm:max-w-[350px] -my-1">
+            <img
+              src="/connect-illustration.png"
+              alt="Consulting Desk Outline Sketch"
+              className="w-full h-auto aspect-square object-contain filter drop-shadow-[0_0_15px_rgba(239,68,68,0.15)]"
+              loading="eager"
+            />
           </div>
 
           {/* Direct Email Card */}

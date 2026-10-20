@@ -108,6 +108,17 @@ function CasesContent() {
     const tiltY = nx * 14;
     const sx = -nx * 5;
     const sy = -ny * 5;
+    const bx = -nx * 3;
+    const by = -ny * 3;
+
+    if (headlineRef.current) {
+      headlineRef.current.style.setProperty('--b-x', `${bx.toFixed(2)}px`);
+      headlineRef.current.style.setProperty('--b-y', `${by.toFixed(2)}px`);
+      headlineRef.current.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+      headlineRef.current.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+      headlineRef.current.style.setProperty('--mouse-x', `${Math.round(x)}px`);
+      headlineRef.current.style.setProperty('--mouse-y', `${Math.round(y)}px`);
+    }
 
     setMousePos({ x: `${Math.round(x)}px`, y: `${Math.round(y)}px` });
     setTilt({ x: `${tiltX.toFixed(2)}deg`, y: `${tiltY.toFixed(2)}deg` });
@@ -133,23 +144,47 @@ function CasesContent() {
       x3: '0px',
       y3: '0px',
     });
+    if (headlineRef.current) {
+      headlineRef.current.style.setProperty('--b-x', '0px');
+      headlineRef.current.style.setProperty('--b-y', '0px');
+      headlineRef.current.style.setProperty('--tilt-x', '0deg');
+      headlineRef.current.style.setProperty('--tilt-y', '0deg');
+    }
   }, []);
 
   const title = content?.title;
   const renderedHeadline = useMemo(() => {
     const raw = (title || 'Real Cases.\nMeasurable Business Impact.').replace(/\r\n/g, '\n');
     const lines = raw.split('\n').filter(Boolean);
+
+    const renderWithAccent = (text) => {
+      const match = text.match(/(.*?)\b(Business)\b(.*)/is);
+      if (match) {
+        const [, before, accent, after] = match;
+        return (
+          <>
+            {before && <span className="spotlight-text">{before}</span>}
+            <span className="accent-spot inline-block" data-part="accent-spot">
+              {accent}
+            </span>
+            {after && <span className="spotlight-text">{after}</span>}
+          </>
+        );
+      }
+      return <span className="spotlight-text">{text}</span>;
+    };
+
     if (lines.length >= 2) {
       return (
         <>
-          <span className="spotlight-text block">{lines[0]}</span>
-          <span className="spotlight-text inline-block mt-1">
-            {lines.slice(1).join(' ')}
+          <span className="block">{renderWithAccent(lines[0])}</span>
+          <span className="inline-block mt-1">
+            {renderWithAccent(lines.slice(1).join(' '))}
           </span>
         </>
       );
     }
-    return <span className="spotlight-text">{raw}</span>;
+    return renderWithAccent(raw);
   }, [title]);
 
   useEffect(() => {
@@ -262,12 +297,6 @@ function CasesContent() {
                 <p>{content.description}</p>
               </div>
 
-              {/* Minimal Overline Pill */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono uppercase tracking-[0.18em] text-red-400">
-                <span className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse" />
-                <span>{content.overline || 'KCF CASES & SIMULATOR'}</span>
-              </div>
-
               {/* 3D Mouse-Illuminated Spotlight Headline */}
               <div
                 ref={wrapperRef}
@@ -293,6 +322,8 @@ function CasesContent() {
                     '--shadow-y2': shadows.y2,
                     '--shadow-x3': shadows.x3,
                     '--shadow-y3': shadows.y3,
+                    '--b-x': '0px',
+                    '--b-y': '0px',
                   }}
                 >
                   {renderedHeadline}
@@ -319,14 +350,6 @@ function CasesContent() {
                   <Layers className="w-4 h-4 text-red-400" />
                   <span>Client Dossiers ({caseStudies.length})</span>
                 </button>
-
-                <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#0c0c11]/80 border border-zinc-800/80 text-xs font-mono tracking-wide text-zinc-400">
-                  <span>MECE</span>
-                  <span className="text-zinc-600">•</span>
-                  <span>LIVE SIMS</span>
-                  <span className="text-zinc-600">•</span>
-                  <span className="text-red-400 font-semibold">ROI VERIFIED</span>
-                </div>
               </div>
             </div>
 

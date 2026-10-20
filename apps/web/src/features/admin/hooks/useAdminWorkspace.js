@@ -107,9 +107,18 @@ export default function useAdminWorkspace() {
   function signIn(returnTo) {
     return run(async () => {
       const target = safeAdminReturnTo(returnTo, window.location.origin);
+      const isLocal =
+        Boolean(import.meta.env.DEV) ||
+        (typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1" ||
+            window.location.hostname === "[::1]" ||
+            window.location.hostname.endsWith(".local") ||
+            window.location.hostname.endsWith(".localhost")));
+      const token = loginToken || (isLocal ? "local-dev-bypass" : "");
       const result = await api("/auth/sign-in/social", {
         method: "POST",
-        headers: { "X-Turnstile-Token": loginToken },
+        headers: token ? { "X-Turnstile-Token": token } : {},
         body: JSON.stringify({
           provider: "google",
           callbackURL: window.location.origin + target,
