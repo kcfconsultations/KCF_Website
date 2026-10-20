@@ -1,14 +1,15 @@
 {
-    "name":"@kcf/web",
-    "private":true,
-    "type":"module",
-    "scripts":{
-        "dev":"vite",
-        "build":"vite build",
-        "preview":"vite preview",
-        "deploy":"wrangler deploy --config wrangler.jsonc"
-    },
-    "dependencies":{
-        "@kcf/contracts":"*"
-    }
+  "name": "@kcf/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy:preview": "node ../../scripts/deploy-preview.mjs",
+    "deploy": "wrangler deploy --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "@kcf/contracts": "*"
+  }
 }

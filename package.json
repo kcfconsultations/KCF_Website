@@ -25,6 +25,8 @@
     "db:demo": "tsx packages/db/src/demo.ts",
     "admin:invite": "tsx packages/db/src/invite.ts",
     "preview": "npm run preview -w @kcf/web",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
+    "deploy:web": "npm run build:web && npx wrangler deploy --config apps/web/wrangler.jsonc",
     "start": "npm run start -w @kcf/api",
     "test:e2e": "playwright test",
     "test:build": "node --test tests/build/*.test.js"
