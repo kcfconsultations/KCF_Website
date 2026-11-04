@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import seed from "../packages/db/src/seed-content.json" with { type: "json" };
+import seed from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import {
   editableCollections,
   sectionFields,

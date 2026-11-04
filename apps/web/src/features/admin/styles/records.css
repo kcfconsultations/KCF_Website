@@ -412,3 +412,45 @@
 .kcf-admin .admin-job-details summary {
   cursor: pointer;
 }
+
+.kcf-admin .admin-bulk-invite {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--admin-line);
+}
+.kcf-admin .admin-bulk-toggle {
+  width: 100%;
+  font-size: 11px;
+}
+.kcf-admin .admin-bulk-form {
+  margin-top: 14px;
+}
+.kcf-admin .admin-field-hint {
+  display: block;
+  color: var(--admin-muted);
+  font-size: 11px;
+  margin: -4px 0 8px;
+}
+.kcf-admin .admin-role-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.kcf-admin .admin-role-filters button {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 11px;
+}
+.kcf-admin .admin-role-filters button.is-active {
+  background: var(--admin-tint);
+  border-color: var(--admin-accent);
+  color: var(--admin-accent);
+}
+
+@media (max-width: 500px) {
+  .kcf-admin .admin-topbar-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

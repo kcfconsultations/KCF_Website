@@ -311,11 +311,6 @@ For database recovery:
 
 Never overwrite the production database as the first recovery step.
 
-`render.yaml` is retained only as a legacy Node-host rollback reference during
-Worker cutover. It is not the production deployment authority. Remove it in a
-separate infrastructure change after Worker production and rollback procedures
-have been proven.
-
 ## External references
 
 - [Create a Cloudflare API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)

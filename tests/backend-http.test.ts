@@ -3,7 +3,7 @@ import { test } from "node:test";
 import request from "supertest";
 import { createApp } from "../apps/api/src/app.node.js";
 import { config } from "../apps/api/src/config/env.js";
-import { HttpError, type Database } from "../packages/db/src/index.js";
+import { HttpError, type Database } from "../apps/api/src/db/index.js";
 import type { AuthAdapter } from "../apps/api/src/modules/auth/auth.types.js";
 
 // These HTTP composition tests intentionally do not exercise database behavior.
@@ -74,7 +74,7 @@ test("auth protection runs before the handler and leaves its request stream inta
   const db: Database = {
     ...noDatabase,
     async query(sql) {
-      assert.match(sql, /INSERT INTO rate_limits/);
+      assert.match(sql, /insert into "?rate_limits"?/i);
       events.push("rate-limit");
       return { rows: [{ count: 1 }] };
     },
@@ -139,4 +139,30 @@ test("health, unknown routes and parser errors keep their response contracts", a
     .expect(422);
   assert.equal(invalid.body.error, "Validation failed");
   assert.equal(invalid.headers["cache-control"], "no-store");
+});
+
+test("member-role sessions are strictly blocked from every CMS admin route", async () => {
+  const memberAuth: AuthAdapter = {
+    handler: async () => new Response(null, { status: 204 }),
+    async resolve() {
+      return { id: "member-1", role: "member", email: "member@example.com" };
+    },
+  };
+  const app = createApp(noDatabase, memberAuth);
+  for (const path of [
+    "me",
+    "dashboard",
+    "content",
+    "media",
+    "inquiries",
+    "invites",
+    "audit",
+    "jobs",
+  ]) {
+    const response = await request(app)
+      .get(`/api/v1/admin/${path}`)
+      .expect(403);
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.body.error, "Administrator permission required");
+  }
 });

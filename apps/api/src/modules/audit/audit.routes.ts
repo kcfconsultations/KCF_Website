@@ -1,26 +1,13 @@
 import { Hono } from "hono";
-import type { Database } from "../../../../../packages/db/src/index.js";
-import { z } from "zod";
-import { requireOwner } from "../auth/authorization.js";
 import type { ApiEnv } from "../../http/types.js";
+import { parseOffset } from "../../shared/validation.js";
+import type { StoreInput } from "../../uow.js";
+import { listAuditLogs } from "./audit.service.js";
 
-export function createAuditRouter(db: Database) {
+export function createAuditRoutes(store: StoreInput) {
   const router = new Hono<ApiEnv>();
-  router.get("/audit", async (c) => {
-    requireOwner(c.get("actor"));
-    const offset = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .parse(c.req.query("offset") || 0);
-    return c.json(
-      (
-        await db.query(
-          "SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100 OFFSET $1",
-          [offset],
-        )
-      ).rows,
-    );
-  });
+  router.get("/audit", async (c) =>
+    c.json(await listAuditLogs(store, c.get("actor"), parseOffset(c))),
+  );
   return router;
 }

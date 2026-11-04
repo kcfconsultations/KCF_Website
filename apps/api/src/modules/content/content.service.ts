@@ -1,18 +1,23 @@
 import {
-  validateContent,
+  draftInput,
+  entryInput,
   publicPayload,
   singletonTypes,
+  validateContent,
   type ContentType,
-} from "../../../../../packages/contracts/src/index.js";
+} from "@kcf/contracts";
+import { conflict, notFound, unprocessable } from "../../shared/errors.js";
 import {
-  audit,
-  enqueue,
-  HttpError,
-  type Database,
-  type Queryable,
-} from "../../../../../packages/db/src/index.js";
+  resolveScope,
+  resolveUnitOfWork,
+  type ScopeInput,
+  type StoreInput,
+} from "../../uow.js";
 import type { Actor } from "../auth/auth.types.js";
 import { requireOwner } from "../auth/authorization.js";
+import { validateSymbols } from "../ticker/ticker.service.js";
+import type { ContentEntryRecord } from "./content.repository.js";
+
 const lifecycleTypes = new Set([
   "member",
   "team",
@@ -20,179 +25,176 @@ const lifecycleTypes = new Set([
   "simulator-case",
   "radar-hotspot",
 ]);
-async function actorEmail(db: Queryable, id: string) {
-  return (
-    (await db.query('SELECT email FROM "user" WHERE id=$1', [id])).rows[0]
-      ?.email ?? null
-  );
-}
-function checkWritable(entry: any) {
-  if (!entry || entry.deleted_at) throw new HttpError(404, "Content not found");
-  if (entry.archived_at)
-    throw new HttpError(
-      409,
+
+const STATIC_PUBLIC_MEDIA_URLS = new Set([
+  "/kcf-logo.png",
+  "/kcf-social-card.png",
+  "https://kcfkiit.in/kcf-logo.png",
+  "https://kcfkiit.in/kcf-social-card.png",
+]);
+
+function checkWritable(
+  entry: ContentEntryRecord | undefined,
+): asserts entry is ContentEntryRecord {
+  if (!entry || entry.deleted_at) {
+    throw notFound("Content not found");
+  }
+  if (entry.archived_at) {
+    throw conflict(
       "Restore this entry from the archive before editing or publishing",
     );
+  }
 }
+
 export function checkEdit(actor: Actor, type: string) {
   if (type === "site-settings") requireOwner(actor);
 }
-export async function published(db: Queryable, type?: string) {
-  return (
-    await db.query(
-      "SELECT e.id,e.type,e.slug,r.id AS revision_id,r.version,r.payload,r.ordering AS \"order\",r.enabled FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id AND r.status='published' WHERE e.deleted_at IS NULL AND ($1::text IS NULL OR e.type=$1) ORDER BY r.ordering,e.slug",
-      [type || null],
-    )
-  ).rows;
+
+export async function published(
+  store: ScopeInput,
+  type?: string,
+): Promise<any[]> {
+  return resolveScope(store).content.listPublished(type);
 }
-export async function publicEntries(db: Queryable, type?: string) {
-  return (await published(db, type))
+
+export async function publicEntries(store: ScopeInput, type?: string) {
+  return (await published(store, type))
     .filter((r) => r.enabled)
     .map((r) => ({ ...r, payload: publicPayload(r.type, r.payload) }));
 }
-export async function checkMedia(db: Queryable, payload: any) {
+
+export async function checkMedia(store: ScopeInput, payload: unknown) {
+  const scope = resolveScope(store);
   const values: string[] = [];
-  const visit = (v: any, key = "") => {
+  const visit = (v: unknown, key = "") => {
     if (
       typeof v === "string" &&
       ["logoUrl", "socialImageUrl", "photo", "cover"].includes(key)
-    )
+    ) {
       values.push(v);
-    else if (v && typeof v === "object")
+    } else if (v && typeof v === "object") {
       Object.entries(v).forEach(([k, x]) => visit(x, k));
+    }
   };
   visit(payload);
   for (const value of values) {
-    if (!value) continue;
-    if (
-      [
-        "/kcf-logo.png",
-        "/kcf-social-card.png",
-        "https://kcfkiit.in/kcf-logo.png",
-        "https://kcfkiit.in/kcf-social-card.png",
-      ].includes(value)
-    )
-      continue;
-    const r = await db.query(
-      "SELECT id FROM media_assets WHERE url=$1 AND status='ready' AND deleted_at IS NULL AND length(trim(alt))>0 FOR SHARE",
-      [value],
-    );
-    if (!r.rows.length)
-      throw new HttpError(422, "Select a completed media asset with alt text");
+    if (!value || STATIC_PUBLIC_MEDIA_URLS.has(value)) continue;
+    const valid = await scope.media.hasReadyAccessibleAssetWithAlt(value);
+    if (!valid) {
+      throw unprocessable("Select a completed media asset with alt text");
+    }
   }
 }
+
 export async function saveContent(
-  db: Database,
+  store: StoreInput,
   actor: Actor,
   input: any,
   id?: string,
 ) {
-  return db.transaction(async (c) => {
-    let entry: any;
+  const uow = resolveUnitOfWork(store);
+  return uow.transaction(async (tx) => {
+    let entry: ContentEntryRecord | undefined;
     if (id) {
-      entry = (
-        await c.query("SELECT * FROM content_entries WHERE id=$1 FOR UPDATE", [
-          id,
-        ])
-      ).rows[0];
+      entry = await tx.content.findEntryForUpdate(id);
       checkWritable(entry);
-      if (entry.version !== input.expectedVersion)
-        throw new HttpError(409, "Content changed; reload before saving");
+      if (entry.version !== input.expectedVersion) {
+        throw conflict("Content changed; reload before saving");
+      }
     }
     const type = (entry?.type || input.type) as ContentType;
     checkEdit(actor, type);
     const payload = validateContent(type, input.payload);
-    if (singletonTypes.has(type) && !input.enabled)
-      throw new HttpError(
-        422,
+    if (singletonTypes.has(type) && !input.enabled) {
+      throw unprocessable(
         "Required settings must remain enabled; use section-specific controls",
       );
-    if (type === "page" && (entry?.slug || input.slug) !== (payload as any).id)
-      throw new HttpError(422, "Page slug must match its fixed ID");
+    }
+    if (type === "page" && (entry?.slug || input.slug) !== (payload as any).id) {
+      throw unprocessable("Page slug must match its fixed ID");
+    }
     if (!id) {
       if (singletonTypes.has(type)) {
-        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [type]);
-        if (
-          (
-            await c.query("SELECT id FROM content_entries WHERE type=$1", [
-              type,
-            ])
-          ).rows.length
-        )
-          throw new HttpError(409, "This content type already exists");
+        await tx.content.acquireSingletonLock(type);
+        if (await tx.content.entryExistsByType(type)) {
+          throw conflict("This content type already exists");
+        }
       }
-      entry = (
-        await c.query(
-          "INSERT INTO content_entries(type,slug) VALUES($1,$2) RETURNING *",
-          [type, input.slug],
-        )
-      ).rows[0];
+      entry = await tx.content.insertEntry(type, input.slug);
     }
-    const version = id ? entry.version + 1 : 1;
-    await c.query("UPDATE content_entries SET version=$2 WHERE id=$1", [
-      entry.id,
+    const resolvedEntry = entry!;
+    const version = id ? resolvedEntry.version + 1 : 1;
+    await tx.content.updateEntryVersion(resolvedEntry.id, version);
+    const actorEmail = await tx.content.findActorEmail(actor.id);
+    const revision = await tx.content.insertDraftRevision({
+      entryId: resolvedEntry.id,
       version,
-    ]);
-    const revision = (
-      await c.query(
-        "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,author_email,actor,actor_email,action) VALUES($1,$2,$3,$4,$5,'draft',$6,$7,$6,$7,'save-draft') RETURNING *",
-        [
-          entry.id,
-          version,
-          JSON.stringify(payload),
-          input.order,
-          input.enabled,
-          actor.id,
-          await actorEmail(c, actor.id),
-        ],
-      )
-    ).rows[0];
-    await audit(
-      c,
+      payload,
+      order: input.order,
+      enabled: input.enabled,
+      actorId: actor.id,
+      actorEmail,
+    });
+    await tx.recordAudit(
       actor.id,
       "save-draft",
-      entry.id,
+      resolvedEntry.id,
       null,
       { revisionId: revision.id, version },
       actor.ipHash,
     );
-    return { ...entry, version, revision };
+    return { ...resolvedEntry, version, revision };
   });
 }
+
+export async function createDraftContent(
+  store: StoreInput,
+  actor: Actor,
+  rawInput: unknown,
+) {
+  const input = entryInput.parse(rawInput);
+  if (input.type === "ticker-config") validateSymbols(input.payload);
+  return saveContent(store, actor, input);
+}
+
+export async function updateDraftContent(
+  store: StoreInput,
+  actor: Actor,
+  id: string,
+  rawInput: unknown,
+) {
+  const input = draftInput.parse(rawInput);
+  const uow = resolveUnitOfWork(store);
+  const entryType = await uow.content.findEntryTypeById(id);
+  if (entryType === "ticker-config") validateSymbols(input.payload);
+  return saveContent(uow, actor, input, id);
+}
+
 export async function publishContent(
-  db: Database,
+  store: StoreInput,
   actor: Actor,
   id: string,
   input: any,
   action: "publish" | "unpublish" | "rollback" = "publish",
 ) {
-  return db.transaction(async (c) => {
-    const entry = (
-      await c.query("SELECT * FROM content_entries WHERE id=$1 FOR UPDATE", [
-        id,
-      ])
-    ).rows[0];
+  const uow = resolveUnitOfWork(store);
+  return uow.transaction(async (tx) => {
+    const entry = await tx.content.findEntryForUpdate(id);
     checkWritable(entry);
     checkEdit(actor, entry.type);
     if (action === "rollback") requireOwner(actor);
-    if (entry.version !== input.expectedVersion)
-      throw new HttpError(409, "Content changed; reload before publishing");
-    const old = (
-      await c.query(
-        "SELECT * FROM content_revisions WHERE entry_id=$1 AND status='published'",
-        [id],
-      )
-    ).rows[0];
-    const revision = (
-      await c.query(
-        "SELECT * FROM content_revisions WHERE entry_id=$1 AND ($2::uuid IS NULL OR id=$2) ORDER BY version DESC LIMIT 1",
-        [id, input.revisionId || null],
-      )
-    ).rows[0];
-    if (!revision) throw new HttpError(404, "Revision not found");
+    if (entry.version !== input.expectedVersion) {
+      throw conflict("Content changed; reload before publishing");
+    }
+    const old = await tx.content.findPublishedRevision(id);
+    const revision = await tx.content.findTargetRevision(
+      id,
+      input.revisionId || undefined,
+    );
+    if (!revision) throw notFound("Revision not found");
     if (action !== "unpublish") {
-      validateContent(entry.type, revision.payload);
-      await checkMedia(c, revision.payload);
+      validateContent(entry.type as ContentType, revision.payload);
+      await checkMedia(tx, revision.payload);
     }
     if (
       action === "unpublish" &&
@@ -204,49 +206,43 @@ export async function publishContent(
         "connect-page",
         "ticker-config",
       ].includes(entry.type)
-    )
-      throw new HttpError(
-        422,
+    ) {
+      throw unprocessable(
         "Required singleton content cannot be unpublished; use its enable controls",
       );
+    }
     if (
       entry.type === "page" &&
       entry.slug === "home" &&
       (action === "unpublish" || !revision.enabled || !revision.payload.enabled)
-    )
-      throw new HttpError(422, "The home route must stay enabled");
-    await c.query(
-      "UPDATE content_revisions SET status='archived' WHERE entry_id=$1 AND status='published'",
-      [id],
-    );
+    ) {
+      throw unprocessable("The home route must stay enabled");
+    }
+    await tx.content.archivePublishedRevisions(id);
     const version = entry.version + 1;
-    const email = await actorEmail(c, actor.id);
-    await c.query(
-      "INSERT INTO content_revisions(entry_id,version,payload,ordering,enabled,status,author,author_email,publisher,publisher_email,actor,actor_email,action,source_revision_id,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CASE WHEN $6='published' THEN now() ELSE NULL END)",
-      [
-        id,
-        version,
-        JSON.stringify(revision.payload),
-        revision.ordering,
-        revision.enabled,
-        action === "unpublish" ? "unpublished" : "published",
-        revision.author,
-        revision.author_email ??
-          (revision.author ? await actorEmail(c, revision.author) : null),
-        action === "unpublish" ? null : actor.id,
-        action === "unpublish" ? null : email,
-        actor.id,
-        email,
-        action,
-        revision.id,
-      ],
-    );
-    await c.query("UPDATE content_entries SET version=$2 WHERE id=$1", [
-      id,
+    const email = await tx.content.findActorEmail(actor.id);
+    const authorEmail =
+      revision.author_email ??
+      (revision.author ? await tx.content.findActorEmail(revision.author) : null);
+
+    await tx.content.insertLifecycleRevision({
+      entryId: id,
       version,
-    ]);
-    await audit(
-      c,
+      payload: revision.payload,
+      ordering: revision.ordering,
+      enabled: revision.enabled,
+      status: action === "unpublish" ? "unpublished" : "published",
+      author: revision.author,
+      authorEmail,
+      publisher: action === "unpublish" ? null : actor.id,
+      publisherEmail: action === "unpublish" ? null : email,
+      actor: actor.id,
+      actorEmail: email,
+      action,
+      sourceRevisionId: revision.id,
+    });
+    await tx.content.updateEntryVersion(id, version);
+    await tx.recordAudit(
       actor.id,
       action,
       id,
@@ -255,84 +251,64 @@ export async function publishContent(
       actor.ipHash,
     );
     // Every build embeds a public fallback snapshot; refresh it on any publication.
-    await enqueue(c, "deploy", {});
+    await tx.enqueueJob("deploy", {});
     return { id, version };
   });
 }
 
-export async function contentHistory(db: Database, actor: Actor, id: string) {
-  const entry = (
-    await db.query("SELECT deleted_at FROM content_entries WHERE id=$1", [id])
-  ).rows[0];
-  if (!entry) throw new HttpError(404, "Content not found");
+export async function contentHistory(
+  store: StoreInput,
+  actor: Actor,
+  id: string,
+) {
+  const uow = resolveUnitOfWork(store);
+  const entry = await uow.content.findEntryDeletedState(id);
+  if (!entry) throw notFound("Content not found");
   if (entry.deleted_at) requireOwner(actor);
-  return (
-    await db.query(
-      `SELECT r.*,coalesce(r.author_email,writer.email) AS author_email,
-      coalesce(r.publisher_email,publisher_user.email) AS publisher_email,
-      coalesce(r.actor_email,actor_user.email) AS actor_email,source.version AS source_version
-    FROM content_revisions r
-    LEFT JOIN "user" writer ON writer.id=r.author
-    LEFT JOIN "user" publisher_user ON publisher_user.id=r.publisher
-    LEFT JOIN "user" actor_user ON actor_user.id=r.actor
-    LEFT JOIN content_revisions source ON source.id=r.source_revision_id
-    WHERE r.entry_id=$1 ORDER BY r.version DESC`,
-      [id],
-    )
-  ).rows;
+  return uow.content.listRevisionsWithAttribution(id);
 }
 
 export async function changeContentLifecycle(
-  db: Database,
+  store: StoreInput,
   actor: Actor,
   id: string,
   expectedVersion: number,
   action: "archive" | "unarchive" | "delete",
 ) {
   if (action === "delete") requireOwner(actor);
-  return db.transaction(async (c) => {
-    const entry = (
-      await c.query("SELECT * FROM content_entries WHERE id=$1 FOR UPDATE", [
-        id,
-      ])
-    ).rows[0];
-    if (!entry || entry.deleted_at)
-      throw new HttpError(404, "Content not found");
-    if (!lifecycleTypes.has(entry.type))
-      throw new HttpError(
-        422,
+  const uow = resolveUnitOfWork(store);
+  return uow.transaction(async (tx) => {
+    const entry = await tx.content.findEntryForUpdate(id);
+    if (!entry || entry.deleted_at) {
+      throw notFound("Content not found");
+    }
+    if (!lifecycleTypes.has(entry.type)) {
+      throw unprocessable(
         "Only collection entries can be archived or deleted",
       );
-    if (entry.version !== expectedVersion)
-      throw new HttpError(409, "Content changed; reload before continuing");
+    }
+    if (entry.version !== expectedVersion) {
+      throw conflict("Content changed; reload before continuing");
+    }
     if (
       action !== "delete" &&
       Boolean(entry.archived_at) === (action === "archive")
-    )
-      throw new HttpError(
-        409,
+    ) {
+      throw conflict(
         action === "archive"
           ? "This entry is already archived"
           : "This entry is not archived",
       );
+    }
     const version = entry.version + 1;
-    const changed = (
-      await c.query(
-        "UPDATE content_entries SET version=$2,archived_at=CASE WHEN $3='archive' THEN now() WHEN $3='unarchive' THEN NULL ELSE archived_at END,deleted_at=CASE WHEN $3='delete' THEN now() ELSE deleted_at END WHERE id=$1 RETURNING *",
-        [id, version, action],
-      )
-    ).rows[0];
+    const changed = await tx.content.updateEntryLifecycle(id, version, action);
     if (action === "delete") {
       // Retain every revision, including attribution. Remove the live revision
       // from publication and rebuild static public pages in the same transaction.
-      await c.query(
-        "UPDATE content_revisions SET status='archived' WHERE entry_id=$1 AND status='published'",
-        [id],
-      );
-      await enqueue(c, "deploy", {});
+      await tx.content.archivePublishedRevisions(id);
+      await tx.enqueueJob("deploy", {});
     }
-    await audit(
-      c,
+    await tx.recordAudit(
       actor.id,
       `${action}-content`,
       id,
@@ -356,11 +332,81 @@ export async function changeContentLifecycle(
     };
   });
 }
-export async function mediaReferences(db: Queryable, url: string) {
-  return (
-    await db.query(
-      "SELECT DISTINCT e.id,e.type,e.slug FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id WHERE r.payload::text LIKE $1",
-      ["%" + url.replace(/[\\%_]/g, "\\$&") + "%"],
-    )
-  ).rows;
+
+export async function mediaReferences(store: ScopeInput, url: string) {
+  return resolveScope(store).content.findMediaReferences(url);
+}
+
+export async function listAdminContent(
+  store: StoreInput,
+  actor: Actor,
+  includeDeleted: boolean,
+) {
+  if (includeDeleted) requireOwner(actor);
+  return resolveUnitOfWork(store).content.listAdminEntries(includeDeleted);
+}
+
+export async function getPublicSiteBundle(store: ScopeInput) {
+  const scope = resolveScope(store);
+  const entries = await publicEntries(scope);
+  const serialized = JSON.stringify(entries);
+  const media = (await scope.media.listReadyPublicMedia()).filter((m) =>
+    serialized.includes(JSON.stringify(m.url)),
+  );
+  return {
+    entries: [
+      ...entries,
+      ...media.map((payload) => ({
+        type: "media",
+        slug: payload.url,
+        order: 0,
+        enabled: true,
+        payload,
+      })),
+    ],
+  };
+}
+
+export async function getPublicPageBySlug(store: ScopeInput, slug: string) {
+  const entry = (await publicEntries(store, "page")).find(
+    (p) => p.slug === slug && (p.payload as any)?.enabled,
+  );
+  if (!entry) throw notFound("Page not found");
+  return entry;
+}
+
+export async function getPublicCasesBundle(store: ScopeInput) {
+  const entries = (await publicEntries(store)).filter((e) =>
+    ["case-study", "simulator-case", "case-page"].includes(e.type),
+  );
+  return { entries };
+}
+
+export async function searchPublicMembers(
+  store: ScopeInput,
+  filters: { q?: string; type?: string; team?: string; offset: number },
+) {
+  let entries = await publicEntries(store, "member");
+  const q = String(filters.q || "")
+    .slice(0, 200)
+    .toLowerCase();
+  if (q) {
+    entries = entries.filter((e) =>
+      JSON.stringify(e.payload).toLowerCase().includes(q),
+    );
+  }
+  if (filters.type) {
+    entries = entries.filter(
+      (e) => (e.payload as any).memberType === filters.type,
+    );
+  }
+  if (filters.team) {
+    entries = entries.filter((e) =>
+      (e.payload as any).teamSlugs.includes(filters.team),
+    );
+  }
+  return {
+    entries: entries.slice(filters.offset, filters.offset + 50),
+    total: entries.length,
+  };
 }

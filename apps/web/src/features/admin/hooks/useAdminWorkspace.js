@@ -15,6 +15,7 @@ export default function useAdminWorkspace() {
   const tab = location.pathname.split("/")[2] || "dashboard";
   const page = adminPages[tab];
   const [user, setUser] = useState(null);
+  const [memberRedirect, setMemberRedirect] = useState(false);
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState("");
   const [error, setError] = useState("");
@@ -34,11 +35,27 @@ export default function useAdminWorkspace() {
   const checkSession = useCallback(async () => {
     setChecking(true);
     setSessionError("");
+    setMemberRedirect(false);
     try {
       setUser(await api("/admin/me"));
     } catch (e) {
-      if (e.status === 401 || e.status === 403) setUser(null);
-      else setSessionError(e.message);
+      if (e.status === 403) {
+        try {
+          const taskMe = await api("/tasks/me");
+          if (taskMe?.user?.role === "member") {
+            setUser(null);
+            setMemberRedirect(true);
+            return;
+          }
+        } catch {
+          // Fall through to signed-out state if task session check also fails.
+        }
+        setUser(null);
+      } else if (e.status === 401) {
+        setUser(null);
+      } else {
+        setSessionError(e.message);
+      }
     } finally {
       setChecking(false);
     }
@@ -163,6 +180,7 @@ export default function useAdminWorkspace() {
   };
   return {
     user,
+    memberRedirect,
     checking,
     sessionError,
     checkSession,

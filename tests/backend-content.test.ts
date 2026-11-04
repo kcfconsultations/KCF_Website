@@ -10,8 +10,8 @@ import {
   createDatabase,
   HttpError,
   type Database,
-} from "../packages/db/src/index.js";
-import { seedDatabase } from "../packages/db/src/seed.js";
+} from "../apps/api/src/db/index.js";
+import { seedDatabase } from "../apps/api/scripts/seed.js";
 import { createApp } from "../apps/api/src/app.node.js";
 import {
   changeContentLifecycle,
@@ -22,7 +22,7 @@ import {
   saveContent,
 } from "../apps/api/src/modules/content/content.service.js";
 import { dashboard } from "../apps/api/src/modules/dashboard/dashboard.service.js";
-import records from "../packages/db/src/seed-content.json" with { type: "json" };
+import records from "../apps/api/src/db/seed-content.json" with { type: "json" };
 
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
@@ -42,7 +42,7 @@ before(async () => {
   try {
     await migrate(drizzle(migrationPool), {
       migrationsFolder: fileURLToPath(
-        new URL("../packages/db/migrations", import.meta.url),
+        new URL("../apps/api/db/migrations", import.meta.url),
       ),
     });
   } finally {

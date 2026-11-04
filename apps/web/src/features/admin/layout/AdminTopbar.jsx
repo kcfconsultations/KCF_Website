@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, LogOut } from "lucide-react";
+import { ArrowUpRight, CheckSquare, LogOut } from "lucide-react";
 
 export default function AdminTopbar({ user, page, busy, onSignOut }) {
   return (
@@ -10,6 +10,12 @@ export default function AdminTopbar({ user, page, busy, onSignOut }) {
         <strong>{user ? page?.label || "Not found" : "Welcome"}</strong>
       </span>
       <div className="admin-topbar-actions">
+        {user && (
+          <Link to="/tasks/overview">
+            <CheckSquare size={15} aria-hidden="true" />
+            Task workspace
+          </Link>
+        )}
         <Link to="/">
           Public website <ArrowUpRight size={15} aria-hidden="true" />
         </Link>

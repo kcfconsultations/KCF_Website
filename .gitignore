@@ -10,35 +10,32 @@ lerna-debug.log*
 # Dependencies
 node_modules
 
-# Build
+# Build & Runtime Caches
 dist
 apps/api/dist/
 apps/api/.wrangler/
+apps/web/dist/
+apps/web/.wrangler/
+.wrangler/
 .cache/
 playwright-report/
 test-results/
 dist-ssr
-output/playwright/
 .playwright-cli/
 
-# Local files
+# Local & Agent Files
 *.local
 .agents/skills/
 .agents/input/
+skills-lock.json
+.neon
 
-# Environment variables
+# Environment Variables
 .env
 .env.*
 !.env.example
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-ENV/
-
-# Editor directories and files
+# Editor Directories and Files
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -46,7 +43,5 @@ ENV/
 *.suo
 *.ntvs*
 *.njsproj
-*.njsproj
 *.sln
 *.sw?
-.neon

@@ -1,18 +1,21 @@
 import type { MiddlewareHandler } from "hono";
-import type { Database } from "../../../../../packages/db/src/index.js";
 import type { ApiEnv } from "../../http/types.js";
 import { requestIp } from "../../http/types.js";
-import { hashIp, rateLimit } from "../../shared/security.js";
 import type { VerifyChallenge } from "../../integrations/turnstile.js";
-import type { AuthAdapter } from "./auth.types.js";
+import { forbidden } from "../../shared/errors.js";
+import { hashIp, rateLimit } from "../../shared/security.js";
+import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
+import type { Actor, AuthAdapter } from "./auth.types.js";
+import { requireCmsAccess } from "./authorization.js";
 
 export function protectAuth(
-  db: Database,
+  store: StoreInput,
   verify: VerifyChallenge,
 ): MiddlewareHandler<ApiEnv> {
+  const uow = resolveUnitOfWork(store);
   return async (c, next) => {
     await rateLimit(
-      db,
+      uow.security,
       `auth:${hashIp(requestIp(c.req.raw))}`,
       40,
       600,
@@ -20,8 +23,24 @@ export function protectAuth(
     if (
       c.req.path.replace(/\/+$/, "").endsWith("/sign-in/social") &&
       c.req.method === "POST"
-    )
+    ) {
       await verify(c.req.header("x-turnstile-token") || "");
+    }
+    await next();
+  };
+}
+
+function createSessionMiddleware(
+  auth: AuthAdapter,
+  authorize: (actor: Actor) => void,
+): MiddlewareHandler<ApiEnv> {
+  return async (c, next) => {
+    const resolved = await auth.resolve(c.req.raw);
+    authorize(resolved);
+    c.set("actor", {
+      ...resolved,
+      ipHash: hashIp(requestIp(c.req.raw)),
+    });
     await next();
   };
 }
@@ -29,11 +48,15 @@ export function protectAuth(
 export function authenticateAdmin(
   auth: AuthAdapter,
 ): MiddlewareHandler<ApiEnv> {
-  return async (c, next) => {
-    c.set("actor", {
-      ...(await auth.resolve(c.req.raw)),
-      ipHash: hashIp(requestIp(c.req.raw)),
-    });
-    await next();
-  };
+  return createSessionMiddleware(auth, requireCmsAccess);
+}
+
+export function authenticateMember(
+  auth: AuthAdapter,
+): MiddlewareHandler<ApiEnv> {
+  return createSessionMiddleware(auth, (resolved) => {
+    if (!["owner", "editor", "member"].includes(resolved.role)) {
+      throw forbidden("Workspace access is disabled");
+    }
+  });
 }

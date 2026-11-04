@@ -26,7 +26,6 @@ jobs:
           filters: |
             api:
               - 'apps/api/**'
-              - 'packages/db/**'
               - 'packages/contracts/**'
               - 'package.json'
               - 'package-lock.json'
@@ -35,8 +34,6 @@ jobs:
             web:
               - 'apps/web/**'
               - 'packages/contracts/**'
-              - 'scripts/prepare-content.mjs'
-              - 'scripts/generate-static-routes.mjs'
               - 'package.json'
               - 'package-lock.json'
               - 'tsconfig.json'
@@ -82,7 +79,6 @@ jobs:
           name: browser-diagnostics
           path: |
             test-results/
-            output/playwright/
           retention-days: 7
 
   deploy-api:

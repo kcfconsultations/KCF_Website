@@ -1,15 +1,16 @@
-import { defineConfig } from "vite";
-import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
-import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
-// https://vite.dev/config/
 const generated = fileURLToPath(
   new URL("../../.cache/published-seed.json", import.meta.url),
 );
+
 export default defineConfig(() => ({
   envDir: "../..",
+  cacheDir: "../../.cache/vite",
   resolve: {
     alias: {
       "@published-content": existsSync(generated)

@@ -1,5 +1,5 @@
-import { HttpError } from "../../../../packages/db/src/index.js";
 import { config } from "../config/env.js";
+import { unprocessable } from "../shared/errors.js";
 
 export type VerifyChallenge = (token: string) => Promise<void>;
 
@@ -21,12 +21,17 @@ export async function verifyTurnstile(token: string) {
       signal: AbortSignal.timeout(8000),
     },
   );
-  const result = (await response.json()) as any;
-  if (!result.success)
-    throw new HttpError(422, "Please complete the verification again");
+  const result = (await response.json()) as {
+    success?: boolean;
+    hostname?: string;
+  };
+  if (!result.success) {
+    throw unprocessable("Please complete the verification again");
+  }
   if (
     config.NODE_ENV === "production" &&
     !config.origins.some((o) => new URL(o).hostname === result.hostname)
-  )
-    throw new HttpError(422, "Verification origin mismatch");
+  ) {
+    throw unprocessable("Verification origin mismatch");
+  }
 }

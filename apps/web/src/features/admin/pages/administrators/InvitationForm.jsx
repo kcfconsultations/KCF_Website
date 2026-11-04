@@ -1,9 +1,16 @@
 import { api } from "../../../../shared/api/client.js";
-import React from "react";
-import { Mail, ShieldCheck, Users } from "lucide-react";
+import React, { useId, useState } from "react";
+import { CheckSquare, Mail, ShieldCheck, Users } from "lucide-react";
 import PanelHeading from "./PanelHeading.jsx";
 
 export default function InvitationForm({ busy, run }) {
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const emailId = useId();
+  const roleId = useId();
+  const bulkEmailsId = useId();
+  const bulkRoleId = useId();
+  const bulkHintId = useId();
+
   return (
     <section
       className="admin-surface admin-invite-panel"
@@ -27,42 +34,123 @@ export default function InvitationForm({ busy, run }) {
         }}
       >
         <fieldset disabled={busy}>
-          <label>
+          <label htmlFor={emailId}>
             Google email
             <input
+              id={emailId}
               type="email"
               name="email"
               required
               placeholder="colleague@example.com"
               autoComplete="email"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
             />
           </label>
-          <label>
+          <label htmlFor={roleId}>
             Role
-            <select name="role">
+            <select id={roleId} name="role" defaultValue="editor">
               <option value="editor">Editor</option>
+              <option value="member">Member (Task Workspace)</option>
               <option value="owner">Owner</option>
             </select>
           </label>
-          <button className="admin-primary">
+          <button type="submit" className="admin-primary">
             <Mail size={16} aria-hidden="true" />
             Invite administrator
           </button>
         </fieldset>
       </form>
+
+      <div className="admin-bulk-invite">
+        <button
+          type="button"
+          className="admin-bulk-toggle"
+          aria-expanded={bulkOpen}
+          aria-controls="admin-bulk-invite-panel"
+          onClick={() => setBulkOpen((prev) => !prev)}
+        >
+          {bulkOpen ? "Hide bulk cohort invite" : "Bulk invite members"}
+        </button>
+        {bulkOpen && (
+          <form
+            id="admin-bulk-invite-panel"
+            className="admin-bulk-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const raw = String(
+                new FormData(form).get("emails") || "",
+              ).trim();
+              const role = String(new FormData(form).get("bulkRole") || "member");
+              const emails = raw
+                .split(/[\s,;]+/)
+                .map((item) => item.trim().toLowerCase())
+                .filter(Boolean);
+              void run(async () => {
+                const res = await api("/admin/invites/bulk", {
+                  method: "POST",
+                  body: JSON.stringify({ emails, role }),
+                });
+                form.reset();
+                setBulkOpen(false);
+                return res;
+              }, "Bulk invitations created and emails queued");
+            }}
+          >
+            <fieldset disabled={busy}>
+              <label htmlFor={bulkEmailsId}>Cohort Google emails</label>
+              <span id={bulkHintId} className="admin-field-hint">
+                Paste up to 100 emails separated by commas, spaces, or newlines.
+              </span>
+              <textarea
+                id={bulkEmailsId}
+                name="emails"
+                rows={4}
+                required
+                aria-describedby={bulkHintId}
+                placeholder="member1@kiit.ac.in&#10;member2@kiit.ac.in"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              <label htmlFor={bulkRoleId}>
+                Cohort role
+                <select id={bulkRoleId} name="bulkRole" defaultValue="member">
+                  <option value="member">Member (Task Workspace)</option>
+                  <option value="editor">Editor</option>
+                </select>
+              </label>
+              <button type="submit" className="admin-primary">
+                <Mail size={16} aria-hidden="true" />
+                Queue bulk invitations
+              </button>
+            </fieldset>
+          </form>
+        )}
+      </div>
+
       <div className="admin-role-guide">
+        <div>
+          <CheckSquare size={17} aria-hidden="true" />
+          <p>
+            <strong>Member</strong>Access the Task Workspace to receive tasks,
+            submit deliverables, and track personal points.
+          </p>
+        </div>
         <div>
           <Users size={17} aria-hidden="true" />
           <p>
-            <strong>Editor</strong>Manage collection content, images, and
-            inquiries.
+            <strong>Editor</strong>Manage CMS content, images, inquiries, and
+            assign/evaluate own tasks.
           </p>
         </div>
         <div>
           <ShieldCheck size={17} aria-hidden="true" />
           <p>
-            <strong>Owner</strong>Full access, including site settings, team
-            access, deletion, and system activity.
+            <strong>Owner</strong>Full CMS &amp; Task access, including monthly
+            performance reports, point adjustments, and team access.
           </p>
         </div>
       </div>

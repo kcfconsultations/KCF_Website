@@ -1,9 +1,11 @@
 import { api } from "../../../../shared/api/client.js";
-import React from "react";
+import React, { useId } from "react";
 
 import Badge from "../../components/Badge.jsx";
 
 export default function AdministratorCard({ member, user, busy, run }) {
+  const roleSelectId = useId();
+  const disableId = useId();
   return (
     <article className="admin-surface admin-member">
       <div className="admin-panel-heading">
@@ -14,7 +16,8 @@ export default function AdministratorCard({ member, user, busy, run }) {
           <div>
             <h3>{member.email}</h3>
             <small>
-              {member.id === user.id ? "Your account" : member.name}
+              {member.id === user.id ? "Your account" : member.name} ·{" "}
+              {member.role}
             </small>
           </div>
         </div>
@@ -48,22 +51,24 @@ export default function AdministratorCard({ member, user, busy, run }) {
           className="admin-member-controls"
           disabled={member.id === user.id || busy}
         >
-          <label>
+          <label htmlFor={roleSelectId}>
             Role
-            <select name="role" defaultValue={member.role}>
+            <select id={roleSelectId} name="role" defaultValue={member.role}>
+              <option value="member">Member</option>
               <option value="editor">Editor</option>
               <option value="owner">Owner</option>
             </select>
           </label>
-          <label className="admin-checkbox">
+          <label className="admin-checkbox" htmlFor={disableId}>
             <input
+              id={disableId}
               name="disabled"
               type="checkbox"
               defaultChecked={member.disabled}
             />
             Disable access
           </label>
-          <button>Update access</button>
+          <button type="submit">Update access</button>
         </fieldset>
       </form>
       {member.id === user.id && (

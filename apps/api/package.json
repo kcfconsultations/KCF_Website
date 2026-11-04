@@ -1,1 +1,16 @@
-{"name":"@kcf/api","private":true,"type":"module","scripts":{"dev":"node --env-file-if-exists=../../.env --import tsx --watch src/index.ts","dev:worker":"wrangler dev --config wrangler.jsonc","build":"tsc -p tsconfig.json","build:worker":"wrangler deploy --config wrangler.jsonc --dry-run --outdir dist/worker","deploy":"wrangler deploy --config wrangler.jsonc","start":"node --env-file-if-exists=../../.env dist/apps/api/src/index.js"},"dependencies":{"@kcf/contracts":"*","@kcf/db":"*"}}
+{
+  "name": "@kcf/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --import tsx --watch src/index.ts",
+    "dev:worker": "wrangler dev --config wrangler.jsonc",
+    "build": "tsc -p tsconfig.json",
+    "build:worker": "wrangler deploy --config wrangler.jsonc --dry-run --outdir dist/worker",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "start": "node --env-file-if-exists=../../.env dist/index.js"
+  },
+  "dependencies": {
+    "@kcf/contracts": "*"
+  }
+}

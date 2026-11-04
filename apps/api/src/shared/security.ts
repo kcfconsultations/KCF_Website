@@ -1,21 +1,64 @@
 import { createHmac } from "node:crypto";
+import { sql } from "drizzle-orm";
 import {
-  HttpError,
+  getDrizzle,
+  schema,
   type Queryable,
-} from "../../../../packages/db/src/index.js";
+} from "../db/index.js";
 import { config } from "../config/env.js";
-export const hashIp = (ip: string) =>
+import { tooManyRequests } from "./errors.js";
+
+export interface SecurityRepository {
+  incrementRateLimit(key: string, windowSeconds: number): Promise<number>;
+}
+
+export function createDrizzleSecurityRepository(
+  session: Queryable,
+): SecurityRepository {
+  const orm = getDrizzle(session);
+  return {
+    async incrementRateLimit(key, windowSeconds) {
+      const expiresAtExpr = sql`now() + ${windowSeconds} * interval '1 second'`;
+      const [row] = await orm
+        .insert(schema.rateLimits)
+        .values({
+          key,
+          count: 1,
+          expiresAt: expiresAtExpr,
+        })
+        .onConflictDoUpdate({
+          target: schema.rateLimits.key,
+          set: {
+            count: sql`CASE WHEN ${schema.rateLimits.expiresAt} < now() THEN 1 ELSE ${schema.rateLimits.count} + 1 END`,
+            expiresAt: sql`CASE WHEN ${schema.rateLimits.expiresAt} < now() THEN excluded.expires_at ELSE ${schema.rateLimits.expiresAt} END`,
+          },
+        })
+        .returning({ count: schema.rateLimits.count });
+      return Number(row?.count ?? 1);
+    },
+  };
+}
+
+function isSecurityRepository(
+  store: SecurityRepository | Queryable,
+): store is SecurityRepository {
+  return typeof (store as SecurityRepository).incrementRateLimit === "function";
+}
+
+export const hashIp = (ip: string): string =>
   createHmac("sha256", config.IP_HASH_PEPPER).update(ip).digest("hex");
+
 export async function rateLimit(
-  db: Queryable,
+  store: SecurityRepository | Queryable,
   key: string,
   limit: number,
   seconds: number,
-) {
-  const r = await db.query(
-    "INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count",
-    [key, seconds],
-  );
-  if (r.rows[0].count > limit)
-    throw new HttpError(429, "Too many requests; try again later");
+): Promise<void> {
+  const repo = isSecurityRepository(store)
+    ? store
+    : createDrizzleSecurityRepository(store);
+  const count = await repo.incrementRateLimit(key, seconds);
+  if (count > limit) {
+    throw tooManyRequests("Too many requests; try again later");
+  }
 }

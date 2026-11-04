@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { createDatabase, type Database } from "../../packages/db/src/index.js";
-import { seedDatabase } from "../../packages/db/src/seed.js";
+import { createDatabase, type Database } from "../../apps/api/src/db/index.js";
+import { seedDatabase } from "../../apps/api/scripts/seed.js";
 import { createApp } from "../../apps/api/src/app.node.js";
 import { createAuth } from "../../apps/api/src/modules/auth/auth.service.js";
 import { config } from "../../apps/api/src/config/env.js";
@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   const connection = new pg.Pool({ connectionString: url.href });
   await migrate(drizzle(connection), {
     migrationsFolder: fileURLToPath(
-      new URL("../../packages/db/migrations", import.meta.url),
+      new URL("../../apps/api/db/migrations", import.meta.url),
     ),
   });
   await connection.end();
@@ -191,7 +191,7 @@ test("Content tabs share social links and limit footer and page editors", async 
       .getByLabel("enabled", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "output/playwright/content-settings-desktop.png",
+    path: "test-results/screenshots/content-settings-desktop.png",
     fullPage: true,
   });
   for (const label of [
@@ -347,12 +347,14 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close navigation menu" }).click();
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.locator('[data-part="open-details"]').first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator('[data-component="strategic-domains"]')).toBeVisible();
+  await page.getByRole("tab", { name: "Finance" }).click();
   await expect(
-    page.getByRole("dialog").locator('a[target="_blank"]'),
+    page.locator('[data-domain-card="venture-finance"]'),
+  ).toHaveAttribute("data-active", "true");
+  await expect(
+    page.locator('[data-component="strategic-domains"] a[target="_blank"]'),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Close pillar details" }).click();
   await page.goto("/admin/content");
   await page
     .getByRole("button", { name: "Join the event", exact: true })
@@ -388,7 +390,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.getByRole("status")).toContainText("published");
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
   await page.goto("/cases");
   await page.locator('[data-part="answer-option"]').first().click();
   await expect(
@@ -431,7 +433,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -440,7 +442,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.locator('[data-component="rupee-loader"]')).toHaveCount(0);
   await expect(page.locator('[data-component="logo-intro"]')).toHaveCount(0);
   await page.screenshot({
-    path: "output/playwright/members-coming-soon-mobile.png",
+    path: "test-results/screenshots/members-coming-soon-mobile.png",
     fullPage: true,
   });
   await page.route("**/api/v1/public/site", (route) => route.abort());
@@ -448,7 +450,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
   expect(errors).toEqual([]);
 });
 async function openContent(page: Page, context: BrowserContext) {
@@ -679,7 +681,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "output/playwright/content-settings-mobile.png",
+    path: "test-results/screenshots/content-settings-mobile.png",
     fullPage: true,
   });
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -935,7 +937,7 @@ test("shared collection archive, owner-only deletion and revision attribution", 
       ),
     ).toBe(true);
     await page.screenshot({
-      path: "output/playwright/content-history-lifecycle.png",
+      path: "test-results/screenshots/content-history-lifecycle.png",
       fullPage: true,
     });
   } finally {
@@ -991,7 +993,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     if (route === "content")
       await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
     await page.screenshot({
-      path: `output/playwright/admin-${route}-desktop.png`,
+      path: `test-results/screenshots/admin-${route}-desktop.png`,
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1002,7 +1004,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
       route + " must fit mobile",
     ).toBe(true);
     await page.screenshot({
-      path: `output/playwright/admin-${route}-mobile.png`,
+      path: `test-results/screenshots/admin-${route}-mobile.png`,
       fullPage: true,
     });
   }
@@ -1132,7 +1134,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
         .digest("base64"),
   );
   await page.screenshot({
-    path: "output/playwright/admin-login-desktop.png",
+    path: "test-results/screenshots/admin-login-desktop.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1142,7 +1144,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "output/playwright/admin-login-mobile.png",
+    path: "test-results/screenshots/admin-login-mobile.png",
     fullPage: true,
   });
   expect(errors).toEqual([]);

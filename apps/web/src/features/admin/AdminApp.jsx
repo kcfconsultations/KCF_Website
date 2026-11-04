@@ -40,6 +40,9 @@ export default function AdminApp() {
       </AdminShell>
     );
 
+  if (workspace.memberRedirect)
+    return <Navigate replace to="/tasks/overview" />;
+
   if (workspace.sessionError)
     return (
       <AdminShell workspace={workspace}>

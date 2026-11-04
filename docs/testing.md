@@ -113,8 +113,8 @@ Wrangler's static-assets runtime. It verifies direct public routes,
 the true public and admin 404 responses. This test is required because Vite's
 development fallback does not model Cloudflare's HTML canonicalization behavior.
 
-Screenshots and traces under `output/playwright/` and `test-results/` are
-diagnostics, not committed documentation or pixel-baseline assertions.
+Screenshots and traces under `test-results/` are diagnostics, not committed
+documentation or pixel-baseline assertions.
 
 ## Live provider boundaries
 
@@ -172,8 +172,6 @@ controlled accounts and data.
 - Event enabled uses the configured HTTPS destination.
 - API loss retains safe fallback content while event, inquiry, and simulator
   actions fail closed.
-- `/members` retains its URL while rendering the configured Coming Soon
-  experience.
 
 ### Inquiries and jobs
 

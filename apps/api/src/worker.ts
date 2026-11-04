@@ -1,8 +1,8 @@
-import { createRequestDatabase } from "../../../packages/db/src/index.js";
+import { createRequestDatabase } from "./db/index.js";
 import { createHonoApp } from "./app.js";
 import { createAuth } from "./modules/auth/auth.service.js";
-import { processOutboxBatch } from "./modules/jobs/outbox.processor.js";
-import { cleanup } from "./modules/jobs/retention.js";
+import { cleanup, processOutboxBatch } from "./modules/jobs/jobs.service.js";
+import { createUnitOfWork, type UnitOfWork } from "./uow.js";
 
 interface WorkerBindings {
   HYPERDRIVE: { connectionString: string };
@@ -16,24 +16,21 @@ interface ScheduledEvent {
   cron: string;
 }
 
-async function withDatabase<T>(
+async function withUnitOfWork<T>(
   env: WorkerBindings,
-  operation: (database: Awaited<
-    ReturnType<typeof createRequestDatabase>
-  >) => Promise<T>,
+  operation: (uow: UnitOfWork) => Promise<T>,
 ) {
-  const database = await createRequestDatabase(
-    env.HYPERDRIVE.connectionString,
-  );
+  const database = await createRequestDatabase(env.HYPERDRIVE.connectionString);
+  const uow = createUnitOfWork(database);
   try {
-    return await operation(database);
+    return await operation(uow);
   } finally {
     await database.close();
   }
 }
 
 async function drainOutbox(env: WorkerBindings, limit: number) {
-  return withDatabase(env, (database) => processOutboxBatch(database, limit));
+  return withUnitOfWork(env, (uow) => processOutboxBatch(uow, limit));
 }
 
 export default {
@@ -45,14 +42,16 @@ export default {
     const database = await createRequestDatabase(
       env.HYPERDRIVE.connectionString,
     );
-    const auth = createAuth(database, env.HYPERDRIVE.connectionString);
+    const uow = createUnitOfWork(database);
+    const auth = createAuth(uow, env.HYPERDRIVE.connectionString);
     try {
-      const response = await createHonoApp(database, auth).fetch(request);
+      const response = await createHonoApp(uow, auth).fetch(request);
       if (
         response.status < 400 &&
         !["GET", "HEAD", "OPTIONS"].includes(request.method)
-      )
+      ) {
         context.waitUntil(drainOutbox(env, 5));
+      }
       return response;
     } finally {
       await auth.close?.();
@@ -61,8 +60,10 @@ export default {
   },
 
   async scheduled(event: ScheduledEvent, env: WorkerBindings) {
-    if (event.cron === "0 * * * *")
-      await withDatabase(env, (database) => cleanup(database));
-    else await drainOutbox(env, 25);
+    if (event.cron === "0 * * * *") {
+      await withUnitOfWork(env, (uow) => cleanup(uow));
+    } else {
+      await drainOutbox(env, 25);
+    }
   },
 };

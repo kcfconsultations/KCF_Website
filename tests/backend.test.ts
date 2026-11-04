@@ -12,15 +12,15 @@ import {
   createDatabase,
   HttpError,
   type Database,
-} from "../packages/db/src/index.js";
-import { seedDatabase } from "../packages/db/src/seed.js";
-import records from "../packages/db/src/seed-content.json" with { type: "json" };
+} from "../apps/api/src/db/index.js";
+import { seedDatabase } from "../apps/api/scripts/seed.js";
+import records from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import {
   contentSchemas,
   validateContent,
   publicPayload,
   mediaInput,
-} from "../packages/contracts/src/index.js";
+} from "@kcf/contracts";
 import { createApp } from "../apps/api/src/app.node.js";
 import {
   saveContent,
@@ -34,14 +34,14 @@ import {
   completeUpload,
 } from "../apps/api/src/modules/media/media.service.js";
 import { invitedRole } from "../apps/api/src/modules/auth/auth.service.js";
-import { runOutboxOnce } from "../apps/api/src/modules/jobs/outbox.processor.js";
-import { cleanup } from "../apps/api/src/modules/jobs/retention.js";
+import { cleanup, runOutboxOnce } from "../apps/api/src/modules/jobs/jobs.service.js";
+
 import { rateLimit, hashIp } from "../apps/api/src/shared/security.js";
 import { createTicker, validateSymbols } from "../apps/api/src/modules/ticker/ticker.service.js";
 import { config } from "../apps/api/src/config/env.js";
-import { seedDemo } from "../packages/db/src/demo.js";
-import { deliverJob } from "../apps/api/src/modules/jobs/outbox.handlers.js";
-import { createInvitation } from "../packages/db/src/invitations.js";
+import { seedDemo } from "../apps/api/scripts/demo.js";
+import { deliverJob } from "../apps/api/src/modules/jobs/jobs.handlers.js";
+import { createInvitation } from "../apps/api/src/modules/administrators/administrators.repository.js";
 import { MailDeliveryError, type MailMessage } from "../apps/api/src/integrations/gmail.js";
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
@@ -60,7 +60,7 @@ before(async () => {
   const pool = new pg.Pool({ connectionString: url.href });
   await migrate(drizzle(pool), {
     migrationsFolder: fileURLToPath(
-      new URL("../packages/db/migrations", import.meta.url),
+      new URL("../apps/api/db/migrations", import.meta.url),
     ),
   });
   await pool.end();

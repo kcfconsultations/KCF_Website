@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
-import seed from '../packages/db/src/seed-content.json' with {type:'json'};
+import seed from '../apps/api/src/db/seed-content.json' with {type:'json'};
 import {fileURLToPath} from 'node:url';
 const caseStudies=seed.filter(e=>e.type==='case-study').map(e=>e.payload);const simulatorCases=seed.filter(e=>e.type==='simulator-case').map(e=>e.payload);
 
@@ -148,4 +148,18 @@ test('bundled outage content renders but event links fail closed',async()=>{
   const markup=await renderAppAt('/');
   assert.match(markup,/data-component="home-hero"/);
   assert.doesNotMatch(markup,/href="https:\/\/docs.google.com\/forms/);
+});
+
+test('task workspace renders isolated shell without public navigation or intro screens', async () => {
+  for (const pathname of ['/tasks/login', '/tasks/overview']) {
+    const markup = await renderAppAt(pathname);
+    assert.match(markup, /data-component="tasks-workspace"/);
+    assert.match(markup, /Checking member session/);
+    assert.doesNotMatch(markup, /data-component="app-shell"|data-page="home"|id="main-content"/);
+    assert.equal((markup.match(/<main\b/g) || []).length, 1);
+    checkReferences(markup);
+  }
+  const markup = await renderAppAt('/tasks-public-unknown');
+  assert.match(markup, /data-page="not-found"/);
+  assert.doesNotMatch(markup, /data-component="tasks-workspace"/);
 });
