@@ -17,7 +17,7 @@ export default defineConfig(() => ({
         ? generated
         : fileURLToPath(
             new URL(
-              "./src/features/public-site/content/published-seed.json",
+              "./src/features/public-website/content/published-seed.json",
               import.meta.url,
             ),
           ),

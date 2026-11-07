@@ -1,4 +1,4 @@
-import { api } from "../../../../../shared/api/client.js";
+import { api } from "../../../../../../shared/api/client.js";
 import React, { useCallback, useRef, useState } from "react";
 
 import { entryDirty, entryTitle } from "../content-sections.js";

@@ -1,4 +1,4 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 
 export async function uploadMedia(values) {
   const file = values.get("file");

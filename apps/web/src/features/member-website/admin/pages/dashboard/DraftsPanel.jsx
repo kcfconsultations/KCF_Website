@@ -1,18 +1,26 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Inbox } from "lucide-react";
-
+import Badge from "../../../components/Badge.jsx";
+import DashboardPanel from "../../components/DashboardPanel.jsx";
 import RecordList from "./RecordList.jsx";
+
 export default function DraftsPanel({ data, drafts, isOwner }) {
   return (
-    <section className="dashboard-panel" aria-labelledby="dashboard-drafts">
-      <div className="dashboard-panel-heading">
-        <h2 id="dashboard-drafts">Ready for your attention</h2>
-        <span className="dashboard-badge">{drafts} drafts</span>
-      </div>
-      <p className="dashboard-caption">
-        Save and publish separately. Draft changes are not on the website yet.
-      </p>
+    <DashboardPanel
+      headingId="dashboard-drafts"
+      title="Ready for your attention"
+      headerAction={<Badge>{drafts} drafts</Badge>}
+      caption="Save and publish separately. Draft changes are not on the website yet."
+      footerLink={
+        drafts > data.drafts.length
+          ? {
+              to: "/admin/content",
+              label: `View all ${drafts} drafts in Content`,
+            }
+          : null
+      }
+    >
       {data.inquiries > 0 && (
         <Link className="dashboard-callout" to="/admin/inquiries">
           <Inbox size={20} aria-hidden="true" />
@@ -30,16 +38,11 @@ export default function DraftsPanel({ data, drafts, isOwner }) {
         records={data.drafts}
         empty="No saved drafts waiting. Open Content to start an update."
       />
-      {drafts > data.drafts.length && (
-        <Link className="dashboard-text-link" to="/admin/content">
-          View all {drafts} drafts in Content →
-        </Link>
-      )}
       {!isOwner && (
         <p className="dashboard-caption">
           An owner manages social links, footer, and event settings.
         </p>
       )}
-    </section>
+    </DashboardPanel>
   );
 }

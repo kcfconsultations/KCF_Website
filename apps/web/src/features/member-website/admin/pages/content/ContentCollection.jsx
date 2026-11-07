@@ -1,24 +1,23 @@
 import React from "react";
-
-import SearchField from "../../components/SearchField.jsx";
-
+import SearchField from "../../../components/SearchField.jsx";
+import AdminToolbar from "../../components/AdminToolbar.jsx";
 import ContentCollectionToolbar from "./ContentCollectionToolbar.jsx";
 import ContentCollectionEntry from "./ContentCollectionEntry.jsx";
+
 export default function ContentCollection({ workspace, isOwner }) {
   const { query, setQuery, section, visibleRecords, view, workspaceMessage } =
     workspace;
   return (
     <>
       <ContentCollectionToolbar workspace={workspace} isOwner={isOwner} />
-      <div className="admin-toolbar">
+      <AdminToolbar countLabel={`${visibleRecords.length} shown`}>
         <SearchField
           value={query}
           onChange={setQuery}
           label={`Search ${section.label.toLowerCase()}`}
           placeholder="Search by title or slug…"
         />
-        <span className="admin-muted">{visibleRecords.length} shown</span>
-      </div>
+      </AdminToolbar>
       {query && (
         <p className="content-help">
           Open editors stay visible so your work is not hidden by search.

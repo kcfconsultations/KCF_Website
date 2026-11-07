@@ -4,6 +4,7 @@ import {
   CheckSquare,
   ClipboardPlus,
   LayoutDashboard,
+  Shield,
 } from "lucide-react";
 
 export const taskPages = {
@@ -41,3 +42,62 @@ export const taskPages = {
     ownerOnly: true,
   },
 };
+
+export function buildTaskTopbarSwitchLink(user) {
+  if (!user || (user.role !== "owner" && user.role !== "editor")) {
+    return null;
+  }
+  return {
+    to: "/admin/dashboard",
+    label: "CMS admin",
+    icon: Shield,
+    className: "tasks-nav-link-cms",
+  };
+}
+
+export function buildTaskSidebarGroups({
+  isOwner = false,
+  canAssign = false,
+  actionNeededCount = 0,
+  pendingReviewsCount = 0,
+} = {}) {
+  const toNavItem = (key) => {
+    const item = taskPages[key];
+    const count =
+      key === "my-tasks" && actionNeededCount > 0
+        ? actionNeededCount
+        : key === "reviews" && pendingReviewsCount > 0
+          ? pendingReviewsCount
+          : 0;
+    return {
+      key,
+      to: `/tasks/${key}`,
+      label: item.label,
+      icon: item.icon,
+      count,
+    };
+  };
+
+  const groups = [
+    {
+      caption: "Member workspace",
+      items: ["overview", "my-tasks"].map(toNavItem),
+    },
+  ];
+
+  if (canAssign) {
+    groups.push({
+      caption: "Coordinator tools",
+      items: ["manage", "reviews"].map(toNavItem),
+    });
+  }
+
+  if (isOwner) {
+    groups.push({
+      caption: "Leadership",
+      items: ["reports"].map(toNavItem),
+    });
+  }
+
+  return groups;
+}

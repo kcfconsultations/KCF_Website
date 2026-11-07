@@ -1,7 +1,8 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 import React, { useId } from "react";
 
-import Badge from "../../components/Badge.jsx";
+import Badge from "../../../components/Badge.jsx";
+import AdminAvatar from "../../components/AdminAvatar.jsx";
 
 export default function AdministratorCard({ member, user, busy, run }) {
   const roleSelectId = useId();
@@ -10,9 +11,7 @@ export default function AdministratorCard({ member, user, busy, run }) {
     <article className="admin-surface admin-member">
       <div className="admin-panel-heading">
         <div className="admin-member-identity">
-          <span className="admin-avatar" aria-hidden="true">
-            {member.email[0]?.toUpperCase()}
-          </span>
+          <AdminAvatar value={member.email} />
           <div>
             <h3>{member.email}</h3>
             <small>

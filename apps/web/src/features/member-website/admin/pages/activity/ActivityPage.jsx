@@ -1,11 +1,10 @@
-import ActivityEvent from "./ActivityEvent.jsx";
-import { matches } from "../../lib/search.js";
-
 import React, { useState } from "react";
-
-import EmptyState from "../../components/EmptyState.jsx";
-import SearchField from "../../components/SearchField.jsx";
+import EmptyState from "../../../components/EmptyState.jsx";
+import SearchField from "../../../components/SearchField.jsx";
+import AdminToolbar from "../../components/AdminToolbar.jsx";
 import { readable } from "../../lib/format.js";
+import { matches } from "../../lib/search.js";
+import ActivityEvent from "./ActivityEvent.jsx";
 
 export default function ActivityPage({ data }) {
   const [query, setQuery] = useState("");
@@ -20,17 +19,14 @@ export default function ActivityPage({ data }) {
   );
   return (
     <div data-component="admin-activity">
-      <div className="admin-toolbar">
+      <AdminToolbar countLabel={`${records.length} events on this page`}>
         <SearchField
           label="Search this activity page"
           placeholder="Search this page by action, actor, or resource…"
           value={query}
           onChange={setQuery}
         />
-        <span className="admin-muted">
-          {records.length} events on this page
-        </span>
-      </div>
+      </AdminToolbar>
       {records.length ? (
         <div className="admin-activity-list">
           {records.map((event) => (

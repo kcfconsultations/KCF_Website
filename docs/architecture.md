@@ -11,6 +11,7 @@ the public site.
 ```mermaid
 flowchart LR
   Visitor[Public visitor] --> Web[kcf-website Worker]
+  Member[Invited member / coordinator] --> Web
   Admin[Invited administrator] --> Web
   Web --> API[kcf-api Worker]
   API --> Hyperdrive[Cloudflare Hyperdrive]
@@ -47,9 +48,26 @@ such as HTTP composition (`apps/api/src/http/`), `UnitOfWork` wiring
 configuration, provider transports, and technical utilities remain in shared
 layers.
 
-The web application follows the same ownership principle. Public, administration,
-and task features own their pages and internal UI, while the application shell
-and truly cross-feature API client remain outside individual features.
+The web application divides into two top-level feature domains under
+`apps/web/src/features/`:
+
+- `public-website/`: visitor screens, generated fallback content, runtime
+  `/api/v1/public/site` polling (`ContentProvider`), and SEO metadata; and
+- `member-website/`: unified authenticated shell (`MemberShell`, `MemberSidebar`,
+  `MemberTopbar`, `MemberWorkspaceFrame`, `MemberAuthGate`), 3-hue design tokens,
+  and a three-tier component hierarchy serving `member-website/admin/` (`/admin`)
+  and `member-website/tasks/` (`/tasks`).
+
+`AppProviders.jsx` mounts `ContentProvider` only on public routes so member
+workspaces never hydrate or poll public CMS snapshots.
+
+```mermaid
+flowchart TD
+  Router["App.jsx + AppProviders.jsx"] -->|"Public routes"| Public["features/public-website (ContentProvider -> /api/v1/public/*)"]
+  Router -->|"/admin/*"| Admin["member-website/admin (useAdminWorkspace -> /api/v1/admin/*)"]
+  Router -->|"/tasks/*"| Tasks["member-website/tasks (useTasksWorkspace -> /api/v1/tasks/*)"]
+  Admin -->|"403 + active member session"| Tasks
+```
 
 ## Runtime entrypoints
 
@@ -158,6 +176,30 @@ Archive and delete are separate operations:
 - owner-only deletion unpublishes the entry while retaining read-only revision
   history and reserving its slug; and
 - individual revisions are never deleted through the application.
+
+## Task workspace and IST point ledger flow
+
+Task coordination and contribution scoring run through `apps/api/src/modules/tasks`
+and `apps/web/src/features/member-website/tasks`:
+
+1. **Assignment**: Coordinators (`editor`) and owners create tasks with a
+   deadline, priority, `max_points`, assignee list, and allocation policy
+   (`auto_award_points = true` for instant jobs or `false` for evaluatory jobs).
+2. **Deliverable submission**: Assignees submit completion notes and optional
+   HTTPS proof links (`POST /api/v1/tasks/my-assignments/:id/submit`):
+   - On-time submissions on instant jobs immediately transition to `completed`
+     and record `+max_points` in `point_ledger`.
+   - Late submissions on instant jobs (`late_fallback = true`) and all
+     submissions on evaluatory jobs enter `submitted` status for review.
+3. **Evaluation & manual adjustments**: Task creators and owners evaluate
+   queued deliverables (`approve` allocates `0..max_points` and writes an
+   immutable `point_ledger` entry; `request_changes` returns the assignment to
+   `changes_requested`). Owners may also record audited bonus or deduction
+   entries (`POST /api/v1/tasks/points/adjust`).
+4. **IST period attribution & reporting**: Every ledger entry and monthly KPI
+   report (`GET /api/v1/tasks/reports/monthly`) buckets timestamps by
+   `Asia/Kolkata` (`UTC+05:30`) `YYYY-MM` period months so club deadlines and
+   monthly leaderboards align with local IST midnight boundaries.
 
 ## Managed content
 

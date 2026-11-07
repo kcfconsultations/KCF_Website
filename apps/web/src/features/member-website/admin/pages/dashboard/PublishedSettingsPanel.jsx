@@ -1,34 +1,41 @@
 import React from "react";
-import { Link } from "react-router-dom";
-
+import Badge from "../../../components/Badge.jsx";
+import DashboardPanel from "../../components/DashboardPanel.jsx";
+import KeyValueList from "../../components/KeyValueList.jsx";
 import { contentUrl, date } from "./dashboard-model.js";
 
 export default function PublishedSettingsPanel({ data, isOwner }) {
   return (
-    <section className="dashboard-panel" aria-labelledby="dashboard-settings">
-      <h2 id="dashboard-settings">Published settings</h2>
+    <DashboardPanel
+      headingId="dashboard-settings"
+      title="Published settings"
+      footerLink={
+        isOwner
+          ? { to: contentUrl("site-settings"), label: "Edit site settings" }
+          : null
+      }
+    >
       {data.settings ? (
         <>
-          <dl className="dashboard-settings">
-            <div>
-              <dt>Join the event</dt>
-              <dd>
-                <span
-                  className={`dashboard-badge ${data.settings.event_enabled ? "is-on" : ""}`}
-                >
-                  {data.settings.event_enabled ? "Enabled" : "Disabled"}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Social links</dt>
-              <dd>{data.settings.social_links}</dd>
-            </div>
-            <div>
-              <dt>Footer contacts</dt>
-              <dd>{data.settings.footer_contacts}</dd>
-            </div>
-          </dl>
+          <KeyValueList
+            items={[
+              {
+                label: "Join the event",
+                value: (
+                  <Badge
+                    status={data.settings.event_enabled ? "ready" : undefined}
+                  >
+                    {data.settings.event_enabled ? "Enabled" : "Disabled"}
+                  </Badge>
+                ),
+              },
+              { label: "Social links", value: data.settings.social_links },
+              {
+                label: "Footer contacts",
+                value: data.settings.footer_contacts,
+              },
+            ]}
+          />
           <p className="dashboard-caption">
             Published {date(data.settings.published_at)}. Publication does not
             confirm a completed website deployment.
@@ -37,11 +44,6 @@ export default function PublishedSettingsPanel({ data, isOwner }) {
       ) : (
         <p className="dashboard-empty">No published site settings.</p>
       )}
-      {isOwner && (
-        <Link className="dashboard-text-link" to={contentUrl("site-settings")}>
-          Edit site settings →
-        </Link>
-      )}
-    </section>
+    </DashboardPanel>
   );
 }

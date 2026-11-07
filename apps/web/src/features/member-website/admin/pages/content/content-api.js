@@ -1,4 +1,4 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 
 // Persist first, then return the authoritative saved state for this editor only.
 export async function performContentAction(

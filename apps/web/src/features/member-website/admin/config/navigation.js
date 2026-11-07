@@ -53,3 +53,30 @@ export const adminPages = {
     ownerOnly: true,
   },
 };
+
+export function buildAdminSidebarGroups(isOwner) {
+  const entries = Object.entries(adminPages).filter(
+    ([, item]) => !item.ownerOnly || isOwner,
+  );
+  const toNavItem = ([key, item]) => ({
+    key,
+    to: `/admin/${key}`,
+    label: item.label,
+    icon: item.icon,
+  });
+
+  return [
+    {
+      caption: "Workspace",
+      items: entries.filter(([, item]) => !item.ownerOnly).map(toNavItem),
+    },
+    ...(isOwner
+      ? [
+          {
+            caption: "Administration",
+            items: entries.filter(([, item]) => item.ownerOnly).map(toNavItem),
+          },
+        ]
+      : []),
+  ];
+}

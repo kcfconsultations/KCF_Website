@@ -1,36 +1,30 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import DashboardPanel from "../../components/DashboardPanel.jsx";
+import KeyValueList from "../../components/KeyValueList.jsx";
 
 export default function DeliveriesPanel({ jobs }) {
   return (
-    <section className="dashboard-panel" aria-labelledby="dashboard-deliveries">
-      <h2 id="dashboard-deliveries">Background deliveries</h2>
-      <p className={jobs.failed ? "admin-error" : "dashboard-caption"}>
+    <DashboardPanel
+      headingId="dashboard-deliveries"
+      title="Background deliveries"
+      footerLink={{ to: "/admin/jobs", label: "Review deliveries" }}
+    >
+      <p className={jobs.failed ? "member-error" : "dashboard-caption"}>
         {jobs.failed
           ? `${jobs.failed} failed ${jobs.failed === 1 ? "delivery needs" : "deliveries need"} review.`
           : "No failed deliveries recorded."}
       </p>
-      <dl className="dashboard-settings">
-        <div>
-          <dt>Queued</dt>
-          <dd>{jobs.pending || 0}</dd>
-        </div>
-        <div>
-          <dt>Processing</dt>
-          <dd>{jobs.processing || 0}</dd>
-        </div>
-        <div>
-          <dt>Failed</dt>
-          <dd>{jobs.failed || 0}</dd>
-        </div>
-      </dl>
+      <KeyValueList
+        items={[
+          { label: "Queued", value: jobs.pending || 0 },
+          { label: "Processing", value: jobs.processing || 0 },
+          { label: "Failed", value: jobs.failed || 0 },
+        ]}
+      />
       <p className="dashboard-caption">
         Email, deployment requests, and media cleanup. Queued deliveries may be
         awaiting retry.
       </p>
-      <Link className="dashboard-text-link" to="/admin/jobs">
-        Review deliveries →
-      </Link>
-    </section>
+    </DashboardPanel>
   );
 }

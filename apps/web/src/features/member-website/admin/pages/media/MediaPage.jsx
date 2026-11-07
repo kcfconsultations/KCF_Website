@@ -1,11 +1,10 @@
-import MediaUploadForm from "./MediaUploadForm.jsx";
-import MediaCard from "./MediaCard.jsx";
-import { matches } from "../../lib/search.js";
-
 import React, { useState } from "react";
-
-import EmptyState from "../../components/EmptyState.jsx";
-import SearchField from "../../components/SearchField.jsx";
+import EmptyState from "../../../components/EmptyState.jsx";
+import SearchField from "../../../components/SearchField.jsx";
+import AdminToolbar from "../../components/AdminToolbar.jsx";
+import { matches } from "../../lib/search.js";
+import MediaCard from "./MediaCard.jsx";
+import MediaUploadForm from "./MediaUploadForm.jsx";
 
 export default function MediaPage({ data, isOwner, busy, run }) {
   const [query, setQuery] = useState("");
@@ -15,17 +14,16 @@ export default function MediaPage({ data, isOwner, busy, run }) {
   return (
     <div data-component="admin-media">
       <MediaUploadForm busy={busy} run={run} />
-      <div className="admin-toolbar">
+      <AdminToolbar
+        countLabel={`${records.length} of ${data.length} loaded images`}
+      >
         <SearchField
           label="Search loaded media"
           placeholder="Search images by name or alt text…"
           value={query}
           onChange={setQuery}
         />
-        <span className="admin-muted">
-          {records.length} of {data.length} loaded images
-        </span>
-      </div>
+      </AdminToolbar>
       {records.length ? (
         <div className="admin-media-grid">
           {records.map((asset) => (

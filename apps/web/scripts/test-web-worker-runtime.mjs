@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { adminPages } from "../src/features/admin/config/navigation.js";
-import { taskPages } from "../src/features/tasks/config/navigation.js";
+import { adminPages } from "../src/features/member-website/admin/config/navigation.js";
+import { taskPages } from "../src/features/member-website/tasks/config/navigation.js";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 const wrangler = fileURLToPath(

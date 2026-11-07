@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { ROUTE_LIST, ROUTES, SITE } from '../apps/web/src/features/public-site/config/site.js';
-import { createStructuredData, renderStaticSeo } from '../apps/web/src/features/public-site/lib/seo.js';
+import { ROUTE_LIST, ROUTES, SITE } from '../apps/web/src/features/public-website/config/site.js';
+import { createStructuredData, renderStaticSeo } from '../apps/web/src/features/public-website/lib/seo.js';
 
 const readProjectFile = (path) => readFile(new URL(`../apps/web/${path}`, import.meta.url), 'utf8');
 

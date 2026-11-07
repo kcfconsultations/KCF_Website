@@ -1,9 +1,14 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import useAdminWorkspace from "./hooks/useAdminWorkspace.js";
-import AdminShell from "./layout/AdminShell.jsx";
-import AdminWorkspace from "./layout/AdminWorkspace.jsx";
-import SignInPage from "./pages/sign-in/SignInPage.jsx";
+import { CheckSquare, ShieldAlert } from "lucide-react";
+import Pagination from "../components/Pagination.jsx";
+import MemberSignInCard, {
+  MemberCheckingCard,
+  MemberSessionErrorCard,
+} from "../layout/MemberAuthGate.jsx";
+import MemberShell from "../layout/MemberShell.jsx";
+import MemberWorkspaceFrame from "../layout/MemberWorkspaceFrame.jsx";
+import { buildAdminSidebarGroups } from "./config/navigation.js";
 import {
   ADMIN_DASHBOARD_PATH,
   ADMIN_ROOT_PATH,
@@ -13,6 +18,9 @@ import {
   locationReturnTo,
   safeAdminReturnTo,
 } from "./config/routes.js";
+import useAdminWorkspace from "./hooks/useAdminWorkspace.js";
+import { readable } from "./lib/format.js";
+import AdminRoutes from "./routes/AdminRoutes.jsx";
 import "./styles/admin.css";
 
 export default function AdminApp() {
@@ -26,47 +34,93 @@ export default function AdminApp() {
     origin,
   );
 
-  if (location.pathname === ADMIN_ROOT_PATH)
+  const sidebarGroups = useMemo(
+    () => buildAdminSidebarGroups(workspace.isOwner),
+    [workspace.isOwner],
+  );
+
+  if (location.pathname === ADMIN_ROOT_PATH) {
     return <Navigate replace to={ADMIN_DASHBOARD_PATH} />;
+  }
 
-  if (workspace.checking)
-    return (
-      <AdminShell workspace={workspace}>
-        <main id="admin-main" className="admin-login" tabIndex={-1}>
-          <div className="admin-login-card">
-            <p role="status">Checking session…</p>
-          </div>
-        </main>
-      </AdminShell>
-    );
-
-  if (workspace.memberRedirect)
+  if (workspace.memberRedirect) {
     return <Navigate replace to="/tasks/overview" />;
+  }
 
-  if (workspace.sessionError)
+  const shellProps = {
+    panelClass: "kcf-admin",
+    dataComponent: "admin-workspace",
+    skipHref: "#admin-main",
+    skipLabel: "Skip to workspace content",
+    user: workspace.user,
+    onClickCapture: workspace.guardNavigation,
+    sidebarProps: workspace.user
+      ? {
+          brandCaption: "Administration",
+          homeTo: ADMIN_DASHBOARD_PATH,
+          navLabel: "Admin sections",
+          groups: sidebarGroups,
+          activeKey: workspace.tab,
+          accountPrimary: workspace.user.email,
+          accountSecondary: workspace.user.name
+            ? `${workspace.user.name} · ${workspace.user.role}`
+            : workspace.user.role,
+        }
+      : null,
+    topbarProps: {
+      breadcrumbRoot: "KCF workspace",
+      breadcrumbCurrent: workspace.page?.label || "Workspace",
+      switchLink: {
+        to: "/tasks/overview",
+        label: "Task workspace",
+        icon: CheckSquare,
+        className: "admin-nav-link-tasks",
+      },
+      busy: workspace.busy,
+      onSignOut: workspace.signOut,
+    },
+  };
+
+  if (workspace.checking) {
     return (
-      <AdminShell workspace={workspace}>
-        <main id="admin-main" className="admin-login" tabIndex={-1}>
-          <div className="admin-login-card">
-            <h1>Unable to check your session</h1>
-            <p className="admin-muted">{workspace.sessionError}</p>
-            <button className="admin-primary" onClick={workspace.checkSession}>
-              Retry session check
-            </button>
-          </div>
-        </main>
-      </AdminShell>
+      <MemberShell {...shellProps}>
+        <MemberCheckingCard mainId="admin-main" label="Checking session…" />
+      </MemberShell>
     );
+  }
 
-  if (login && workspace.user) return <Navigate replace to={returnTo} />;
+  if (workspace.sessionError) {
+    return (
+      <MemberShell {...shellProps}>
+        <MemberSessionErrorCard
+          mainId="admin-main"
+          title="Unable to check your session"
+          error={workspace.sessionError}
+          onRetry={workspace.checkSession}
+        />
+      </MemberShell>
+    );
+  }
 
-  if (isProtectedAdminPath(location.pathname) && !workspace.user)
-    return <Navigate replace to={createLoginPath(locationReturnTo(location))} />;
+  if (login && workspace.user) {
+    return <Navigate replace to={returnTo} />;
+  }
+
+  if (isProtectedAdminPath(location.pathname) && !workspace.user) {
+    return (
+      <Navigate replace to={createLoginPath(locationReturnTo(location))} />
+    );
+  }
 
   return (
-    <AdminShell workspace={workspace}>
+    <MemberShell {...shellProps}>
       {login ? (
-        <SignInPage
+        <MemberSignInCard
+          mainId="admin-main"
+          eyebrow="KCF ADMINISTRATION"
+          title="Administrator sign in"
+          description="Sign in with an invited Google account to manage content, media, inquiries, and publication history."
+          securityNote="Protected with invited Google accounts and active sessions."
           busy={workspace.busy}
           loginToken={workspace.loginToken}
           onToken={workspace.setLoginToken}
@@ -75,8 +129,43 @@ export default function AdminApp() {
           message={workspace.message}
         />
       ) : (
-        <AdminWorkspace workspace={workspace} />
+        <MemberWorkspaceFrame
+          mainId="admin-main"
+          page={workspace.page}
+          allowed={workspace.allowed}
+          eyebrow={
+            workspace.page?.ownerOnly ? "OWNER ADMINISTRATION" : "WORKSPACE"
+          }
+          badge={`${readable(workspace.user.role)} access`}
+          error={workspace.error}
+          message={workspace.message}
+          loading={!workspace.data && workspace.tab !== "content"}
+          loadingLabel="Loading workspace…"
+          missingTitle="This workspace page was not found"
+          missingBody="Choose a section from the sidebar to continue."
+          fallbackTo={ADMIN_DASHBOARD_PATH}
+          fallbackLabel="Return to overview"
+          restrictedIcon={ShieldAlert}
+          restrictedTitle="Owner access required"
+          restrictedBody="An owner manages team access, activity logs, and background job retries."
+          showRestrictedFallback={false}
+          pagination={
+            workspace.data &&
+            ["inquiries", "audit"].includes(workspace.tab) ? (
+              <Pagination
+                offset={workspace.offset}
+                count={workspace.data.length}
+                busy={workspace.busy}
+                onChange={workspace.setOffset}
+              />
+            ) : null
+          }
+          footerLeft="KCF Administration"
+          footerRight="Drafts stay private until published."
+        >
+          <AdminRoutes workspace={workspace} />
+        </MemberWorkspaceFrame>
       )}
-    </AdminShell>
+    </MemberShell>
   );
 }

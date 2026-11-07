@@ -1,6 +1,6 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { FilePenLine, Inbox, Image, Layers } from "lucide-react";
+import StatCard from "../../../components/StatCard.jsx";
 
 export default function DashboardStats({ data }) {
   const drafts = data.counts.reduce((total, row) => total + row.drafts, 0);
@@ -43,19 +43,17 @@ export default function DashboardStats({ data }) {
 
   return (
     <div className="dashboard-stats" aria-label="Workspace totals">
-      {stats.map(({ label, value, detail, to, icon: Icon, attention }) => (
-        <Link
-          className={`dashboard-stat${attention ? " needs-attention" : ""}`}
-          to={to}
+      {stats.map(({ label, value, detail, to, icon, attention }) => (
+        <StatCard
           key={label}
-        >
-          <span className="dashboard-stat-title">
-            {label}
-            <Icon size={19} aria-hidden="true" />
-          </span>
-          <strong>{value}</strong>
-          <small>{detail}</small>
-        </Link>
+          label={label}
+          value={value}
+          detail={detail}
+          to={to}
+          icon={icon}
+          iconSize={19}
+          attention={attention}
+        />
       ))}
     </div>
   );

@@ -1,4 +1,4 @@
-@import "./shell.css";
+@import "../../styles/member-base.css";
 @import "./dashboard.css";
 @import "./content.css";
 @import "./records.css";

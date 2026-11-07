@@ -4,8 +4,9 @@ import InvitationForm from "./InvitationForm.jsx";
 
 import React, { useState } from "react";
 
-import EmptyState from "../../components/EmptyState.jsx";
-import PanelHeading from "./PanelHeading.jsx";
+import EmptyState from "../../../components/EmptyState.jsx";
+import FilterPills from "../../../components/FilterPills.jsx";
+import PanelHeading from "../../../components/PanelHeading.jsx";
 
 const ROLE_FILTERS = [
   ["all", "All roles"],
@@ -30,23 +31,13 @@ export default function AdministratorsPage({ data, user, busy, run }) {
             title="Workspace members"
             description={`${data.users.length} accounts with workspace access`}
           />
-          <div
+          <FilterPills
             className="admin-role-filters"
-            role="group"
-            aria-label="Filter members by role"
-          >
-            {ROLE_FILTERS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={roleFilter === value}
-                className={roleFilter === value ? "is-active" : ""}
-                onClick={() => setRoleFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            label="Filter members by role"
+            options={ROLE_FILTERS}
+            value={roleFilter}
+            onChange={setRoleFilter}
+          />
           {filteredUsers.length ? (
             filteredUsers.map((member) => (
               <AdministratorCard

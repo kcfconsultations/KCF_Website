@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { adminPages } from "../../apps/web/src/features/admin/config/navigation.js";
-import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/admin/config/routes.js";
-import { taskPages } from "../../apps/web/src/features/tasks/config/navigation.js";
-import { TASKS_LOGIN_PATH } from "../../apps/web/src/features/tasks/config/routes.js";
+import { adminPages } from "../../apps/web/src/features/member-website/admin/config/navigation.js";
+import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/member-website/admin/config/routes.js";
+import { taskPages } from "../../apps/web/src/features/member-website/tasks/config/navigation.js";
+import { TASKS_LOGIN_PATH } from "../../apps/web/src/features/member-website/tasks/config/routes.js";
 const read = (name) =>
   readFile(new URL("../../apps/web/dist/" + name, import.meta.url), "utf8");
 test("built routes contain canonical metadata, sitemap entries and safe JSON-LD", async () => {

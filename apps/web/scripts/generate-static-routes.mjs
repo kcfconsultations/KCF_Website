@@ -1,11 +1,11 @@
 import "dotenv/config";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { adminPages } from "../src/features/admin/config/navigation.js";
-import { ADMIN_LOGIN_PATH } from "../src/features/admin/config/routes.js";
-import { MEMBERS_COMING_SOON_META } from "../src/features/public-site/config/site.js";
-import { renderStaticSeo } from "../src/features/public-site/lib/seo.js";
-import { taskPages } from "../src/features/tasks/config/navigation.js";
-import { TASKS_LOGIN_PATH } from "../src/features/tasks/config/routes.js";
+import { adminPages } from "../src/features/member-website/admin/config/navigation.js";
+import { ADMIN_LOGIN_PATH } from "../src/features/member-website/admin/config/routes.js";
+import { MEMBERS_COMING_SOON_META } from "../src/features/public-website/config/site.js";
+import { renderStaticSeo } from "../src/features/public-website/lib/seo.js";
+import { taskPages } from "../src/features/member-website/tasks/config/navigation.js";
+import { TASKS_LOGIN_PATH } from "../src/features/member-website/tasks/config/routes.js";
 
 const dist = new URL("../dist/", import.meta.url);
 const entries = JSON.parse(

@@ -1,7 +1,8 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 import React, { useId, useState } from "react";
 import { CheckSquare, Mail, ShieldCheck, Users } from "lucide-react";
-import PanelHeading from "./PanelHeading.jsx";
+import Button from "../../../components/Button.jsx";
+import PanelHeading from "../../../components/PanelHeading.jsx";
 
 export default function InvitationForm({ busy, run }) {
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -56,10 +57,10 @@ export default function InvitationForm({ busy, run }) {
               <option value="owner">Owner</option>
             </select>
           </label>
-          <button type="submit" className="admin-primary">
+          <Button type="submit" variant="primary">
             <Mail size={16} aria-hidden="true" />
             Invite administrator
-          </button>
+          </Button>
         </fieldset>
       </form>
 
@@ -122,10 +123,10 @@ export default function InvitationForm({ busy, run }) {
                   <option value="editor">Editor</option>
                 </select>
               </label>
-              <button type="submit" className="admin-primary">
+              <Button type="submit" variant="primary">
                 <Mail size={16} aria-hidden="true" />
                 Queue bulk invitations
-              </button>
+              </Button>
             </fieldset>
           </form>
         )}

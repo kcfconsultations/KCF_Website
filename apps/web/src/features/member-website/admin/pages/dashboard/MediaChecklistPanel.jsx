@@ -1,10 +1,13 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import DashboardPanel from "../../components/DashboardPanel.jsx";
 
 export default function MediaChecklistPanel({ data }) {
   return (
-    <section className="dashboard-panel" aria-labelledby="dashboard-media">
-      <h2 id="dashboard-media">Media checklist</h2>
+    <DashboardPanel
+      headingId="dashboard-media"
+      title="Media checklist"
+      footerLink={{ to: "/admin/media", label: "Open media library" }}
+    >
       <p>
         {data.media.missing_alt
           ? `${data.media.missing_alt} ready images need alt text.`
@@ -17,9 +20,6 @@ export default function MediaChecklistPanel({ data }) {
           ? `${data.media.pending} uploads have not completed. Check the media library before using them.`
           : "No uploads waiting to finish."}
       </p>
-      <Link className="dashboard-text-link" to="/admin/media">
-        Open media library →
-      </Link>
-    </section>
+    </DashboardPanel>
   );
 }

@@ -55,11 +55,12 @@ Authentication routes are owned by Better Auth and may evolve with that library.
 Frontend code should use the configured auth client rather than hard-coding
 internal Better Auth endpoints beyond the supported sign-in flow.
 
-The browser starts social sign-in from `/admin/login`. Its callback URL may be a
-registered `/admin/<section>` deep link, including query and fragment data, but
-the frontend validates that target against the same browser origin before the
-request reaches Better Auth. The API remains authoritative for invitation,
-session, and role checks.
+The browser starts social sign-in from `/admin/login` or `/tasks/login` via the
+shared `MemberAuthGate`. Its callback URL may be a registered `/admin/<section>`
+or `/tasks/<section>` deep link, including query and fragment data, validated
+against the same browser origin (`safeAdminReturnTo` / `safeTasksReturnTo`)
+before the request reaches Better Auth. The API remains authoritative for
+invitation, session, and role checks.
 
 ## Public routes
 
@@ -154,6 +155,30 @@ resolve the conflict rather than overwrite another user's work.
 
 The API prevents owners from accidentally removing their own required access
 where doing so would violate account invariants.
+
+## Task workspace routes
+
+Base path: `/api/v1/tasks`. Every route requires an active, database-backed
+workspace session (`member`, `editor`, or `owner`) and uses `Cache-Control: no-store`.
+Period months (`YYYY-MM`) are computed in `Asia/Kolkata` (`UTC+05:30`).
+
+| Method | Route | Minimum role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/me` | Member | Current actor, IST month/lifetime points, sidebar counts, and urgent deliverables |
+| GET | `/me/points-history` | Member | Personal monthly breakdowns and recent `point_ledger` entries |
+| GET | `/my-assignments` | Member | Personal task assignments (`filter`: `all`, `action`, `waiting`, `completed`) |
+| POST | `/my-assignments/:id/submit` | Member | Submit completion notes and HTTPS proof links (instant award if on time, else review queue) |
+| GET | `/assignees` | Editor | Active workspace members eligible for task assignment |
+| GET | `/managed` | Editor | Created/managed tasks with completion rollups (`?archived=true` optional) |
+| GET | `/managed/:id` | Editor | Per-assignee status, submissions, and proof links for a managed task |
+| POST | `/` | Editor | Create a task and assign selected workspace members |
+| PATCH | `/:id` | Editor | Update task details, archive/restore status, or sync assignees (creator or owner) |
+| GET | `/evaluations` | Editor | Pending deliverable evaluations (scoped to own tasks for editors; club-wide for owners) |
+| POST | `/evaluations/:id` | Editor | Approve & allocate points (`0..maxPoints`) or request revisions (creator or owner) |
+| GET | `/reports/monthly` | Owner | Club-wide monthly KPIs, operational alerts, and member reliability breakdown |
+| GET | `/reports/monthly/export` | Owner | Monthly member performance CSV export |
+| GET | `/reports/members/:userId` | Owner | Individual member monthly assignment and ledger audit drill-down |
+| POST | `/points/adjust` | Owner | Record an audited manual bonus or deduction in `point_ledger` |
 
 ## Cache and resilience behavior
 

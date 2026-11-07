@@ -1,7 +1,7 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 import React from "react";
 
-import Badge from "../../components/Badge.jsx";
+import Badge from "../../../components/Badge.jsx";
 import { dateTime, readable } from "../../lib/format.js";
 
 export default function InvitationCard({ invitation, busy, run }) {

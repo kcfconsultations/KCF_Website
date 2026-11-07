@@ -1,10 +1,11 @@
-import JobCard from "./JobCard.jsx";
-import StatusFilter from "../../components/StatusFilter.jsx";
-
 import React, { useState } from "react";
 import { RefreshCw } from "lucide-react";
-
-import EmptyState from "../../components/EmptyState.jsx";
+import Button from "../../../components/Button.jsx";
+import EmptyState from "../../../components/EmptyState.jsx";
+import StatusFilter from "../../../components/StatusFilter.jsx";
+import AdminToolbar from "../../components/AdminToolbar.jsx";
+import { readable } from "../../lib/format.js";
+import JobCard from "./JobCard.jsx";
 
 export default function JobsPage({ data, busy, run }) {
   const [status, setStatus] = useState("all");
@@ -13,23 +14,25 @@ export default function JobsPage({ data, busy, run }) {
   );
   return (
     <div data-component="admin-jobs">
-      <div className="admin-toolbar">
+      <AdminToolbar
+        countLabel={`${records.length} of ${data.length} recent jobs`}
+        actions={
+          <Button
+            disabled={busy}
+            onClick={() => void run(() => Promise.resolve(), "Jobs updated")}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            Refresh jobs
+          </Button>
+        }
+      >
         <StatusFilter
           value={status}
           onChange={setStatus}
           options={["pending", "processing", "done", "failed"]}
+          formatOption={readable}
         />
-        <span className="admin-muted">
-          {records.length} of {data.length} recent jobs
-        </span>
-        <button
-          disabled={busy}
-          onClick={() => void run(() => Promise.resolve(), "Jobs updated")}
-        >
-          <RefreshCw size={15} aria-hidden="true" />
-          Refresh jobs
-        </button>
-      </div>
+      </AdminToolbar>
       <p className="content-help">
         A published revision is not a deployment confirmation. Pending jobs may
         be waiting for the worker or a retry.

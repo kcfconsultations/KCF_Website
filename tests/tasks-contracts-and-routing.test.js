@@ -138,7 +138,7 @@ import {
   isProtectedTasksPath,
   safeTasksReturnTo,
   TASKS_OVERVIEW_PATH,
-} from "../apps/web/src/features/tasks/config/routes.js";
+} from "../apps/web/src/features/member-website/tasks/config/routes.js";
 
 test("task workspace routing isolates /tasks paths and prevents open redirects", () => {
   assert.equal(isTasksPath("/tasks"), true);

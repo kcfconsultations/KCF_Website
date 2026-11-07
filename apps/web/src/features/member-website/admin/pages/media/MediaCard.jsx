@@ -1,7 +1,8 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 import React, { useState } from "react";
 import { Image } from "lucide-react";
-import Badge from "../../components/Badge.jsx";
+import Badge from "../../../components/Badge.jsx";
+import Button from "../../../components/Button.jsx";
 import { readable } from "../../lib/format.js";
 export default function MediaCard({ asset, isOwner, busy, run }) {
   const [references, setReferences] = useState(null);
@@ -85,8 +86,8 @@ export default function MediaCard({ asset, isOwner, busy, run }) {
             {loading ? "Checking references…" : "Show references"}
           </button>
           {isOwner && (
-            <button
-              className="admin-danger"
+            <Button
+              variant="danger"
               disabled={busy}
               onClick={() => {
                 if (
@@ -101,7 +102,7 @@ export default function MediaCard({ asset, isOwner, busy, run }) {
               }}
             >
               Delete unreferenced image
-            </button>
+            </Button>
           )}
         </div>
         {error && (

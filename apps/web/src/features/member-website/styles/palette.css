@@ -1,0 +1,112 @@
+/* Stitch 3-Hue Minimalist Color Palette — Member Website (Admin + Tasks) */
+.kcf-member {
+  --member-canvas: #f8fafc;
+  --member-surface: #ffffff;
+  --member-surface-elevated: #f1f5f9;
+  --member-ink: #0f172a;
+  --member-muted: #64748b;
+  --member-subtle: #94a3b8;
+  --member-line: #e2e8f0;
+  --member-line-strong: #cbd5e1;
+
+  --member-accent: #991b1b;
+  --member-accent-hover: #7f1d1d;
+  --member-link-hover: #7f1d1d;
+  --member-accent-glow: rgba(153, 27, 27, 0.25);
+  --member-accent-border: rgba(153, 27, 27, 0.24);
+  --member-tint: #fef2f2;
+  --member-tint-strong: #fee2e2;
+
+  --member-success-bg: #ecf8f2;
+  --member-success-ink: #1d6348;
+  --member-success-border: #c5e6d6;
+  --member-warn-bg: #fef7e8;
+  --member-warn-ink: #845511;
+  --member-warn-border: #efdcb4;
+  --member-danger-bg: #fdf0f2;
+  --member-danger-ink: #991b1b;
+  --member-danger-border: #fecaca;
+
+  /* Sub-workspace token aliases so domain stylesheets inherit seamlessly */
+  --admin-canvas: var(--member-canvas);
+  --admin-surface: var(--member-surface);
+  --admin-surface-elevated: var(--member-surface-elevated);
+  --admin-ink: var(--member-ink);
+  --admin-muted: var(--member-muted);
+  --admin-subtle: var(--member-subtle);
+  --admin-line: var(--member-line);
+  --admin-line-strong: var(--member-line-strong);
+  --admin-accent: var(--member-accent);
+  --admin-accent-hover: var(--member-accent-hover);
+  --admin-accent-glow: var(--member-accent-glow);
+  --admin-accent-border: var(--member-accent-border);
+  --admin-tint: var(--member-tint);
+  --admin-tint-strong: var(--member-tint-strong);
+
+  --tasks-canvas: var(--member-canvas);
+  --tasks-surface: var(--member-surface);
+  --tasks-surface-elevated: var(--member-surface-elevated);
+  --tasks-ink: var(--member-ink);
+  --tasks-muted: var(--member-muted);
+  --tasks-subtle: var(--member-subtle);
+  --tasks-line: var(--member-line);
+  --tasks-line-strong: var(--member-line-strong);
+  --tasks-accent: var(--member-accent);
+  --tasks-accent-hover: var(--member-accent-hover);
+  --tasks-accent-strong: var(--member-accent-hover);
+  --tasks-accent-glow: var(--member-accent-glow);
+  --tasks-accent-border: var(--member-accent-border);
+  --tasks-tint: var(--member-tint);
+  --tasks-tint-strong: var(--member-tint-strong);
+  --tasks-success-bg: var(--member-success-bg);
+  --tasks-success-ink: var(--member-success-ink);
+  --tasks-success-border: var(--member-success-border);
+  --tasks-warn-bg: var(--member-warn-bg);
+  --tasks-warn-ink: var(--member-warn-ink);
+  --tasks-warn-border: var(--member-warn-border);
+  --tasks-danger-bg: var(--member-danger-bg);
+  --tasks-danger-ink: var(--member-danger-ink);
+  --tasks-danger-border: var(--member-danger-border);
+
+  min-height: 100vh;
+  background: var(--member-canvas);
+  color: var(--member-ink);
+  color-scheme: light;
+  font:
+    14px/1.6 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.kcf-member.theme-dark,
+.kcf-member[data-theme="dark"],
+[data-theme="dark"] .kcf-member {
+  color-scheme: dark;
+  --member-canvas: #09090b;
+  --member-surface: #121215;
+  --member-surface-elevated: #18181c;
+  --member-ink: #fafafa;
+  --member-muted: #94a3b8;
+  --member-subtle: #71717a;
+  --member-line: #27272a;
+  --member-line-strong: #3f3f46;
+
+  --member-accent: #dc2626;
+  --member-accent-hover: #ef4444;
+  --member-link-hover: #f87171;
+  --member-accent-glow: rgba(220, 38, 38, 0.4);
+  --member-accent-border: rgba(220, 38, 38, 0.35);
+  --member-tint: rgba(220, 38, 38, 0.14);
+  --member-tint-strong: rgba(220, 38, 38, 0.22);
+
+  --member-success-bg: rgba(22, 101, 52, 0.18);
+  --member-success-ink: #4ade80;
+  --member-success-border: rgba(74, 222, 128, 0.3);
+  --member-warn-bg: rgba(180, 83, 9, 0.18);
+  --member-warn-ink: #facc15;
+  --member-warn-border: rgba(250, 204, 21, 0.3);
+  --member-danger-bg: rgba(220, 38, 38, 0.18);
+  --member-danger-ink: #f87171;
+  --member-danger-border: rgba(248, 113, 113, 0.3);
+}

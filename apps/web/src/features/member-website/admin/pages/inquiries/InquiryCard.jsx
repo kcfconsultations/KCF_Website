@@ -1,7 +1,10 @@
-import { api } from "../../../../shared/api/client.js";
+import { api } from "../../../../../shared/api/client.js";
 import React from "react";
-import { Mail, ArrowUpRight } from "lucide-react";
-import Badge from "../../components/Badge.jsx";
+import { Mail } from "lucide-react";
+import Badge from "../../../components/Badge.jsx";
+import Button from "../../../components/Button.jsx";
+import RedirectLink from "../../../components/RedirectLink.jsx";
+import AdminAvatar from "../../components/AdminAvatar.jsx";
 import { dateTime, readable } from "../../lib/format.js";
 
 export default function InquiryCard({ item, isOwner, busy, run }) {
@@ -10,9 +13,7 @@ export default function InquiryCard({ item, isOwner, busy, run }) {
       className={`admin-inquiry ${item.status === "new" ? "is-new" : ""}`}
     >
       <div className="admin-inquiry-heading">
-        <span className="admin-avatar" aria-hidden="true">
-          {item.name[0]?.toUpperCase()}
-        </span>
+        <AdminAvatar value={item.name} />
         <div>
           <h2>{item.name}</h2>
           <a href={"mailto:" + item.email}>{item.email}</a>
@@ -28,11 +29,16 @@ export default function InquiryCard({ item, isOwner, busy, run }) {
       </div>
       <p className="admin-message">{item.message}</p>
       <div className="admin-inquiry-footer">
-        <a className="admin-text-action" href={"mailto:" + item.email}>
-          <Mail size={15} aria-hidden="true" />
+        <RedirectLink
+          className="admin-text-action"
+          href={"mailto:" + item.email}
+          variant="accent"
+          arrow="external"
+          iconSize={14}
+          leadingIcon={<Mail size={15} aria-hidden="true" />}
+        >
           Reply by email
-          <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        </RedirectLink>
         <label>
           Status
           <select
@@ -58,8 +64,8 @@ export default function InquiryCard({ item, isOwner, busy, run }) {
           </select>
         </label>
         {isOwner && (
-          <button
-            className="admin-danger"
+          <Button
+            variant="danger"
             disabled={busy}
             onClick={() => {
               if (
@@ -77,7 +83,7 @@ export default function InquiryCard({ item, isOwner, busy, run }) {
             }}
           >
             Delete inquiry
-          </button>
+          </Button>
         )}
       </div>
     </article>

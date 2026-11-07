@@ -1,22 +1,20 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import RedirectLink from "../../../components/RedirectLink.jsx";
+import DashboardPanel from "../../components/DashboardPanel.jsx";
 import { collections, contentUrl } from "./dashboard-model.js";
 
 export default function CollectionsPanel({ data }) {
   return (
-    <section
-      className="dashboard-panel"
-      aria-labelledby="dashboard-collections"
+    <DashboardPanel
+      headingId="dashboard-collections"
+      title="Content library"
+      headerAction={
+        <RedirectLink to="/admin/content" variant="accent">
+          Manage content
+        </RedirectLink>
+      }
+      caption="Published counts include enabled records. A record can be live and also have a newer draft."
     >
-      <div className="dashboard-panel-heading">
-        <h2 id="dashboard-collections">Content library</h2>
-        <Link to="/admin/content">Manage content →</Link>
-      </div>
-      <p className="dashboard-caption">
-        Published counts include enabled records. A record can be live and also
-        have a newer draft.
-      </p>
       <div className="dashboard-table-wrap">
         <table>
           <thead>
@@ -33,9 +31,14 @@ export default function CollectionsPanel({ data }) {
               return (
                 <tr key={type}>
                   <th scope="row">
-                    <Link to={contentUrl(type)}>
-                      {label} <ArrowUpRight size={13} aria-hidden="true" />
-                    </Link>
+                    <RedirectLink
+                      to={contentUrl(type)}
+                      variant="ink"
+                      arrow="external"
+                      iconSize={13}
+                    >
+                      {label}
+                    </RedirectLink>
                   </th>
                   <td>{row?.count || 0}</td>
                   <td>{row?.published || 0}</td>
@@ -46,6 +49,6 @@ export default function CollectionsPanel({ data }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </DashboardPanel>
   );
 }
