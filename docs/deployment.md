@@ -274,6 +274,21 @@ Use this sequence:
 Prefer merging to `main` after all settings are present so GitHub Actions records
 the release.
 
+## Preview Worker deployment
+
+To deploy a staging or preview frontend build directly to Cloudflare Workers without touching the production custom domain:
+
+```sh
+npm run deploy:preview
+```
+
+This runs `apps/web/scripts/deploy-preview.mjs`, which:
+
+1. Resolves the target API origin (`VITE_API_BASE_URL` or `PRODUCTION_API_ORIGIN`, defaulting to `https://api.kcfkiit.in`) and optional `VITE_TURNSTILE_SITE_KEY`.
+2. Compiles and prepares the frontend assets via `npm run build:web`.
+3. Deploys to Cloudflare using the `preview` environment defined in `apps/web/wrangler.jsonc` (`name: "kcf-website-preview"`, `workers_dev: true`).
+4. Forwards any additional arguments to Wrangler (e.g., `npm run deploy:preview -- --dry-run`).
+
 ## Manual deployment fallback
 
 Authenticate Wrangler and run migrations before deploying:

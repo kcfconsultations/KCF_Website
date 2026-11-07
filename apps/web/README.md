@@ -293,6 +293,7 @@ npm run test:e2e
 npm run build:web
 npm run test:build
 npm run test:web-worker-runtime
+npm run deploy:preview
 ```
 
 The frontend is JavaScript/JSX. It is verified through lint, DOM/SEO tests, Vite

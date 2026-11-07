@@ -84,6 +84,7 @@ credentials. See [local development](docs/development.md) and
 | `npm run build` | Build the frontend, static routes, and Node API output |
 | `npm run test:build` | Verify generated static output |
 | `npm run build:workers` | Build the project and dry-run the API Worker bundle |
+| `npm run deploy:preview` | Build and deploy frontend to `kcf-website-preview` (*.workers.dev) |
 
 Never run `db:demo` against a shared or production database. The script contains
 explicit safety checks, but operators remain responsible for verifying
