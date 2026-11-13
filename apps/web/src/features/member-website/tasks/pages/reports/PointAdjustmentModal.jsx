@@ -25,12 +25,16 @@ function PointAdjustmentForm({
     event.preventDefault();
     const numericPoints = Number(points);
     if (!userId) {
-      workspace.setError("Select a member for the point adjustment.");
+      workspace.notifyError(
+        "Select a member for the point adjustment.",
+        "Member required",
+      );
       return;
     }
     if (!Number.isInteger(numericPoints) || numericPoints === 0) {
-      workspace.setError(
+      workspace.notifyError(
         "Enter a non-zero whole number of points (positive for bonus, negative for deduction).",
+        "Invalid point adjustment",
       );
       return;
     }

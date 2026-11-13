@@ -4,6 +4,7 @@ import { Mail } from "lucide-react";
 import Badge from "../../../components/Badge.jsx";
 import Button from "../../../components/Button.jsx";
 import RedirectLink from "../../../components/RedirectLink.jsx";
+import { requestConfirm } from "../../../components/confirm.js";
 import AdminAvatar from "../../components/AdminAvatar.jsx";
 import { dateTime, readable } from "../../lib/format.js";
 
@@ -67,12 +68,15 @@ export default function InquiryCard({ item, isOwner, busy, run }) {
           <Button
             variant="danger"
             disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Permanently delete the inquiry from ${item.name}? This cannot be undone.`,
-                )
-              )
+            onClick={async () => {
+              const confirmed = await requestConfirm({
+                title: "Delete inquiry?",
+                message: `Permanently delete the inquiry from ${item.name}? This cannot be undone.`,
+                confirmLabel: "Delete inquiry",
+                cancelLabel: "Cancel",
+                tone: "danger",
+              });
+              if (confirmed)
                 void run(
                   () =>
                     api("/admin/inquiries/" + item.id, {

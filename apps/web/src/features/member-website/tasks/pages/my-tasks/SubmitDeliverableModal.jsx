@@ -44,8 +44,9 @@ export default function SubmitDeliverableModal({
 
     for (const l of cleanedLinks) {
       if (!l.label || !l.url) {
-        workspace.setError(
+        workspace.notifyError(
           "Provide both a short label and an HTTPS URL for each proof link, or leave both empty.",
+          "Incomplete proof link",
         );
         return;
       }
@@ -71,12 +72,15 @@ export default function SubmitDeliverableModal({
     );
 
     if (result) {
-      workspace.setMessage(
+      workspace.notifySuccess(
         result.status === "completed"
           ? `Task completed! ${result.awarded_points} points were allocated immediately.`
           : result.late_fallback
             ? "Submitted after deadline — routed to coordinator evaluation."
             : "Deliverable submitted and waiting for evaluation.",
+        result.status === "completed"
+          ? "Task completed"
+          : "Deliverable submitted",
       );
       onClose();
     }

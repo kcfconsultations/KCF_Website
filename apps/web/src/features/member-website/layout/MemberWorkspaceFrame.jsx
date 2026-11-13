@@ -11,8 +11,8 @@ export default function MemberWorkspaceFrame({
   eyebrow,
   badge,
   badgeTone,
-  error,
-  message,
+  loadError,
+  onRetryLoad,
   loading = false,
   loadingLabel = "Loading workspace…",
   missingIcon,
@@ -74,12 +74,17 @@ export default function MemberWorkspaceFrame({
             badge={badge}
             badgeTone={badgeTone}
           />
-          {error && (
-            <p role="alert" className="member-error">
-              {error}
-            </p>
+          {loadError && (
+            <div role="alert" className="member-load-error">
+              <strong>{loadError.title || "Workspace data could not be loaded"}</strong>
+              <p>{loadError.message || String(loadError)}</p>
+              {onRetryLoad && (
+                <button type="button" onClick={onRetryLoad}>
+                  Try loading again
+                </button>
+              )}
+            </div>
           )}
-          {message && <p role="status">{message}</p>}
           {loading ? (
             <LoadingState>{loadingLabel}</LoadingState>
           ) : (

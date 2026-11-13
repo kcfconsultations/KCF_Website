@@ -511,10 +511,10 @@
   text-transform: capitalize;
 }
 
-/* 6. Status, Alert, Loading & Empty States */
-.kcf-member .member-error:not(:empty),
-.kcf-member .admin-error:not(:empty),
-.kcf-member .tasks-error:not(:empty) {
+/* 6. Persistent load errors, toast feedback, loading & empty states */
+.kcf-member .member-load-error:not(:empty),
+.kcf-member .admin-load-error:not(:empty),
+.kcf-member .tasks-load-error:not(:empty) {
   padding: 12px 16px;
   border: 1px solid var(--member-danger-border);
   border-radius: 8px;
@@ -525,19 +525,131 @@
   margin: 0 0 18px;
 }
 
-.kcf-member p[role="status"]:not(:empty) {
-  padding: 12px 16px;
-  border: 1px solid var(--member-success-border);
-  border-radius: 8px;
-  background: var(--member-success-bg);
-  color: var(--member-success-ink);
-  font-size: 12px;
-  margin: 0 0 18px;
+.kcf-member .member-load-error strong {
+  display: block;
+  color: var(--member-danger-ink);
+  font-size: 13px;
+  margin-bottom: 2px;
 }
 
-.kcf-member p[role="status"]:empty,
-.kcf-member p[role="alert"]:empty {
-  display: none;
+.kcf-member .member-load-error p {
+  margin: 0;
+  color: var(--member-danger-ink);
+}
+
+.kcf-member .member-load-error button {
+  margin-top: 10px;
+  border-color: var(--member-danger-border);
+  background: var(--member-surface);
+  color: var(--member-danger-ink);
+}
+
+.kcf-member .member-toast-region {
+  position: fixed;
+  z-index: 9999;
+  top: 20px;
+  left: 50%;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.kcf-member .member-toast {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid var(--member-line-strong);
+  border-radius: 14px;
+  background: var(--member-surface-elevated);
+  color: var(--member-ink);
+  box-shadow:
+    0 20px 48px -8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--member-line);
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.kcf-member .member-toast-success {
+  border-color: var(--member-success-border);
+}
+
+.kcf-member .member-toast-error {
+  border-color: var(--member-danger-border);
+}
+
+.kcf-member .member-toast-info {
+  border-color: var(--member-accent-border);
+}
+
+.kcf-member .member-toast-region.is-leaving .member-toast {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.97);
+}
+
+.kcf-member .member-toast-icon {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--member-accent-border);
+  border-radius: 50%;
+  background: var(--member-tint);
+  color: var(--member-accent);
+}
+
+.kcf-member .member-toast-success .member-toast-icon {
+  border-color: var(--member-success-border);
+  background: var(--member-success-bg);
+  color: var(--member-success-ink);
+}
+
+.kcf-member .member-toast-error .member-toast-icon {
+  border-color: var(--member-danger-border);
+  background: var(--member-danger-bg);
+  color: var(--member-danger-ink);
+}
+
+.kcf-member .member-toast-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+.kcf-member .member-toast-copy strong {
+  color: var(--member-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kcf-member .member-toast-copy span {
+  color: var(--member-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.kcf-member .member-toast-dismiss {
+  min-height: 28px;
+  padding: 3px 9px;
+  border-color: var(--member-line);
+  border-radius: 999px;
+  background: var(--member-surface);
+  color: var(--member-muted);
+  font-size: 10px;
+}
+
+.kcf-member .member-toast-dismiss:hover {
+  border-color: var(--member-line-strong);
+  background: var(--member-surface-elevated);
+  color: var(--member-ink);
 }
 
 .kcf-member .member-loading {
@@ -700,11 +812,20 @@
   max-height: calc(100dvh - 36px);
   margin: auto;
   padding: 0;
-  border: 1px solid var(--member-line);
+  border: 1px solid var(--member-line-strong);
   border-radius: 12px;
   background: var(--member-surface);
   color: var(--member-ink);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 24px 64px -12px rgba(15, 23, 42, 0.24),
+    0 0 0 1px var(--member-line);
+}
+
+.kcf-member.theme-dark .member-dialog,
+.kcf-member[data-theme="dark"] .member-dialog {
+  box-shadow:
+    0 28px 72px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px var(--member-line);
 }
 
 .kcf-member .member-dialog.member-dialog-wide {
@@ -721,9 +842,15 @@
 }
 
 .kcf-member .member-dialog::backdrop {
-  background: rgb(15 23 42 / 0.52);
+  background: rgb(15 23 42 / 0.48);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+.kcf-member.theme-dark .member-dialog::backdrop,
+.kcf-member[data-theme="dark"] .member-dialog::backdrop {
+  background: rgb(9 9 11 / 0.72);
 }
 
 .kcf-member .member-dialog-header {
@@ -763,12 +890,149 @@
   border-top: 1px solid var(--member-line);
 }
 
+/* 9. Custom Theme-Aware Confirmation Dialog */
+.kcf-member .member-confirm-dialog {
+  width: min(440px, calc(100vw - 28px));
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.kcf-member .member-confirm-dialog.member-confirm-danger {
+  border-color: var(--member-danger-border);
+}
+
+.kcf-member .member-confirm-dialog.member-confirm-warning {
+  border-color: var(--member-warn-border);
+}
+
+.kcf-member .member-confirm-dialog.member-confirm-info {
+  border-color: var(--member-accent-border);
+}
+
+.kcf-member .member-confirm-header {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 20px 22px 18px;
+}
+
+.kcf-member .member-confirm-icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--member-accent-border);
+  background: var(--member-tint);
+  color: var(--member-accent);
+}
+
+.kcf-member .member-confirm-icon-danger {
+  border-color: var(--member-danger-border);
+  background: var(--member-danger-bg);
+  color: var(--member-danger-ink);
+}
+
+.kcf-member .member-confirm-icon-warning {
+  border-color: var(--member-warn-border);
+  background: var(--member-warn-bg);
+  color: var(--member-warn-ink);
+}
+
+.kcf-member .member-confirm-icon-info {
+  border-color: var(--member-accent-border);
+  background: var(--member-tint);
+  color: var(--member-accent);
+}
+
+.kcf-member .member-confirm-copy {
+  min-width: 0;
+}
+
+.kcf-member .member-confirm-title {
+  color: var(--member-ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.kcf-member .member-confirm-message {
+  color: var(--member-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.kcf-member .member-confirm-close {
+  min-height: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border-color: var(--member-line);
+  color: var(--member-muted);
+}
+
+.kcf-member .member-confirm-close:hover:not(:disabled) {
+  background: var(--member-surface-elevated);
+  border-color: var(--member-line-strong);
+  color: var(--member-ink);
+}
+
+.kcf-member .member-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--member-line);
+  background: var(--member-surface-elevated);
+}
+
+.kcf-member .member-confirm-actions button {
+  min-height: 36px;
+  padding: 7px 14px;
+}
+
+.kcf-member button.member-confirm-submit-danger,
+.kcf-member .member-btn.member-confirm-submit-danger {
+  background: var(--member-accent);
+  border-color: var(--member-accent);
+  color: #ffffff;
+}
+
+.kcf-member button.member-confirm-submit-danger:hover:not(:disabled),
+.kcf-member .member-btn.member-confirm-submit-danger:hover:not(:disabled) {
+  background: var(--member-accent-hover);
+  border-color: var(--member-accent-hover);
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--member-accent-glow);
+}
+
 @media (max-width: 640px) {
+  .kcf-member .member-toast {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .kcf-member .member-toast-dismiss {
+    grid-column: 2;
+    justify-self: start;
+  }
   .kcf-member .member-page-heading > .member-badge {
     display: none;
   }
   .kcf-member label.member-search {
     flex-basis: 100%;
     max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kcf-member .member-toast {
+    transition: none;
   }
 }

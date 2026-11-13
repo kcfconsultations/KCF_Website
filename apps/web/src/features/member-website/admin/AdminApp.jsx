@@ -125,8 +125,6 @@ export default function AdminApp() {
           loginToken={workspace.loginToken}
           onToken={workspace.setLoginToken}
           onSignIn={() => workspace.signIn(returnTo)}
-          error={workspace.error}
-          message={workspace.message}
         />
       ) : (
         <MemberWorkspaceFrame
@@ -137,10 +135,11 @@ export default function AdminApp() {
             workspace.page?.ownerOnly ? "OWNER ADMINISTRATION" : "WORKSPACE"
           }
           badge={`${readable(workspace.user.role)} access`}
-          error={workspace.error}
-          message={workspace.message}
+          loadError={workspace.loadError}
+          onRetryLoad={() => void workspace.retryData()}
           loading={
             !workspace.data &&
+            !workspace.loadError &&
             workspace.tab !== "content" &&
             workspace.tab !== "settings"
           }

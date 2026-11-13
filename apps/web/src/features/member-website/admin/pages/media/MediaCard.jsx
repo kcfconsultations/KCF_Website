@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { Image } from "lucide-react";
 import Badge from "../../../components/Badge.jsx";
 import Button from "../../../components/Button.jsx";
+import { requestConfirm } from "../../../components/confirm.js";
+import { showToast } from "../../../components/toast.js";
 import { readable } from "../../lib/format.js";
 export default function MediaCard({ asset, isOwner, busy, run }) {
   const [references, setReferences] = useState(null);
@@ -16,6 +18,11 @@ export default function MediaCard({ asset, isOwner, busy, run }) {
       setReferences(await api("/admin/media/" + asset.id + "/references"));
     } catch (failure) {
       setError(failure.message);
+      showToast({
+        type: "error",
+        title: "Media references could not be loaded",
+        message: failure.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -89,12 +96,15 @@ export default function MediaCard({ asset, isOwner, busy, run }) {
             <Button
               variant="danger"
               disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `Delete “${asset.name}”? This removes the image after background cleanup. Images referenced in content or retained history cannot be deleted.`,
-                  )
-                )
+              onClick={async () => {
+                const confirmed = await requestConfirm({
+                  title: "Delete unreferenced image?",
+                  message: `Delete “${asset.name}”? This removes the image after background cleanup. Images referenced in content or retained history cannot be deleted.`,
+                  confirmLabel: "Delete image",
+                  cancelLabel: "Cancel",
+                  tone: "danger",
+                });
+                if (confirmed)
                   void run(
                     () => api("/admin/media/" + asset.id, { method: "DELETE" }),
                     "Media scheduled for deletion",
@@ -106,9 +116,17 @@ export default function MediaCard({ asset, isOwner, busy, run }) {
           )}
         </div>
         {error && (
-          <p className="admin-error" role="alert">
-            {error}
-          </p>
+          <div className="member-load-error admin-load-error" role="alert">
+            <strong>Media references could not be loaded</strong>
+            <p>{error}</p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void showReferences()}
+            >
+              Retry references
+            </button>
+          </div>
         )}
         {references && (
           <div className="admin-reference-list">

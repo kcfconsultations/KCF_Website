@@ -1,21 +1,28 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Check, AlertCircle, Info } from "lucide-react";
 import { registerToastDispatcher } from "./toast.js";
 
 export default function AppleToast() {
   const [activeToast, setActiveToast] = useState(null);
   const [animatingOut, setAnimatingOut] = useState(false);
+  const dismissTimer = useRef(null);
 
   const dismiss = useCallback(() => {
+    if (dismissTimer.current) clearTimeout(dismissTimer.current);
     setAnimatingOut(true);
-    setTimeout(() => {
+    dismissTimer.current = setTimeout(() => {
       setActiveToast(null);
       setAnimatingOut(false);
+      dismissTimer.current = null;
     }, 250);
   }, []);
 
   const triggerToast = useCallback(
     ({ type = "success", title, message }) => {
+      if (dismissTimer.current) {
+        clearTimeout(dismissTimer.current);
+        dismissTimer.current = null;
+      }
       setActiveToast({
         id: Date.now(),
         type,
@@ -36,6 +43,7 @@ export default function AppleToast() {
     return () => {
       registerToastDispatcher(null);
       window.removeEventListener("kcf-apple-toast", handleEvent);
+      if (dismissTimer.current) clearTimeout(dismissTimer.current);
     };
   }, [triggerToast]);
 
@@ -43,7 +51,7 @@ export default function AppleToast() {
     if (!activeToast || animatingOut) return;
     const timer = setTimeout(() => {
       dismiss();
-    }, 3500);
+    }, activeToast.type === "error" ? 6000 : 3500);
     return () => clearTimeout(timer);
   }, [activeToast, animatingOut, dismiss]);
 
@@ -51,85 +59,41 @@ export default function AppleToast() {
 
   const isSuccess = activeToast.type === "success";
   const isError = activeToast.type === "error";
+  const tone = isSuccess ? "success" : isError ? "error" : "info";
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none select-none max-w-sm sm:max-w-md w-auto px-4"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+      aria-atomic="true"
+      className={`member-toast-region ${animatingOut ? "is-leaving" : ""}`}
     >
       <div
-        role="button"
-        tabIndex={0}
-        onClick={dismiss}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            dismiss();
-          }
-        }}
-        className={`pointer-events-auto cursor-pointer flex items-center gap-3 px-4 py-2.5 rounded-full shadow-[0_16px_40px_-6px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-2xl transition-all duration-300 ease-out bg-[var(--member-surface-elevated)] border border-[var(--member-line-strong)] text-[var(--member-ink)] ${
-          animatingOut
-            ? "-translate-y-8 opacity-0 scale-95"
-            : "translate-y-0 opacity-100 scale-100"
-        }`}
-        style={{
-          boxShadow:
-            "0 20px 48px -8px rgba(0,0,0,0.45), 0 0 0 1px var(--member-line)",
-        }}
+        className={`member-toast member-toast-${tone}`}
+        data-component="workspace-toast"
+        data-tone={tone}
       >
-        {/* Status Icon consuming strict semantic palette tokens */}
-        <div
-          className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-          style={{
-            background: isSuccess
-              ? "var(--member-success-bg)"
-              : isError
-                ? "var(--member-danger-bg)"
-                : "var(--member-tint)",
-            color: isSuccess
-              ? "var(--member-success-ink)"
-              : isError
-                ? "var(--member-danger-ink)"
-                : "var(--member-accent)",
-            border: `1px solid ${
-              isSuccess
-                ? "var(--member-success-border)"
-                : isError
-                  ? "var(--member-danger-border)"
-                  : "var(--member-accent-border)"
-            }`,
-          }}
-        >
+        <div className="member-toast-icon" aria-hidden="true">
           {isSuccess ? (
-            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Check size={15} strokeWidth={2.5} />
           ) : isError ? (
-            <AlertCircle className="w-3.5 h-3.5 stroke-[2.5]" />
+            <AlertCircle size={15} strokeWidth={2.5} />
           ) : (
-            <Info className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Info size={15} strokeWidth={2.5} />
           )}
         </div>
 
-        {/* Content */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-left truncate pr-1">
-          <span className="text-xs font-bold font-mono tracking-tight text-[var(--member-ink)] whitespace-nowrap">
-            {activeToast.title}
-          </span>
+        <div className="member-toast-copy">
+          <strong>{activeToast.title}</strong>
           {activeToast.message && (
-            <span className="text-[11px] text-[var(--member-muted)] truncate max-w-[220px] sm:max-w-[280px]">
-              {activeToast.message}
-            </span>
+            <span>{activeToast.message}</span>
           )}
         </div>
 
-        {/* Appropriate Sleek Dismiss Action */}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            dismiss();
-          }}
-          className="ml-auto text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-[var(--member-surface)] border border-[var(--member-line)] text-[var(--member-muted)] hover:text-[var(--member-ink)] hover:border-[var(--member-line-strong)] hover:bg-[var(--member-surface-elevated)] transition-all shrink-0 select-none shadow-xs"
+          onClick={dismiss}
+          className="member-toast-dismiss"
           aria-label="Dismiss notification"
         >
           Dismiss

@@ -24,6 +24,16 @@ Application-specific guides:
 - [Web application](../apps/web/README.md)
 - [API application](../apps/api/README.md)
 
+Repository agent context:
+
+- [Project memory skill](../.agents/skills/kcf-memory/SKILL.md) for recalling and
+  maintaining source-backed knowledge; invoke as `$kcf-memory`.
+- [Architecture and ownership map](../.agents/memory-map.md).
+- [Requirements and implementation gaps](../.agents/skills/kcf-memory/references/requirements.md).
+
+Memory references distinguish current code from documented intent and are not
+evidence of a deployed release. See the skill for its source freshness check.
+
 Repository policies:
 
 - [Contributing](../CONTRIBUTING.md)

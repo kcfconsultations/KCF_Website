@@ -182,6 +182,7 @@ export const contentSchemas = {
     name: short,
     role: short,
     memberType: z.enum([
+      "",
       "leadership",
       "senior-executive",
       "executive",

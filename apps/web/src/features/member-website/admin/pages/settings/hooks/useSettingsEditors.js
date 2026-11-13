@@ -3,6 +3,7 @@ import { api } from "../../../../../../shared/api/client.js";
 import { entryDirty, entryTitle } from "../settings-sections.js";
 import { makeEditor } from "../settings-model.js";
 import { performSettingsAction } from "../settings-api.js";
+import { requestConfirm } from "../../../../components/confirm.js";
 import { showToast } from "../../../../components/toast.js";
 
 export default function useSettingsEditors({
@@ -43,8 +44,14 @@ export default function useSettingsEditors({
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { revisions, historyLoaded: true });
       } catch (failure) {
-        if (editorRef.current[key]?.entry.version === editor.entry.version)
+        if (editorRef.current[key]?.entry.version === editor.entry.version) {
           patch(key, { historyError: failure.message });
+          showToast({
+            type: "error",
+            title: "Revision history could not be loaded",
+            message: failure.message,
+          });
+        }
       } finally {
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { historyLoading: false });
@@ -58,7 +65,7 @@ export default function useSettingsEditors({
       const key =
         knownKey ||
         Object.keys(editorRef.current).find(
-          (k) => editorRef.current[k].entry.id === entry.id,
+          (k) => editorRef.current[k]?.entry?.id === entry.id,
         ) ||
         entry.id;
       if (!editorRef.current[key])
@@ -71,11 +78,16 @@ export default function useSettingsEditors({
 
   async function reload(key) {
     const editor = editorRef.current[key];
+    if (!editor || editor.busy) return;
     if (
       entryDirty(editor) &&
-      !window.confirm(
-        "Discard unsaved changes and reload the latest saved setting?",
-      )
+      !(await requestConfirm({
+        title: "Discard unsaved changes?",
+        message: "Discard unsaved changes and reload the latest saved setting?",
+        confirmLabel: "Discard and reload",
+        cancelLabel: "Cancel",
+        tone: "danger",
+      }))
     )
       return;
     patch(key, { busy: true, error: "" });
@@ -96,7 +108,6 @@ export default function useSettingsEditors({
         title: "Action Failed",
         message: failure.message,
       });
-      patch(key, { error: failure.message });
     } finally {
       patch(key, { busy: false });
     }
@@ -104,27 +115,55 @@ export default function useSettingsEditors({
 
   async function action(key, operation, revisionId) {
     const editor = editorRef.current[key];
-    if (editor.busy) return;
-    if (
-      ["archive", "delete", "restore"].includes(operation) &&
-      !window.confirm(
+    if (!editor || editor.busy) return;
+    if (["archive", "delete", "restore"].includes(operation)) {
+      const title = entryTitle(editor.entry);
+      const confirmed = await requestConfirm(
         operation === "delete"
           ? editor.entry.deleted_at
-            ? `Permanently delete “${entryTitle(editor.entry)}” from the database? This action cannot be undone.`
-            : `Delete “${entryTitle(editor.entry)}”? It will unpublish from the live website and move to the Deleted tab.`
+            ? {
+                title: "Permanently delete setting?",
+                message: `Permanently delete “${title}” from the database? This action cannot be undone.`,
+                confirmLabel: "Delete permanently",
+                cancelLabel: "Cancel",
+                tone: "danger",
+              }
+            : {
+                title: "Delete setting?",
+                message: `Delete “${title}”? It will unpublish from the live website and move to the Deleted tab.`,
+                confirmLabel: "Delete setting",
+                cancelLabel: "Cancel",
+                tone: "danger",
+              }
           : operation === "restore"
-            ? `Restore “${entryTitle(editor.entry)}” to the active workspace as an unpublished draft?`
-            : `Archive “${entryTitle(editor.entry)}”? It will unpublish from the live website and move to the Archived tab.`,
-      )
-    )
-      return;
+            ? {
+                title: "Restore setting?",
+                message: `Restore “${title}” to the active workspace as an unpublished draft?`,
+                confirmLabel: "Restore to workspace",
+                cancelLabel: "Cancel",
+                tone: "info",
+              }
+            : {
+                title: "Archive setting?",
+                message: `Archive “${title}”? It will unpublish from the live website and move to the Archived tab.`,
+                confirmLabel: "Archive setting",
+                cancelLabel: "Cancel",
+                tone: "warning",
+              },
+      );
+      if (!confirmed) return;
+    }
 
     if (
       ["rollback", "unpublish"].includes(operation) &&
       entryDirty(editor) &&
-      !window.confirm(
-        "This action discards this entry's unsaved edits. Continue?",
-      )
+      !(await requestConfirm({
+        title: "Discard unsaved edits?",
+        message: "This action discards this entry's unsaved edits. Continue?",
+        confirmLabel: "Discard and continue",
+        cancelLabel: "Cancel",
+        tone: "danger",
+      }))
     )
       return;
 
@@ -142,7 +181,7 @@ export default function useSettingsEditors({
         const message = "Setting permanently deleted from database.";
         onLifecycle(key, message);
         showToast({
-          type: "error",
+          type: "info",
           title: "Permanently Deleted",
           message: "Setting removed from database.",
         });
@@ -200,11 +239,6 @@ export default function useSettingsEditors({
         type: "error",
         title: "Action Failed",
         message: failure.message,
-      });
-      patch(key, {
-        error:
-          failure.message +
-          " Your local edits have been kept. Reload if the server version has changed.",
       });
     } finally {
       patch(key, { busy: false });

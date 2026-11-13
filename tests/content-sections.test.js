@@ -14,6 +14,7 @@ import {
   settingsSections,
   sectionFields,
   mergeSection,
+  entryDirty as settingsEntryDirty,
 } from "../apps/web/src/features/member-website/admin/pages/settings/settings-sections.js";
 import { socialLinks } from "../apps/web/src/features/public-website/lib/social-links.js";
 import { createStructuredData } from "../apps/web/src/features/public-website/lib/seo.js";
@@ -121,6 +122,11 @@ test("editor baselines are independent and track new, changed and restored entri
     }),
     true,
   );
+  assert.equal(entryDirty(null), false);
+  assert.equal(entryDirty({ busy: false }), false);
+  assert.equal(entryChanged({ busy: false }), false);
+  assert.equal(settingsEntryDirty(null), false);
+  assert.equal(settingsEntryDirty({ busy: false }), false);
 });
 
 test("Content omits page editors and exposes each shared setting only once", () => {

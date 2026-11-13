@@ -1,240 +1,153 @@
-# KCF Consulting — Comprehensive Codebase Memory Map
+# KCF architecture and ownership map
 
-Last calibrated: 2026-11-13 against working source tree.
-Use this map for zero-token-waste file lookup, architectural routing, and component boundaries across `apps/web`, `apps/api`, and `packages/contracts`.
+Reviewed 2026-11-13 against working source (base commit b887bf8). This is a
+navigation reference; verify files before modifying behavior. Read
+[requirements and gaps](skills/kcf-memory/references/requirements.md) for known
+differences between documentation and implementation. Code paths below are
+relative to the repository root.
 
----
+## Runtime and package boundaries
 
-## 1. Monorepo Topology & Boundaries
+| Area | Entry / owner | Responsibility |
+| --- | --- | --- |
+| Browser | apps/web/src/main.jsx, app/App.jsx, app/AppProviders.jsx | React 19/Vite; public, CMS and tasks route selection |
+| Public | apps/web/src/features/public-website/ | Home, cases/simulator, members, connect, SEO and snapshot fallback |
+| Member shell | apps/web/src/features/member-website/{layout,components,hooks,lib,styles}/ | Shared authenticated UI, theme, dialogs, feedback and safe return paths |
+| CMS | apps/web/src/features/member-website/admin/ | /admin dashboard, settings, content, inquiries, team access, audit, jobs |
+| Tasks | apps/web/src/features/member-website/tasks/ | /tasks overview, my-tasks, manage, reviews, reports |
+| API composition | apps/api/src/app.ts, http/{public,admin}.router.ts | Runtime-neutral Hono middleware and route assembly |
+| Worker | apps/api/src/worker.ts | fetch and scheduled; creates/closes invocation-scoped database and auth resources |
+| Local API | apps/api/src/index.ts, app.node.ts | Node HTTP adapter, connection pool and shutdown; no automatic outbox scheduler |
+| Persistence | apps/api/src/uow.ts, db/{client,ports,schema,index}.ts | UnitOfWork, repositories, transactions and Drizzle/pg adapters |
+| Contracts | packages/contracts/src/ | Shared Zod content, roles, tasks, inquiries, media, primitives and HttpError |
+| Operations | apps/api/scripts/, apps/web/scripts/, .github/workflows/ci.yml | Migrations, seeds, invitations, snapshot/build, runtime tests and deployment |
 
-```text
-kcf-consulting/
-├── apps/
-│   ├── web/               # React 19 + Vite frontend (public + member workspaces)
-│   └── api/               # Hono TypeScript API on Cloudflare Workers + local Node
-├── packages/
-│   └── contracts/         # Shared Zod contracts & HttpError (@kcf/contracts)
-├── tests/                 # Node test runner + Playwright E2E suites
-├── docs/                  # Maintained technical architecture & operations guides
-├── .agents/               # Custom workspace skills, rules, and memory maps
-└── compose.yaml           # Local PostgreSQL 17 test/dev container
-```
+Web and API consume @kcf/contracts without importing each other's implementation.
+Contracts do not depend on apps or DB drivers. Frontend ownership runs
+app -> features -> shared; public/member internals remain separate. Shared member
+primitives belong at member-website root; panel-only patterns stay inside their
+panels. Page-private components stay beside their page.
 
-### Strict Dependency Rules
-- `apps/web` imports from `@kcf/contracts` and local files. **Never** imports `apps/api`.
-- `apps/api` imports from `@kcf/contracts` and local files. **Never** imports `apps/web`.
-- `packages/contracts` has **zero** dependencies on `apps/*` or database drivers.
-- In `apps/web`: `app/ -> features/{public-website, member-website/{admin, tasks}} -> shared`. Features do not import each other's internal UI/state.
+API routes own HTTP; services coordinate domain operations through UnitOfWork;
+repositories own queries; integrations own provider transport. Some modules reuse
+existing repositories instead of defining one. Auth includes the Better Auth
+adapter integration. Transactions pin one PostgreSQL client; Worker clients are
+lazy/invocation-scoped and Hyperdrive handles cross-invocation pooling.
 
----
+## End-to-end flows
 
-## 2. Web Application (`apps/web/`)
+1. Public request -> Hono public router -> content repository -> publicPayload
+   sanitization -> ContentProvider. Polling runs every 30 seconds and on focus,
+   aborts obsolete requests, retains the last good snapshot, and disables event
+   anchors when freshness fails. Vite chooses .cache/published-seed.json when it
+   exists, otherwise the checked-in public fallback. AppProviders currently
+   excludes only /admin; /tasks isolation remains a documented gap.
+2. CMS editor -> shared API client -> authenticated admin router -> content or
+   settings service -> version-checked transaction -> revision + audit + deploy
+   outbox job. Runtime content refresh and rebuilt static metadata are separate.
+3. Google login -> Better Auth -> verified email/live invite -> user + accepted
+   invitation -> DB-backed session. Browser return paths are same-origin,
+   registered workspace routes. API rechecks roles/disabled state on each request.
+4. Inquiry -> validation/Turnstile/rate limit -> deduplicated inquiry plus admin
+   and visitor mail jobs in one transaction -> later Gmail delivery.
+5. Media -> API signs metadata -> browser uploads to Cloudinary -> API verifies
+   provider metadata -> ready asset. Publication requires ready accessible media
+   with alt text; deletion checks every retained content revision.
+6. Task creation -> assignments and optional mail jobs -> assignee submission ->
+   instant on-time completion or pending evaluation -> approval/revision ->
+   immutable award ledger + audit. IST month follows first submission, even when
+   evaluation happens later. Owner adjustments specify the month explicitly.
+7. Outbox -> transactional SKIP LOCKED claim -> provider handler -> completed,
+   pending retry or failed. Minute cron recovers stale leases; hourly cleanup
+   handles retention. waitUntil is an optimization, not durable scheduling.
 
-### Entrypoints & Shell Routing
-- `index.html` → HTML Vite entrypoint.
-- `src/main.jsx` → React 19 mount & `BrowserRouter`.
-- `src/app/App.jsx` → Tri-way feature router (`PublicSite`, `AdminApp`, `TasksApp`).
-- `src/app/AppProviders.jsx` → Mounts `ContentProvider` **only** for public routes (isolates `/admin` and `/tasks` from public CMS polling).
-- `src/app/routes.js` → Route classification helpers (`isPublicRoute`, `isAdminRoute`, `isTasksRoute`).
-- `src/styles/global.css` → Global CSS resets, typography, focus outlines, skip link.
-- `src/shared/api/client.js` → Central `api(path, options)` fetch wrapper (`/api/v1/*`, JSON handling, `AbortSignal.timeout(15000)`).
-- `src/shared/components/Turnstile.jsx` → Cloudflare Turnstile bot verification widget.
+## API feature routing
 
----
+Module paths below are under apps/api/src/modules/. Route prefixes are
+/api/v1/public, /api/v1/admin, /api/v1/tasks and /api/v1/auth; health is unversioned.
 
-### Feature: Public Website (`apps/web/src/features/public-website/`)
-- `PublicSite.jsx` → Public shell layout (`PublicShell`), SEO injector (`RouteSeo`), loader (`RupeeLoader`), and router (`PublicRoutes`).
-- `routes/PublicRoutes.jsx` → Handles `/`, `/cases`, `/members`, `/connect`, and `/not-found`.
-- `config/routes.js`, `config/site.js` → Public route constants, metadata, navigation links.
-- `content/ContentProvider.jsx` → Context provider requesting `GET /api/v1/public/site` at runtime with interval refresh and focus revalidation.
-- `content/published-seed.json`, `content/static-content.js` → Checked-in offline snapshot fallback.
-- `hooks/usePublicSite.js` → Reads content context.
-- `hooks/useScrollReveal.js` → `IntersectionObserver` scroll engine (reduced-motion safe).
-- `lib/globeStandGeometry.js` → Calibrated 3D Three.js bearing contacts for `apps/web/public/globe-stand.png`.
-- `lib/radarLayout.js` → 3D hotspot coordinates.
-- `lib/seo.js`, `lib/social-links.js` → Meta tags, JSON-LD, and social URL resolvers.
+| Module | Responsibility / important companions |
+| --- | --- |
+| auth | Better Auth, invitation checks, middleware, authorization.ts; Google only |
+| administrators | Invitations including bulk member/editor invites, revocation, role/disabled updates; last-owner and self-change protection |
+| audit | Owner-only audit listing; uow.ts provides recordAudit |
+| content | Public site/pages/pillars/cases/member search; draft/publication/history, FIC guard and lifecycle; content.repository.ts owns entries/revisions |
+| settings | site-settings, ticker-config, radar-hotspot routes; reuses content repository and publication/lifecycle services |
+| dashboard | Counts, drafts, publications, settings/media/job summaries |
+| health | live, ready (DB ping), release (configured SHA) |
+| inquiries | Validated/deduplicated intake, admin list/export/status/delete |
+| jobs | Claims, retries, cleanup, jobs.handlers.ts provider effects |
+| media | Sign/complete/list/metadata/references/delete |
+| simulators | Rate-limited evaluation against current published revision; 409 if scenario changed |
+| tasks | 15 routes; task/assignment transitions; tasks.reports.service.ts computes monthly KPIs, alerts, drilldown and CSV |
+| ticker | Configured watchlist and stale disclosures; market-hours.ts uses NSE/US local weekday session windows |
 
-#### Public Components & Layout
-- `layout/PublicShell.jsx`, `Navbar.jsx`, `Footer.jsx` → Public chrome.
-- `layout/RupeeLoader.jsx`, `LogoIntroSequence.jsx` → Intro animation sequence.
-- `layout/RouteSeo.jsx` → Reactive route metadata & canonical tags.
-- `components/CatalystEmberCanvas.jsx` → 65-particle canvas simulation with thermal cursor attraction.
-- `components/ModalDialog.jsx` → Native `<dialog>` modal portal (accessible focus containment).
-- `components/SectionTitleUnderline.jsx` → Glowing 44px lead bar + 3px apex dot + 140px guide track.
-- `components/StockTickerBanner.jsx` → 50-ticker financial tape (live Finnhub API or fallback).
+Technical helpers: http/middleware.ts (origin, credentialed CORS, security,
+256 KiB JSON limit, safe errors), shared/security.ts (hash/rate limit),
+shared/csv.ts (CSV safety), shared/validation.ts (params), integrations/
+(Cloudinary, Gmail, Turnstile, Yahoo Finance/Finnhub market transport).
+Better Auth must receive the original Request body. Public successful GETs have
+ETags and 30-second CDN freshness/stale revalidation; private responses and
+mutations/errors use no-store.
 
-#### Public Pages (`pages/`)
-- `home/HomePage.jsx` → Composes `Hero`, `AboutSection`, `StrategicDomainsAccordion`, `CallToAction`.
-  - `home/Hero.jsx` → 3D mouse-tracking headline, embers canvas, Three.js `RadarVisual.jsx`.
-  - `home/AboutSection.jsx` → `AboutCharterWindow.jsx` (Manifesto + 3 tenets) + `AboutMachineWindow.jsx` (4 proof-of-work metrics).
-  - `home/StrategicDomainsAccordion.jsx` → 7 3D rotating spindle cylinders + unrolled parchment codex.
-  - `home/PillarsGrid.jsx` → Unmounted legacy pillar grid (preserved for test contracts).
-  - `home/PillarDetailModal.jsx` → Detail modal.
-- `cases/CasesPage.jsx` → Case study archive (`CaseStudies.jsx`) + quantitative case simulator (`CaseSimulator.jsx`).
-  - Standalone retainers: `FrameworkExplorer.jsx`, `ImpactMetrics.jsx`.
-- `members/MembersPage.jsx` → Real published member directory, practice wings, `FicShowcase.jsx`, `MemberCard.jsx`.
-- `connect/ConnectPage.jsx` → Persisted inquiry form with consent, Turnstile, honeypot, and outbox delivery.
-- `not-found/NotFoundPage.jsx` → Public 404 screen.
+## Frontend navigation
 
----
+Paths in this section are under apps/web/src/features/ unless stated otherwise.
 
-### Feature: Member Website (`apps/web/src/features/member-website/`)
-Houses both CMS Administration (`/admin`) and Tasks Workspace (`/tasks`) with a unified 3-hue design system.
+| Surface | Open these files first |
+| --- | --- |
+| Public shell / routing | public-website/PublicSite.jsx, routes/PublicRoutes.jsx, layout/PublicShell.jsx, Navbar.jsx, Footer.jsx, RouteSeo.jsx |
+| Public content | public-website/content/ContentProvider.jsx, static-content.js, published-seed.json; hooks/usePublicSite.js |
+| Home | public-website/pages/home/HomePage.jsx -> Hero, AboutSection, StrategicDomainsAccordion, CallToAction; RadarVisual, AboutCharterWindow, AboutMachineWindow are local subcomponents |
+| Visual helpers | public-website/components/CatalystEmberCanvas.jsx, SectionTitleUnderline.jsx; hooks/useScrollReveal.js; lib/radarLayout.js, globeStandGeometry.js |
+| Cases | public-website/pages/cases/CasesPage.jsx, CaseStudies.jsx, CaseSimulator.jsx; components/StockTickerBanner.jsx |
+| Members | public-website/pages/members/MembersPage.jsx, FicShowcase.jsx, MemberCard.jsx; SEO still has coming-soon metadata (see gaps) |
+| Connect | public-website/pages/connect/ConnectPage.jsx; apps/web/src/shared/components/Turnstile.jsx |
+| Shared workspace | member-website/layout/MemberShell.jsx, MemberSidebar.jsx, MemberTopbar.jsx, MemberWorkspaceFrame.jsx, MemberAuthGate.jsx |
+| Theme/feedback | member-website/styles/palette.css, shell.css, components.css; hooks/useWorkspaceTheme.js, useMemberAuthActions.js; components/AppleToast.jsx, toast.js, ConfirmDialog.jsx, confirm.js |
+| CMS auth/routing | member-website/admin/AdminApp.jsx, hooks/useAdminWorkspace.js, config/navigation.js, config/routes.js, routes/AdminRoutes.jsx |
+| CMS content | member-website/admin/pages/content/ContentPage.jsx, ContentCollection.jsx, editor-model.js, content-sections.js, content-api.js; hooks/useContentWorkspace.js, useContentEditors.js, useContentLeaveGuard.js |
+| Profile editing | member-website/admin/pages/content/MemberEntryForm.jsx, MemberCreateDialog.jsx, member-invitation.js; fields/InlineMediaUpload.jsx; other domain forms in forms/ |
+| Site settings | member-website/admin/pages/settings/SettingsPage.jsx, settings-sections.js, settings-api.js, hooks/, forms/; event/social/footer share site-settings payload |
+| Remaining CMS screens | member-website/admin/pages/{dashboard,inquiries,administrators,activity,jobs}/; URL keys for the last three are admins, audit, jobs |
+| Tasks | member-website/tasks/TasksApp.jsx, hooks/useTaskWorkspace.js, config/{navigation,routes}.js, utils/formatters.js |
+| Task screens | member-website/tasks/pages/{overview,my-tasks,reviews,manage,reports}/; private forms/cards/modals stay with their page |
+| HTTP transport | apps/web/src/shared/api/client.js |
 
-#### Shared Layout, Hooks & Theming
-- `layout/MemberShell.jsx` → Top-level authenticated flex shell.
-- `layout/MemberSidebar.jsx` → Scoped left navigation rail with KCF logo and notification pills.
-- `layout/MemberTopbar.jsx` → Box-less animated underline panel switcher ("Public website ↗", "Task workspace", "CMS admin"), breadcrumb, and theme toggle.
-- `layout/MemberWorkspaceFrame.jsx` → Content container, error boundary, status/alert banners (`role="status"`, `role="alert"`).
-- `layout/MemberAuthGate.jsx` → `MemberSignInCard`, `MemberCheckingCard`, `MemberSessionErrorCard`.
-- `hooks/useMemberAuthActions.js` → Centralized async `workspace.run(...)`, busy lock, feedback messages.
-- `hooks/useWorkspaceTheme.js` → Reads/writes `localStorage` (`kcf_workspace_theme`), syncs cross-tab, injects `.theme-light` / `.theme-dark` and `data-theme`.
-- `lib/csv.js` → Shared `downloadCsv(content, filename)` Blob utility.
-- `styles/palette.css` → 3-hue token discipline (`--member-*`, with `--admin-*` and `--tasks-*` aliases). Mandatory: All components must support both Light and Dark themes using `--member-*` variables. Never hardcode dark-only `zinc-950`/`zinc-900` styles.
-- `styles/shell.css` → Shared sidebar, topbar, frame layouts, inputs, and semantic forms.
-- `styles/components.css` → Shared button animations, redirect links, theme toggle morph, dialogs, badges.
+CMS content tabs expose member, team, case-study and simulator-case. Settings tabs
+expose event, social, footer, ticker and radar. This UI partition is not an API-wide
+type restriction: /admin/content without scope can list other types.
+Standalone media is absent from navigation; media API and residual source remain.
+Shared member UI uses --member-* tokens (admin/tasks aliases), light/dark parity,
+native dialogs, explicit labels and focus/reduced-motion conventions. Theme
+preference uses kcf_workspace_theme. Detailed visuals belong in apps/web/README.md
+and docs/ui-conventions.md and docs/color-palette-architecture.md.
 
-#### Three-Tier Component Hierarchy
-1. **Tier 1 — Cross-Panel Root (`components/`)**:
-   - `Button.jsx` (`Button`, `ButtonLink` with variants: `default`, `primary`, `secondary`, `danger`, sizes `sm`, `lg`).
-   - `RedirectLink.jsx` (variants: `accent`, `ink`, `row`, `pill`, animated arrow transform).
-   - `StatCard.jsx` (supports `<Link>` cards in Admin and `<article>` cards in Tasks with `attention` / `danger`).
-   - `Badge.jsx`, `EmptyState.jsx`, `FilterPills.jsx`, `LoadingState.jsx`, `ModalDialog.jsx`, `PageHeading.jsx`, `Pagination.jsx`, `PanelHeading.jsx`, `SearchField.jsx`, `StatusFilter.jsx`, `WorkspaceThemeToggle.jsx` (SVG mask crescent-to-sun morph).
-2. **Tier 2 — Admin Shared (`admin/components/`)**:
-   - `AdminToolbar.jsx` (filter bar with count pill and actions slot).
-   - `DashboardPanel.jsx` (standardized section card with title, action slot, caption, and footer link).
-   - `KeyValueList.jsx` (`<dl>` list for published settings/metrics).
-   - `AdminAvatar.jsx` (decorative initials avatar).
-3. **Tier 3 — Tasks Shared (`tasks/components/`)**:
-   - `TaskCard.jsx` (`<li className="tasks-card">` layout with top badges and points box).
-   - `AllocationModeBadge.jsx` (instant vs evaluatory policy pills).
-   - `AssigneePicker.jsx` (multi-select member picker with search filter).
-   - `InstantAllocationSwitch.jsx` (checkbox switch with hint text above input).
-   - `LedgerItem.jsx` (list item for point ledger entries and alert follow-ups).
-   - `PointsPill.jsx` (points badge with negative/positive signing).
-   - `ProofLinkPills.jsx` (external HTTPS deliverable links).
-   - `SubmissionPreview.jsx` (collapsible submitted notes & proof attachments).
+## Persistence and contracts
 
-#### Admin Sub-Folder (`admin/`)
-- `AdminApp.jsx` → Admin composition root (`useAdminWorkspace`, route mapping, `safeAdminReturnTo`).
-- `config/navigation.js` → Sidebar navigation items for `editor` vs `owner`.
-- `config/routes.js` → Route path helpers and return target validators.
-- `hooks/useAdminWorkspace.js` → Session check (`GET /api/v1/admin/me`), tab routing, leave guards, auto-redirect to `/tasks/overview` on `403` with active member session.
-- `routes/AdminRoutes.jsx` → Renders active tab component.
-- `pages/` (each page folder holds private subcomponents):
-  - `dashboard/` → `DashboardPage.jsx`, `DashboardIntro.jsx`, `DashboardStats.jsx`, `DraftsPanel.jsx`, `CollectionsPanel.jsx`, `RecentPublicationsPanel.jsx`, `QuickActionsPanel.jsx`, `PublishedSettingsPanel.jsx`, `DeliveriesPanel.jsx`.
-  - `settings/` → `SettingsPage.jsx`, `SettingsNavigation.jsx`, `SettingsEntryEditor.jsx`, `SettingsEntryForm.jsx`, `SettingsCollection.jsx`, `SettingsCollectionToolbar.jsx`, `SettingsCollectionEntry.jsx`, `SettingsRevisionHistory.jsx`, `forms/` (`EventSettingsForm.jsx`, `SocialSettingsForm.jsx`, `FooterSettingsForm.jsx`, `TickerSettingsForm.jsx`, `RadarEntryForm.jsx`). Houses 5 settings entities (`event`, `social`, `footer`, `ticker`, `radar`). Features smooth sliding checkbox switch matching Ticker tab on Join the Event, zero text overlap on URL input.
-  - `content/` → `ContentPage.jsx`, `ContentNavigation.jsx`, `ContentCollection.jsx` (Dedicated FIC top card locked with compact `"FIC"` badge and immutable styling, Executive Board, Practice Wings sorted strictly by Display Order `order` within each rank bracket, collapsible Alumni directory; archiving an entry unpublishes it from the live site and moves it to the Archived tab; deleting moves to Deleted tab, only delete in Deleted tab permanently erases), `ContentEntryEditor.jsx` (top non-editable slug bar), `ContentEntryForm.jsx`, `forms/` (`MemberEntryForm.jsx`, `TeamEntryForm.jsx`, `CaseEntryForm.jsx`, `SimulatorEntryForm.jsx`), `ContentRevisionHistory.jsx`, `fields/` (`InlineMediaUpload.jsx`, `ArrayContentField.jsx`, `ScalarContentField.jsx`). Houses exclusively 4 collection entities (`members`, `teams`, `cases`, `simulators`). Note: Standalone `/admin/media` page is removed in favor of inline photo uploads. Top floating Apple-style pill (`AppleToast.jsx`, `toast.js`) with `Dismiss` action provides authoritative action feedback using 3-hue semantic tokens.
-  - `inquiries/` → `InquiriesPage.jsx`, `InquiryCard.jsx`.
-  - `administrators/` → `AdministratorsPage.jsx`, `AdministratorCard.jsx`, `InvitationForm.jsx`, `InvitationCard.jsx`.
-  - `activity/` → `ActivityPage.jsx`, `ActivityEvent.jsx`.
-  - `jobs/` → `JobsPage.jsx`, `JobCard.jsx`.
+Actual SQL tables in apps/api/src/db/schema.ts: user, session, account,
+verification, admin_invites, content_entries, content_revisions, media_assets,
+inquiries, audit_logs, outbox_jobs, rate_limits, tasks, task_assignments,
+point_ledger. Six committed migrations (0000 through 0005) and Drizzle metadata
+live in apps/api/db/migrations/. Review both schema and migration SQL for changes.
 
-#### Tasks Sub-Folder (`tasks/`)
-- `TasksApp.jsx` → Tasks workspace root (`useTasksWorkspace`, sub-route tabs).
-- `config/navigation.js`, `config/routes.js` → Tasks sidebar items (`actionNeeded`, `pendingEvaluationCount`), route constants.
-- `hooks/useTasksWorkspace.js` → Hydrates `GET /api/v1/tasks/me` (actor, IST current month, points, urgent deliverables, notification counts).
-- `utils/formatters.js` → IST datetime (`Asia/Kolkata`), IST month labels (`formatIstMonthLabel`), duration formatters, badge tone mapping.
-- `pages/` (decomposed single-responsibility subcomponents):
-  - `overview/` → `OverviewPage.jsx` (97 lines) + `OverviewStatsGrid.jsx`, `UrgentDeliverablesPanel.jsx`, `PointsHistoryModal.jsx`.
-  - `my-tasks/` → `MyTasksPage.jsx` (139 lines) + `AssignmentCard.jsx`, `SubmitDeliverableModal.jsx`.
-  - `reviews/` → `ReviewsPage.jsx` (129 lines) + `EvaluationCard.jsx` (creator & owner queue).
-  - `manage/` → `ManageTasksPage.jsx` (160 lines) + `CreateTaskForm.jsx`, `ManagedTaskCard.jsx`, `TaskAssigneesModal.jsx`, `EditTaskModal.jsx`.
-  - `reports/` → `ReportsPage.jsx` (183 lines) + `ReportKpiGrid.jsx`, `ReportAlertsSection.jsx`, `MemberReliabilityTable.jsx`, `MemberDrilldownModal.jsx`, `PointAdjustmentModal.jsx`.
+Important uniqueness: type/slug, entry/version, one published revision per entry,
+task/assignee, and one non-null assignment ledger award. Permanent content delete
+cascades revision history. Soft delete/archive removes publication; restoring
+does not automatically republish. See requirements for documentation drift.
 
----
+Contracts are domain modules exported by packages/contracts/src/index.ts:
+content.contracts.ts (14 content types and public sanitization),
+roles.contracts.ts, tasks.contracts.ts (including IST helpers),
+inquiries.contracts.ts, media.contracts.ts, primitives.ts and errors.ts.
+Keep simulator correctness/feedback and inquiry recipients out of public snapshots.
+Do not mistake public profile data for account/session records.
 
-## 3. Backend Application (`apps/api/`)
+## Inventory and operational references
 
-### Runtime Entrypoints & Adapters
-- `src/worker.ts` → Cloudflare Workers `fetch` handler + scheduled cron handler.
-- `src/app.ts` → Runtime-neutral Hono app composition using standard Web Request/Response.
-- `src/app.node.ts` → Node HTTP adapter bridge for local dev & testing.
-- `src/index.ts` → Node server entrypoint (`@hono/node-server`, lifecycle listeners).
-- `src/uow.ts` → `UnitOfWork` & `TransactionalScope` pattern. Decouples routes/services completely from Drizzle/pg drivers.
-
-### HTTP Routing & Shared Middleware
-- `src/http/public.router.ts` → Mounts public routes under `/api/v1/public/*`.
-- `src/http/admin.router.ts` → Mounts admin routes under `/api/v1/admin/*`.
-- `src/http/middleware.ts` → Security headers, exact-origin validation, request ID injection.
-- `src/http/responses.ts` → Standard JSON envelopes, CSV attachments (`csvAttachment`).
-
-### Database & Persistence (`src/db/`)
-- `src/db/schema.ts` → Drizzle schema definitions (PostgreSQL):
-  - Better Auth tables: `user`, `session`, `account`, `verification`.
-  - Domain tables: `content_entries`, `content_revisions`, `media_assets`, `inquiries`, `audit_log`, `jobs`, `rate_limits`, `tasks`, `task_assignments`, `point_ledger`.
-- `src/db/client.ts` → PostgreSQL client creation (Hyperdrive connection string in worker; pg Pool in Node).
-- `src/db/ports.ts` → Repository interfaces.
-- `db/migrations/` → Committed SQL migrations (0000 through 0005).
-
-### Domain Modules (`src/modules/`)
-Each module follows strict `<name>.routes.ts`, `<name>.service.ts`, `<name>.repository.ts`:
-- `auth/` → Better Auth integration, Google OAuth social sign-in, authorization guards (`requireOwner`, `requireEditor`, `requireTaskAssigner`, `requireTaskEvaluator`).
-- `settings/` → Global site configurations, legal statements, social links, ticker parameters, and 3D globe operational hotspots (mounted at `/api/v1/admin/settings/*`).
-- `content/` → Versioned drafts, optimistic concurrency checks, atomic publishing, rollback, archiving (unpublishes live revision and moves entry to Archived tab), two-stage deletion (soft-delete to Deleted tab + permanent DB delete from Deleted tab, with restore option). Scoped to the 4 collection types (`member`, `team`, `case-study`, `simulator-case`).
-- `dashboard/` → Summary aggregations (counts, drafts, recent publications, job statuses).
-- `health/` → `/health/live` (runtime alive) and `/health/ready` (PostgreSQL ping).
-- `inquiries/` → Persisted contact submissions, deduplication, status updates, CSV export.
-- `jobs/` → Durable transactional outbox processor (`jobs.handlers.ts`, cron processing, lease recovery with `FOR UPDATE SKIP LOCKED`).
-- `media/` → Signed Cloudinary upload signatures, provider completion verification, alt-text validation, deletion guards.
-- `administrators/` → Invitation lifecycle (create, reissue, revoke), user role adjustments (`owner` / `editor`).
-- `audit/` → Immutable audit trail events.
-- `simulators/` → Server-side evaluation of decision trees (correct answers never exposed in public GET).
-- `tasks/` → Task assignment, instant vs evaluatory completion, review queue, IST monthly performance reporting, ledger adjustments:
-  - `tasks.routes.ts` → 15 task endpoints mounted under `/api/v1/tasks/*`.
-  - `tasks.service.ts` → Business logic for tasks, assignments, evaluations, and points.
-  - `tasks.reports.service.ts` → Monthly KPI calculations, operational alerts, drilldowns, CSV export.
-  - `tasks.repository.ts` → Drizzle queries and aggregations.
-- `ticker/` → Finnhub market data integration with market hours detection (`market-hours.ts`).
-
-### External Integrations (`src/integrations/`)
-- `cloudinary.ts` → Cloudinary API signature generation & asset deletion.
-- `gmail.ts` → Gmail REST API OAuth sender for outbox email delivery.
-- `market-data.ts` → Finnhub stock quotes fetching with fallback caching.
-- `turnstile.ts` → Cloudflare Turnstile token validation.
-
----
-
-## 4. Shared Contracts (`packages/contracts/`)
-
-- `src/content.contracts.ts` → Zod schemas for all 11 content types (`site-settings`, `page`, `home`, `pillar`, etc.).
-- `src/inquiries.contracts.ts` → Inquiry input validation, status enums.
-- `src/media.contracts.ts` → Media signing requests, asset schemas.
-- `src/roles.contracts.ts` → Role schemas (`owner`, `editor`, `member`).
-- `src/tasks.contracts.ts` → Task creation, submissions, evaluations, points adjustment schemas.
-- `src/errors.ts` → Canonical `HttpError` class with status codes.
-- `src/primitives.ts` → String length validators, URL parsers, sanitized text.
-
----
-
-## 5. Deployment & Scripts
-
-### Scripts
-- `apps/web/scripts/prepare-content.mjs` → Generates initial content snapshot before builds.
-- `apps/web/scripts/generate-static-routes.mjs` → Prerenders static HTML, canonical SEO tags, sitemap, 404.
-- `apps/web/scripts/deploy-preview.mjs` → Builds and deploys frontend to Cloudflare Worker `kcf-website-preview` (`workers.dev`).
-- `apps/web/scripts/test-web-worker-runtime.mjs` → Validates built assets in local workerd.
-- `apps/api/scripts/migrate.ts` → Direct database migration runner.
-- `apps/api/scripts/seed.ts` → Idempotent initial seed data.
-- `apps/api/scripts/demo.ts` → Safe localhost demonstration fixtures.
-- `apps/api/scripts/invite.ts` → CLI tool to issue owner/editor invitations.
-
-### Wrangler Environments
-- `apps/web/wrangler.jsonc` → Production Worker `kcf-website` (`kcfkiit.in`) + `env.preview` (`kcf-website-preview`).
-- `apps/api/wrangler.jsonc` → Production API Worker `kcf-api` (`api.kcfkiit.in`) with Hyperdrive binding & Cron triggers.
-
----
-
-## 6. Testing Strategy Matrix (`tests/`)
-
-- `npm run lint` → Oxlint across all workspaces (`.oxlintrc.json`).
-- `npm run typecheck` → TypeScript check across all packages (`tsc --noEmit`).
-- `npm test` → Node test runner executing:
-  - `tests/dom-contract.test.js` → SSR render tests, DOM structure, 3-tier component contracts, ARIA references.
-  - `tests/content-sections.test.js` → Content schema and draft/publish isolation invariants.
-  - `tests/admin-routing.test.js` → Safe OAuth return targets, session error recovery.
-  - `tests/tasks-contracts-and-routing.test.js` → IST period calculations, task validation, isolation rules.
-  - `tests/globe-stand.test.js`, `tests/radar-layout.test.js` → 3D geometry and bearing contact tests.
-  - `tests/seo-files.test.js`, `tests/build/static.test.js` → Prerendered static assets, sitemap, crawler headers.
-  - `tests/backend*.test.ts` → Live PostgreSQL integration tests (creates/drops isolated `kcf_test_*` DBs).
-- `npm run test:e2e` → Playwright browser tests (`tests/e2e/admin.spec.ts`, `tests/e2e/tasks.spec.ts`).
+[The source index](skills/kcf-memory/references/source-index.json) provides exact
+authored-text paths and fingerprints, including migrations, tests and scripts.
+Use targeted rg searches for symbols rather than treating the map as exhaustive.
+[Development and operations](skills/kcf-memory/references/workflows.md) maps
+commands to validation boundaries and explains deployment/recovery ownership.
+[The docs index](../docs/README.md) routes to maintained human-facing guides.

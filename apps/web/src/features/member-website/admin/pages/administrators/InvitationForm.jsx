@@ -59,7 +59,7 @@ export default function InvitationForm({ busy, run }) {
           </label>
           <Button type="submit" variant="primary">
             <Mail size={16} aria-hidden="true" />
-            Invite administrator
+            Send access invitation
           </Button>
         </fieldset>
       </form>

@@ -142,8 +142,6 @@ export default function TasksApp() {
           loginToken={workspace.loginToken}
           onToken={workspace.setLoginToken}
           onSignIn={() => workspace.signIn(returnTo)}
-          error={workspace.error}
-          message={workspace.message}
         />
       ) : (
         <MemberWorkspaceFrame
@@ -153,8 +151,7 @@ export default function TasksApp() {
           eyebrow="KCF TASKS & CONTRIBUTIONS"
           badge={`Signed in as ${workspace.user?.role}`}
           badgeTone="info"
-          error={workspace.error}
-          message={workspace.message}
+          loadError={workspace.loadError}
           missingTitle="Section not found"
           missingBody="That task workspace page does not exist."
           fallbackTo={TASKS_OVERVIEW_PATH}

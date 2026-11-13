@@ -7,6 +7,7 @@ import {
   createTasksLoginPath,
   safeTasksReturnTo,
 } from "../config/routes.js";
+import { showToast } from "../../components/toast.js";
 
 export default function useTaskWorkspace() {
   const location = useLocation();
@@ -37,6 +38,11 @@ export default function useTaskWorkspace() {
         setMeData(null);
       } else {
         setSessionError(e.message);
+        showToast({
+          type: "error",
+          title: "Session data could not be loaded",
+          message: e.message,
+        });
       }
     } finally {
       setChecking(false);
@@ -84,10 +90,11 @@ export default function useTaskWorkspace() {
     isOwner,
     canAssign,
     allowed,
-    error: authActions.error,
-    setError: authActions.setError,
-    message: authActions.message,
-    setMessage: authActions.setMessage,
+    loadError: authActions.loadError,
+    reportLoadError: authActions.reportLoadError,
+    clearLoadError: authActions.clearLoadError,
+    notifyError: authActions.notifyError,
+    notifySuccess: authActions.notifySuccess,
     busy: authActions.busy,
     run: authActions.run,
     signIn: authActions.signIn,

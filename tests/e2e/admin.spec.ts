@@ -381,10 +381,10 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/admin/content");
   await page.getByRole("button", { name: "Members", exact: true }).click();
   await page.getByRole("button", { name: "Add member", exact: true }).click();
-  await page.getByLabel("Slug", { exact: true }).fill("qa-browser-member");
   await page.getByLabel("name", { exact: true }).fill("Browser Fixture");
   await page.getByLabel("role", { exact: true }).fill("Research Lead");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Create member", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Browser Fixture" }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
@@ -566,13 +566,17 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Second unsaved overview must remain intact.",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Second unsaved overview must remain intact.",
   );
-  page.once("dialog", (dialog) => dialog.accept());
   await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Saved by another editor.",
   );
@@ -650,17 +654,23 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   await expect(second.getByLabel("name", { exact: true })).toHaveValue(
     "QA Team B",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Overview", exact: true })
     .click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("link", { name: "Public website", exact: true }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.evaluate(() => window.history.back());
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
   await expect(second.getByLabel("name", { exact: true })).toHaveValue(
     "QA Team B",
@@ -696,10 +706,12 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   await page
     .getByLabel("disclosure", { exact: true })
     .fill("Unsaved exit confirmation test");
-  page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Overview", exact: true })
+    .click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
     .click();
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
 });
@@ -834,14 +846,18 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await neighbor
       .getByLabel("description", { exact: true })
       .fill("Keep this unsaved neighboring work");
-    page.once("dialog", (dialog) => dialog.dismiss());
     await panel
       .getByRole("button", { name: "Archive entry", exact: true })
       .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+      .click();
     await expect(panel).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await panel
       .getByRole("button", { name: "Archive entry", exact: true })
+      .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
       .click();
     await expect(panel).toHaveCount(0);
     await expect(
@@ -886,14 +902,18 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await page.reload();
     await page.getByRole("button", { name: "Teams", exact: true }).click();
     await panel.locator(":scope > summary").click();
-    page.once("dialog", (dialog) => dialog.dismiss());
     await panel
       .getByRole("button", { name: "Delete entry", exact: true })
       .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+      .click();
     await expect(panel).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await panel
       .getByRole("button", { name: "Delete entry", exact: true })
+      .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
       .click();
     await expect(panel).toHaveCount(0);
     await page.getByRole("button", { name: /^Deleted \(/ }).click();
@@ -1037,9 +1057,11 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await asset.getByLabel("Alt text").fill("KCF identity mark");
   await asset.getByRole("button", { name: "Save metadata" }).click();
   await expect(page.getByRole("status")).toContainText("Image details saved");
-  page.once("dialog", (dialog) => dialog.dismiss());
   await asset
     .getByRole("button", { name: "Delete unreferenced image" })
+    .click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
     .click();
   await expect(asset).toBeVisible();
   await page.locator(".admin-upload > summary").click();
@@ -1058,8 +1080,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await expect(page.getByRole("status")).toContainText(
     "Inquiry status updated",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await inquiry.getByRole("button", { name: "Delete inquiry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(inquiry).toHaveCount(1);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
@@ -1073,11 +1097,15 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     .locator(".admin-invitation")
     .filter({ hasText: "design-editor@example.com" });
   await expect(invitation).toBeVisible();
-  page.once("dialog", (dialog) => dialog.dismiss());
   await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(invitation).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(invitation).toHaveCount(0);
   await expect(
     page
@@ -1108,8 +1136,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await expect(page.getByLabel("name", { exact: true })).toHaveValue(
     "Keep this draft open",
   );
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
     "/admin/content?section=teams",

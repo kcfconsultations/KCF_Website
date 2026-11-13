@@ -5,6 +5,7 @@ import { entryTitle, settingsSections } from "../settings-sections.js";
 import { makeEditor, recordView } from "../settings-model.js";
 import useSettingsEditors from "./useSettingsEditors.js";
 import useSettingsLeaveGuard from "./useSettingsLeaveGuard.js";
+import { showToast } from "../../../../components/toast.js";
 
 export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
   const [rows, setRows] = useState([]);
@@ -12,7 +13,6 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [expanded, setExpanded] = useState({});
-  const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [view, setView] = useState("active");
   const [query, setQuery] = useState("");
 
@@ -34,8 +34,7 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     mounted,
     entriesUrl,
     setRows,
-    onLifecycle: (key, message) => {
-      setWorkspaceMessage(message);
+    onLifecycle: (key) => {
       setExpanded((state) => ({ ...state, [key]: false }));
     },
   });
@@ -51,7 +50,14 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
         setRows(entries);
       }
     } catch (failure) {
-      if (mounted.current) setError(failure.message);
+      if (mounted.current) {
+        setError(failure.message);
+        showToast({
+          type: "error",
+          title: "Settings data could not be loaded",
+          message: failure.message,
+        });
+      }
     } finally {
       if (mounted.current) setLoading(false);
     }
@@ -71,13 +77,11 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     setExpanded({});
     setError("");
     setView("active");
-    setWorkspaceMessage("");
     setQuery("");
   };
 
   const selectView = (filter) => {
     setView(filter);
-    setWorkspaceMessage("");
   };
 
   const toggleEntry = (key, entry) => {
@@ -129,7 +133,11 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
       }));
       setExpanded((state) => ({ ...state, [key]: true }));
     } catch (failure) {
-      setError(failure.message);
+      showToast({
+        type: "error",
+        title: "Settings entry could not be created",
+        message: failure.message,
+      });
     } finally {
       setCreating(false);
     }
@@ -140,14 +148,17 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     .map((entry) => {
       const key =
         Object.keys(editors).find(
-          (k) => editors[k]?.entry.id === entry.id,
+          (k) => editors[k]?.entry?.id === entry.id,
         ) || entry.id;
       return { key, entry: editors[key]?.entry || entry };
     });
   records.push(
     ...Object.entries(editors)
       .filter(
-        ([, editor]) => !editor.entry.id && editor.entry.type === section?.type,
+        ([, editor]) =>
+          editor?.entry &&
+          !editor.entry.id &&
+          editor.entry.type === section?.type,
       )
       .map(([key, editor]) => ({ key, entry: editor.entry })),
   );
@@ -177,7 +188,6 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     expanded,
     setExpanded,
     toggleEntry,
-    workspaceMessage,
     view,
     setView,
     query,

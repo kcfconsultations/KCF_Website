@@ -1,4 +1,5 @@
 import React from "react";
+import MemberCreateDialog from "./MemberCreateDialog.jsx";
 
 import useContentWorkspace from "./hooks/useContentWorkspace.js";
 import ContentNavigation from "./ContentNavigation.jsx";
@@ -20,6 +21,7 @@ export default function ContentPage({ isOwner, onLeaveGuard }) {
   } = workspace;
   return (
     <div className="admin-content content-workspace">
+      {workspace.memberModalKey && <MemberCreateDialog workspace={workspace} isOwner={isOwner} />}
       <ContentNavigation
         sectionKey={sectionKey}
         creating={creating}
@@ -31,14 +33,18 @@ export default function ContentPage({ isOwner, onLeaveGuard }) {
           <p>{sectionDescriptions[section.key]}</p>
         </div>
         {error && (
-          <p role="alert" className="admin-error">
-            {error}
-          </p>
+          <div role="alert" className="member-load-error admin-load-error">
+            <strong>Content data could not be loaded</strong>
+            <p>{error}</p>
+            <button type="button" onClick={() => void load()}>
+              Try loading again
+            </button>
+          </div>
         )}
         {loading ? (
           <p>Loading content…</p>
         ) : error && !rows.length ? (
-          <button onClick={() => void load()}>Retry loading content</button>
+          null
         ) : (
           <>
             {section.direct ? (

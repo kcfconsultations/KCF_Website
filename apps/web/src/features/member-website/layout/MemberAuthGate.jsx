@@ -10,7 +10,7 @@ export function MemberCheckingCard({
   return (
     <main id={mainId} className="member-login" tabIndex={-1}>
       <div className="member-login-card">
-        <p role="status">{label}</p>
+        <p className="member-muted">{label}</p>
       </div>
     </main>
   );
@@ -45,8 +45,6 @@ export default function MemberSignInCard({
   loginToken,
   onToken,
   onSignIn,
-  error,
-  message,
 }) {
   const isLocalHost =
     Boolean(import.meta.env.DEV) ||
@@ -66,13 +64,6 @@ export default function MemberSignInCard({
         <p className="member-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         <p className="member-muted">{description}</p>
-
-        {error && (
-          <p role="alert" className="member-error">
-            {error}
-          </p>
-        )}
-        {message && <p role="status">{message}</p>}
 
         <Turnstile onToken={onToken} />
 

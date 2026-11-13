@@ -4,6 +4,7 @@ import React, { useCallback, useRef, useState } from "react";
 import { entryDirty, entryTitle } from "../content-sections.js";
 import { makeEditor } from "../editor-model.js";
 import { performContentAction } from "../content-api.js";
+import { requestConfirm } from "../../../../components/confirm.js";
 import { showToast } from "../../../../components/toast.js";
 
 export default function useContentEditors({
@@ -23,10 +24,14 @@ export default function useContentEditors({
   );
   const patch = useCallback(
     (key, values) =>
-      updateEditors((state) => ({
-        ...state,
-        [key]: { ...state[key], ...values },
-      })),
+      updateEditors((state) =>
+        state[key]
+          ? {
+              ...state,
+              [key]: { ...state[key], ...values },
+            }
+          : state,
+      ),
     [updateEditors],
   );
 
@@ -43,8 +48,14 @@ export default function useContentEditors({
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { revisions, historyLoaded: true });
       } catch (failure) {
-        if (editorRef.current[key]?.entry.version === editor.entry.version)
+        if (editorRef.current[key]?.entry.version === editor.entry.version) {
           patch(key, { historyError: failure.message });
+          showToast({
+            type: "error",
+            title: "Revision history could not be loaded",
+            message: failure.message,
+          });
+        }
       } finally {
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { historyLoading: false });
@@ -57,7 +68,7 @@ export default function useContentEditors({
       const key =
         knownKey ||
         Object.keys(editorRef.current).find(
-          (key) => editorRef.current[key].entry.id === entry.id,
+          (key) => editorRef.current[key]?.entry?.id === entry.id,
         ) ||
         entry.id;
       if (!editorRef.current[key])
@@ -69,11 +80,17 @@ export default function useContentEditors({
   );
   async function reload(key) {
     const editor = editorRef.current[key];
+    if (!editor || editor.busy) return;
     if (
       entryDirty(editor) &&
-      !window.confirm(
-        "Discard this entry's unsaved changes and reload its latest saved revision?",
-      )
+      !(await requestConfirm({
+        title: "Discard unsaved changes?",
+        message:
+          "Discard this entry's unsaved changes and reload its latest saved revision?",
+        confirmLabel: "Discard and reload",
+        cancelLabel: "Cancel",
+        tone: "danger",
+      }))
     )
       return;
     patch(key, { busy: true, error: "" });
@@ -94,7 +111,6 @@ export default function useContentEditors({
         title: "Action Failed",
         message: failure.message,
       });
-      patch(key, { error: failure.message });
     } finally {
       patch(key, { busy: false });
     }
@@ -102,26 +118,54 @@ export default function useContentEditors({
 
   async function action(key, operation, revisionId) {
     const editor = editorRef.current[key];
-    if (editor.busy) return;
-    if (
-      ["archive", "delete", "restore"].includes(operation) &&
-      !window.confirm(
+    if (!editor || editor.busy) return;
+    if (["archive", "delete", "restore"].includes(operation)) {
+      const title = entryTitle(editor.entry);
+      const confirmed = await requestConfirm(
         operation === "delete"
           ? editor.entry.deleted_at
-            ? `Permanently delete “${entryTitle(editor.entry)}” from the database? This action cannot be undone and will permanently erase all revision history.`
-            : `Delete “${entryTitle(editor.entry)}”? It will unpublish from the live website and move to the Deleted tab. Any unsaved edits in this entry will be discarded.`
+            ? {
+                title: "Permanently delete entry?",
+                message: `Permanently delete “${title}” from the database? This action cannot be undone and will permanently erase all revision history.`,
+                confirmLabel: "Delete permanently",
+                cancelLabel: "Cancel",
+                tone: "danger",
+              }
+            : {
+                title: "Delete entry?",
+                message: `Delete “${title}”? It will unpublish from the live website and move to the Deleted tab. Any unsaved edits in this entry will be discarded.`,
+                confirmLabel: "Delete entry",
+                cancelLabel: "Cancel",
+                tone: "danger",
+              }
           : operation === "restore"
-            ? `Restore “${entryTitle(editor.entry)}” to the active workspace as an unpublished draft?`
-            : `Archive “${entryTitle(editor.entry)}” for everyone? It will unpublish from the live website and move to the Archived tab. Any unsaved edits in this entry will be discarded.`,
-      )
-    )
-      return;
+            ? {
+                title: "Restore entry?",
+                message: `Restore “${title}” to the active workspace as an unpublished draft?`,
+                confirmLabel: "Restore to workspace",
+                cancelLabel: "Cancel",
+                tone: "info",
+              }
+            : {
+                title: "Archive entry?",
+                message: `Archive “${title}” for everyone? It will unpublish from the live website and move to the Archived tab. Any unsaved edits in this entry will be discarded.`,
+                confirmLabel: "Archive entry",
+                cancelLabel: "Cancel",
+                tone: "warning",
+              },
+      );
+      if (!confirmed) return;
+    }
     if (
       ["rollback", "unpublish"].includes(operation) &&
       entryDirty(editor) &&
-      !window.confirm(
-        "This action discards this entry's unsaved edits. Continue?",
-      )
+      !(await requestConfirm({
+        title: "Discard unsaved edits?",
+        message: "This action discards this entry's unsaved edits. Continue?",
+        confirmLabel: "Discard and continue",
+        cancelLabel: "Cancel",
+        tone: "danger",
+      }))
     )
       return;
     patch(key, { busy: true, error: "", message: "" });
@@ -137,7 +181,7 @@ export default function useContentEditors({
         const message = "Entry permanently deleted from database.";
         onLifecycle(key, message);
         showToast({
-          type: "error",
+          type: "info",
           title: "Permanently Deleted",
           message: "Entry removed from database.",
         });
@@ -191,16 +235,12 @@ export default function useContentEditors({
         saved,
       ]);
       await history(key);
+      return saved;
     } catch (failure) {
       showToast({
         type: "error",
         title: "Action Failed",
         message: failure.message,
-      });
-      patch(key, {
-        error:
-          failure.message +
-          " Your local edits have been kept. Reload saved entry if the server version has changed.",
       });
     } finally {
       patch(key, { busy: false });

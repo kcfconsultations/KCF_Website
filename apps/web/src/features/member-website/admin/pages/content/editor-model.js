@@ -2,7 +2,7 @@ import { editableEntry } from "./content-sections.js";
 export const memberTemplate = {
   name: "",
   role: "",
-  memberType: "executive",
+  memberType: "",
   joiningYear: new Date().getFullYear(),
   leavingYear: null,
   kiitEmail: "",

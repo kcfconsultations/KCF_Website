@@ -5,7 +5,7 @@ import SettingsCollectionToolbar from "./SettingsCollectionToolbar.jsx";
 import SettingsCollectionEntry from "./SettingsCollectionEntry.jsx";
 
 export default function SettingsCollection({ workspace, isOwner }) {
-  const { query, setQuery, section, visibleRecords, view, workspaceMessage } =
+  const { query, setQuery, section, visibleRecords, view } =
     workspace;
 
   return (
@@ -18,12 +18,6 @@ export default function SettingsCollection({ workspace, isOwner }) {
         />
         <SettingsCollectionToolbar workspace={workspace} isOwner={isOwner} />
       </AdminToolbar>
-
-      {workspaceMessage && (
-        <p className="admin-status" role="status">
-          {workspaceMessage}
-        </p>
-      )}
 
       {visibleRecords.length === 0 ? (
         <p className="content-empty">

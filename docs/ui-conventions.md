@@ -76,6 +76,10 @@ cross-importing domain specifics:
   makes background content inert, restores focus on close, and constrains body
   overscroll. Key stateful modal forms by target entity/nonce so opening a new
   record resets form state without `useEffect` synchronization.
+- Use `ConfirmDialog` (`requestConfirm` in `member-website/components/confirm.js`)
+  instead of `window.confirm` for in-app destructive, archive/restore, and
+  unsaved-change confirmation prompts so confirmations stay inside the native
+  `<dialog>` top layer and inherit `.theme-light` / `.theme-dark` workspace tokens.
 - Answer buttons use `aria-disabled` after submission to retain focus. The
   handler must also guard repeated scoring. Progression focuses the new
   question/result.

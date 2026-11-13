@@ -25,7 +25,9 @@ dist-ssr
 
 # Local & Agent Files
 *.local
-.agents/skills/
+.agents/skills/*
+!.agents/skills/kcf-memory/
+!.agents/skills/codebase-map/
 .agents/input/
 skills-lock.json
 .neon

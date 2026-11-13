@@ -45,7 +45,7 @@ export default function EditTaskModal({
     if (!task) return;
     const isoDeadline = fromDatetimeLocalValue(deadlineLocal);
     if (!isoDeadline) {
-      workspace.setError("Provide a valid deadline.");
+      workspace.notifyError("Provide a valid deadline.", "Invalid deadline");
       return;
     }
 

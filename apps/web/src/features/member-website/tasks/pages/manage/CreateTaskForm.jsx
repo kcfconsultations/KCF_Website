@@ -46,12 +46,16 @@ export default function CreateTaskForm({ assignees, workspace, onCreated }) {
     event.preventDefault();
     const isoDeadline = fromDatetimeLocalValue(deadlineLocal);
     if (!isoDeadline) {
-      workspace.setError("Provide a valid task deadline date and time.");
+      workspace.notifyError(
+        "Provide a valid task deadline date and time.",
+        "Invalid deadline",
+      );
       return;
     }
     if (selectedIds.length === 0) {
-      workspace.setError(
+      workspace.notifyError(
         "Select at least one member to assign this task to.",
+        "No assignees selected",
       );
       return;
     }
@@ -81,8 +85,9 @@ export default function CreateTaskForm({ assignees, workspace, onCreated }) {
     );
 
     if (created) {
-      workspace.setMessage(
+      workspace.notifySuccess(
         `Assigned "${created.title}" to ${created.assigneeCount} member${created.assigneeCount === 1 ? "" : "s"}.`,
+        "Task assigned",
       );
       setTitle("");
       setDescription("");

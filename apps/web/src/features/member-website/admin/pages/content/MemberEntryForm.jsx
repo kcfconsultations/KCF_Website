@@ -232,6 +232,7 @@ export default function MemberEntryForm({
   changed = false,
   onChange,
   onAction,
+  actions,
 }) {
   const payload = entry.payload || {};
 
@@ -300,10 +301,11 @@ export default function MemberEntryForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (locked || !changed) return;
-        onAction("save");
+        onAction(e.nativeEvent.submitter?.value === "invite" ? "invite" : "save");
       }}
       className="space-y-6 pt-1"
     >
+      <fieldset disabled={locked} className="contents">
       {/* 1. Identity & Core Assignment Card */}
       <div className="p-5 rounded-xl border border-[var(--member-line)] bg-[var(--member-surface)] space-y-5 shadow-xs">
         <div className="border-b border-[var(--member-line)] pb-2.5">
@@ -372,11 +374,12 @@ export default function MemberEntryForm({
               <label className="space-y-1.5 block">
                 <span className="text-xs font-medium text-[var(--member-ink)]">Member Type</span>
                 <select
-                  value={payload.memberType || "executive"}
+                  value={payload.memberType || ""}
                   disabled={locked}
                   onChange={(e) => updatePayload({ memberType: e.target.value })}
                   className="w-full h-8 text-xs bg-[var(--member-surface)] border border-[var(--member-line)] rounded px-3 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
                 >
+                  <option value="">Not specified</option>
                   <option value="leadership">Leadership</option>
                   <option value="senior-executive">Senior Executive</option>
                   <option value="executive">Executive</option>
@@ -577,8 +580,9 @@ export default function MemberEntryForm({
         </label>
       </div>
 
+      </fieldset>
       {/* Actions */}
-      <div className="flex items-center justify-end pt-2">
+      {actions || <div className="flex items-center justify-end pt-2">
         <button
           className="admin-primary"
           type="submit"
@@ -586,7 +590,7 @@ export default function MemberEntryForm({
         >
           Save draft
         </button>
-      </div>
+      </div>}
     </form>
   );
 }

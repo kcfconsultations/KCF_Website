@@ -5,6 +5,7 @@ import { api } from "../../../../../shared/api/client.js";
 import EmptyState from "../../../components/EmptyState.jsx";
 import FilterPills from "../../../components/FilterPills.jsx";
 import LoadingState from "../../../components/LoadingState.jsx";
+import LoadFailureState from "../../../components/LoadFailureState.jsx";
 import SearchField from "../../../components/SearchField.jsx";
 import AssignmentCard from "./AssignmentCard.jsx";
 import SubmitDeliverableModal from "./SubmitDeliverableModal.jsx";
@@ -17,6 +18,7 @@ const FILTERS = [
 ];
 
 export default function MyTasksPage({ workspace }) {
+  const { clearLoadError, reportLoadError } = workspace;
   const [searchParams, setSearchParams] = useSearchParams();
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -30,15 +32,16 @@ export default function MyTasksPage({ workspace }) {
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
+    clearLoadError();
     try {
       const rows = await api("/tasks/my-assignments");
       setItems(rows);
     } catch (e) {
-      workspace.setError(e.message);
+      reportLoadError(e, "Your assigned tasks could not be loaded");
     } finally {
       setLoading(false);
     }
-  }, [workspace]);
+  }, [clearLoadError, reportLoadError]);
 
   useEffect(() => {
     void Promise.resolve().then(loadAssignments);
@@ -103,6 +106,11 @@ export default function MyTasksPage({ workspace }) {
 
       {loading ? (
         <LoadingState>Loading your tasks…</LoadingState>
+      ) : !items && workspace.loadError ? (
+        <LoadFailureState
+          title="Your assigned tasks are unavailable"
+          onRetry={() => void loadAssignments()}
+        />
       ) : filteredItems.length === 0 ? (
         <EmptyState icon={CheckCircle2} title="No matching tasks">
           {items?.length

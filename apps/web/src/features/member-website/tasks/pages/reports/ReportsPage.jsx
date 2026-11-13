@@ -3,6 +3,7 @@ import { Download, PlusCircle } from "lucide-react";
 import { api } from "../../../../../shared/api/client.js";
 import Button from "../../../components/Button.jsx";
 import LoadingState from "../../../components/LoadingState.jsx";
+import LoadFailureState from "../../../components/LoadFailureState.jsx";
 import { downloadCsv } from "../../../lib/csv.js";
 import { formatIstMonthLabel } from "../../utils/formatters.js";
 import MemberDrilldownModal from "./MemberDrilldownModal.jsx";
@@ -12,6 +13,7 @@ import ReportAlertsSection from "./ReportAlertsSection.jsx";
 import ReportKpiGrid from "./ReportKpiGrid.jsx";
 
 export default function ReportsPage({ workspace }) {
+  const { clearLoadError, notifyError, reportLoadError } = workspace;
   const monthInputId = useId();
   const quickJumpId = useId();
 
@@ -28,6 +30,7 @@ export default function ReportsPage({ workspace }) {
   const loadReport = useCallback(
     async (monthParam) => {
       setLoading(true);
+      clearLoadError();
       try {
         const suffix = monthParam
           ? `?month=${encodeURIComponent(monthParam)}`
@@ -38,12 +41,12 @@ export default function ReportsPage({ workspace }) {
           setSelectedMonth(data.month);
         }
       } catch (e) {
-        workspace.setError(e.message);
+        reportLoadError(e, "The monthly report could not be loaded");
       } finally {
         setLoading(false);
       }
     },
-    [workspace],
+    [clearLoadError, reportLoadError],
   );
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function ReportsPage({ workspace }) {
         ),
       );
     } catch (e) {
-      workspace.setError(e.message);
+      notifyError(e.message, "Member report could not be loaded");
       setDrillMember(null);
     } finally {
       setDrillLoading(false);
@@ -144,7 +147,14 @@ export default function ReportsPage({ workspace }) {
         </div>
       </div>
 
-      {loading || !report ? (
+      {loading ? (
+        <LoadingState>Compiling monthly performance metrics…</LoadingState>
+      ) : !report && workspace.loadError ? (
+        <LoadFailureState
+          title="The monthly performance report is unavailable"
+          onRetry={() => void loadReport(selectedMonth)}
+        />
+      ) : !report ? (
         <LoadingState>Compiling monthly performance metrics…</LoadingState>
       ) : (
         <>

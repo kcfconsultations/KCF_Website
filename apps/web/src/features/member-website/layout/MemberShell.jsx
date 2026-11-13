@@ -3,6 +3,7 @@ import useWorkspaceTheme from "../hooks/useWorkspaceTheme.js";
 import MemberSidebar from "./MemberSidebar.jsx";
 import MemberTopbar from "./MemberTopbar.jsx";
 import AppleToast from "../components/AppleToast.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 export default function MemberShell({
   panelClass = "",
@@ -32,6 +33,7 @@ export default function MemberShell({
 
       <div className="member-body">
         <AppleToast />
+        <ConfirmDialog />
         <MemberTopbar
           {...topbarProps}
           user={user}

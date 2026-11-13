@@ -23,6 +23,10 @@ export default function OverviewPage({ workspace }) {
       setHistoryData(await api("/tasks/me/points-history"));
     } catch (e) {
       setHistoryError(e.message);
+      workspace.notifyError(
+        e.message,
+        "Point history could not be loaded",
+      );
     } finally {
       setHistoryLoading(false);
     }
@@ -57,7 +61,17 @@ export default function OverviewPage({ workspace }) {
             <History size={15} aria-hidden="true" />
             Past months point history
           </Button>
-          <Button onClick={() => void refreshSummary()}>Refresh</Button>
+          <Button
+            onClick={() =>
+              void workspace.run(
+                refreshSummary,
+                "Your workspace summary is up to date",
+                false,
+              )
+            }
+          >
+            Refresh
+          </Button>
         </div>
       </section>
 
@@ -90,6 +104,7 @@ export default function OverviewPage({ workspace }) {
         loading={historyLoading}
         error={historyError}
         data={historyData}
+        onRetry={openHistory}
       />
     </div>
   );

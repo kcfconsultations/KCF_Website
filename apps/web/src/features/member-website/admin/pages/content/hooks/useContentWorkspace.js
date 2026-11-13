@@ -6,6 +6,7 @@ import { contentSections, entryTitle } from "../content-sections.js";
 import { memberTemplate, makeEditor, recordView } from "../editor-model.js";
 import useContentEditors from "./useContentEditors.js";
 import useContentLeaveGuard from "./useContentLeaveGuard.js";
+import { showToast } from "../../../../components/toast.js";
 
 export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   const [searchParams] = useSearchParams();
@@ -22,10 +23,10 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [memberModalKey, setMemberModalKey] = useState(null);
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState("active");
   const [query, setQuery] = useState("");
-  const [workspaceMessage, setWorkspaceMessage] = useState("");
   const entriesUrl = isOwner
     ? "/admin/content?includeDeleted=true"
     : "/admin/content";
@@ -36,8 +37,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     mounted,
     entriesUrl,
     setRows,
-    onLifecycle: (key, message) => {
-      setWorkspaceMessage(message);
+    onLifecycle: (key) => {
       setExpanded((state) => ({ ...state, [key]: false }));
     },
   });
@@ -56,7 +56,14 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
         setMedia(assets);
       }
     } catch (failure) {
-      if (mounted.current) setError(failure.message);
+      if (mounted.current) {
+        setError(failure.message);
+        showToast({
+          type: "error",
+          title: "Content data could not be loaded",
+          message: failure.message,
+        });
+      }
     } finally {
       if (mounted.current) setLoading(false);
     }
@@ -96,7 +103,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
               .filter((row) => row.type === section.type)
               .map((row) => row.order),
             ...Object.values(editorRef.current)
-              .filter((editor) => editor.entry.type === section.type)
+              .filter((editor) => editor?.entry?.type === section.type)
               .map((editor) => editor.entry.order),
           ) + 1,
         enabled: true,
@@ -112,10 +119,15 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
         ...state,
         [key]: makeEditor(entry),
       }));
-      setExpanded((state) => ({ ...state, [key]: true }));
+      if (section.type === "member") setMemberModalKey(key);
+      else setExpanded((state) => ({ ...state, [key]: true }));
       setQuery("");
     } catch (failure) {
-      setError(failure.message);
+      showToast({
+        type: "error",
+        title: "Content template could not be loaded",
+        message: failure.message,
+      });
     } finally {
       setCreating(false);
     }
@@ -126,14 +138,17 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     .map((entry) => {
       const key =
         Object.keys(editors).find(
-          (key) => editors[key].entry.id === entry.id,
+          (key) => editors[key]?.entry?.id === entry.id,
         ) || entry.id;
       return { key, entry: editors[key]?.entry || entry };
     });
   records.push(
     ...Object.entries(editors)
       .filter(
-        ([, editor]) => !editor.entry.id && editor.entry.type === section.type,
+        ([, editor]) =>
+          editor?.entry &&
+          !editor.entry.id &&
+          editor.entry.type === section.type,
       )
       .map(([key, editor]) => ({ key, entry: editor.entry })),
   );
@@ -143,7 +158,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   );
   const visibleRecords = records.filter(
     ({ key, entry }) =>
-      recordView(entry) === view &&
+      key !== memberModalKey && recordView(entry) === view &&
       (expanded[key] ||
         `${entryTitle(entry)} ${entry.slug}`
           .toLowerCase()
@@ -156,12 +171,10 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     setExpanded({});
     setError("");
     setView("active");
-    setWorkspaceMessage("");
     setQuery("");
   }
   function selectView(filter) {
     setView(filter);
-    setWorkspaceMessage("");
   }
   function toggleEntry(key, entry) {
     if (!expanded[key]) openEditor(entry, key);
@@ -169,6 +182,8 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   }
   return {
     ...editorState,
+    memberModalKey,
+    setMemberModalKey,
     sectionKey,
     section,
     rows,
@@ -179,7 +194,6 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     creating,
     view,
     query,
-    workspaceMessage,
     directEntry,
     records,
     visibleRecords,

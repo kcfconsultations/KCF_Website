@@ -19,6 +19,7 @@ export default function PointsHistoryModal({
   loading,
   error,
   data,
+  onRetry,
 }) {
   return (
     <ModalDialog
@@ -30,9 +31,15 @@ export default function PointsHistoryModal({
     >
       {loading && <p className="tasks-muted">Loading point history…</p>}
       {error && (
-        <p role="alert" className="tasks-error">
-          {error}
-        </p>
+        <div role="alert" className="member-load-error tasks-load-error">
+          <strong>Point history could not be loaded</strong>
+          <p>{error}</p>
+          {onRetry && (
+            <button type="button" onClick={onRetry}>
+              Retry point history
+            </button>
+          )}
+        </div>
       )}
       {!loading && data && (
         <div className="tasks-history-sections">

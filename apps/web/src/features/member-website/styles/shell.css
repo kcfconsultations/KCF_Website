@@ -186,6 +186,10 @@
   font-size: 12px;
 }
 
+.kcf-member .dashboard-caption.is-danger {
+  color: var(--member-danger-ink);
+}
+
 .kcf-member .member-eyebrow,
 .kcf-member .member-nav-caption,
 .kcf-member .admin-eyebrow,

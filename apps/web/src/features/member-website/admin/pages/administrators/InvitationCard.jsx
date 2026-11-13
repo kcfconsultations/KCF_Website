@@ -2,6 +2,7 @@ import { api } from "../../../../../shared/api/client.js";
 import React from "react";
 
 import Badge from "../../../components/Badge.jsx";
+import { requestConfirm } from "../../../components/confirm.js";
 import { dateTime, readable } from "../../lib/format.js";
 
 export default function InvitationCard({ invitation, busy, run }) {
@@ -24,10 +25,15 @@ export default function InvitationCard({ invitation, busy, run }) {
       {!invitation.accepted_at && (
         <button
           disabled={busy}
-          onClick={() => {
-            if (
-              window.confirm(`Revoke the invitation for ${invitation.email}?`)
-            )
+          onClick={async () => {
+            const confirmed = await requestConfirm({
+              title: "Revoke invitation?",
+              message: `Revoke the invitation for ${invitation.email}?`,
+              confirmLabel: "Revoke invitation",
+              cancelLabel: "Cancel",
+              tone: "danger",
+            });
+            if (confirmed)
               void run(
                 () =>
                   api("/admin/invites/" + invitation.id, {

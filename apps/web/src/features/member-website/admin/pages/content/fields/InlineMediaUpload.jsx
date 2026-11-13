@@ -5,7 +5,6 @@ import { showToast } from "../../../../components/toast.js";
 
 export default function InlineMediaUpload({ value, onChange, label = "Photo" }) {
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
   const altText = "";
 
   async function handleFileChange(event) {
@@ -13,7 +12,6 @@ export default function InlineMediaUpload({ value, onChange, label = "Photo" }) 
     if (!file) return;
 
     setUploading(true);
-    setError("");
 
     try {
       const alt = altText.trim() || file.name.replace(/\.[^/.]+$/, "");
@@ -57,7 +55,6 @@ export default function InlineMediaUpload({ value, onChange, label = "Photo" }) 
         message: "Portrait attached to member profile.",
       });
     } catch (err) {
-      setError(err.message || "Upload failed. Please try again.");
       showToast({
         type: "error",
         title: "Upload Failed",
@@ -153,11 +150,6 @@ export default function InlineMediaUpload({ value, onChange, label = "Photo" }) 
         </div>
       )}
 
-      {error && (
-        <p className="text-xs text-[var(--member-danger-ink)] bg-[var(--member-danger-bg)] border border-[var(--member-danger-border)] p-2 rounded mt-1">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

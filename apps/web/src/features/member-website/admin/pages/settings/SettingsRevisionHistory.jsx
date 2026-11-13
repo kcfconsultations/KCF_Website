@@ -23,10 +23,13 @@ export default function SettingsRevisionHistory({
       ) : (
         <>
           {editor.historyError && (
-            <>
-              <p role="alert">{editor.historyError}</p>
-              <button onClick={onHistory}>Retry history</button>
-            </>
+            <div role="alert" className="member-load-error admin-load-error">
+              <strong>Revision history could not be loaded</strong>
+              <p>{editor.historyError}</p>
+              <button type="button" onClick={onHistory}>
+                Retry history
+              </button>
+            </div>
           )}
           {revisions.map((revision) => (
             <details key={revision.id}>

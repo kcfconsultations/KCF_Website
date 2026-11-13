@@ -32,14 +32,18 @@ export default function SettingsPage({ isOwner, onLeaveGuard }) {
           <p>{sectionDescriptions[section.key]}</p>
         </div>
         {error && (
-          <p role="alert" className="admin-error">
-            {error}
-          </p>
+          <div role="alert" className="member-load-error admin-load-error">
+            <strong>Settings data could not be loaded</strong>
+            <p>{error}</p>
+            <button type="button" onClick={() => void load()}>
+              Try loading again
+            </button>
+          </div>
         )}
         {loading ? (
           <p>Loading settings…</p>
         ) : error && !rows.length ? (
-          <button onClick={() => void load()}>Retry loading settings</button>
+          null
         ) : (
           <>
             {section.direct ? (

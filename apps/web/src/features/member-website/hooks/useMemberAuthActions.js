@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../shared/api/client.js";
 import { locationReturnTo } from "../lib/routeHelpers.js";
+import { showToast } from "../components/toast.js";
 
 function isLocalDevHost() {
   return (
@@ -25,8 +26,7 @@ export default function useMemberAuthActions({
   const location = useLocation();
   const navigate = useNavigate();
   const [loginToken, setLoginToken] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -36,22 +36,38 @@ export default function useMemberAuthActions({
   }, []);
 
   const clearFeedback = useCallback(() => {
-    setError("");
-    setMessage("");
+    setLoadError(null);
   }, []);
+
+  const notifyError = useCallback((message, title = "Action failed") => {
+    showToast({ type: "error", title, message });
+  }, []);
+
+  const notifySuccess = useCallback((message, title = "Success") => {
+    showToast({ type: "success", title, message });
+  }, []);
+
+  const reportLoadError = useCallback(
+    (error, title = "Workspace data could not be loaded") => {
+      const message = error?.message || String(error);
+      setLoadError({ title, message });
+      notifyError(message, title);
+    },
+    [notifyError],
+  );
+
+  const clearLoadError = useCallback(() => setLoadError(null), []);
 
   async function run(fn, success = "Saved", shouldRefresh = true) {
     if (busy) return null;
     setBusy(true);
-    setError("");
-    setMessage("");
     try {
       const result = await fn();
-      if (success) setMessage(success);
       if (shouldRefresh && onAfterRefresh) await onAfterRefresh();
+      if (success) notifySuccess(success);
       return result;
     } catch (e) {
-      setError(e.message);
+      notifyError(e.message);
       return null;
     } finally {
       setBusy(false);
@@ -79,18 +95,16 @@ export default function useMemberAuthActions({
   }
 
   async function signOut() {
-    if (canLeave && !canLeave()) return;
+    if (canLeave && !(await canLeave())) return;
     if (busy) return;
     setBusy(true);
-    setError("");
-    setMessage("");
     try {
       await api("/auth/sign-out", { method: "POST", body: "{}" });
       onClearUser();
       setLoginToken("");
       navigate(createLoginUrl(locationReturnTo(location)), { replace: true });
     } catch (e) {
-      setError(e.message);
+      notifyError(e.message, "Sign out failed");
     } finally {
       setBusy(false);
     }
@@ -99,10 +113,11 @@ export default function useMemberAuthActions({
   return {
     loginToken,
     setLoginToken,
-    error,
-    setError,
-    message,
-    setMessage,
+    loadError,
+    reportLoadError,
+    clearLoadError,
+    notifyError,
+    notifySuccess,
     busy,
     clearFeedback,
     run,

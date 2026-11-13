@@ -9,7 +9,7 @@ export default function DeliveriesPanel({ jobs }) {
       title="Background deliveries"
       footerLink={{ to: "/admin/jobs", label: "Review deliveries" }}
     >
-      <p className={jobs.failed ? "member-error" : "dashboard-caption"}>
+      <p className={`dashboard-caption${jobs.failed ? " is-danger" : ""}`}>
         {jobs.failed
           ? `${jobs.failed} failed ${jobs.failed === 1 ? "delivery needs" : "deliveries need"} review.`
           : "No failed deliveries recorded."}

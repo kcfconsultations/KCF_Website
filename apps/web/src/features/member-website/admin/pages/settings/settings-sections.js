@@ -75,6 +75,7 @@ export function editableEntry(entry) {
 }
 
 export function entryDirty(editor) {
+  if (!editor?.entry || !editor?.baseline) return false;
   return (
     !editor.entry.id ||
     JSON.stringify({

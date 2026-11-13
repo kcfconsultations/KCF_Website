@@ -13,7 +13,7 @@ export default function SettingsEntryEditor({
   onReload,
   onHistory,
 }) {
-  const { entry, busy, error, message, historyLoading } = editor;
+  const { entry, busy, historyLoading } = editor;
   const dirty = entryDirty(editor);
   const changed = entryChanged(editor);
   const isSiteSettings = entry.type === "site-settings";
@@ -70,13 +70,6 @@ export default function SettingsEntryEditor({
           database.
         </p>
       )}
-      {error && (
-        <p role="alert" className="admin-error">
-          {error}
-        </p>
-      )}
-      {message && <p role="status" className="sr-only">{message}</p>}
-
       <SettingsEntryForm
         entry={entry}
         section={section}

@@ -29,7 +29,7 @@ function isFicPayload(payload, slug) {
 }
 
 export default function ContentCollection({ workspace, isOwner }) {
-  const { query, setQuery, section, visibleRecords, rows = [], view, workspaceMessage } =
+  const { query, setQuery, section, visibleRecords, rows = [], view } =
     workspace;
 
   const isMembersSection = section.key === "members";
@@ -145,7 +145,6 @@ export default function ContentCollection({ workspace, isOwner }) {
           edited or republished.
         </p>
       )}
-      {workspaceMessage && <p role="status">{workspaceMessage}</p>}
       {!visibleRecords.length && (
         <p className="admin-empty">
           {query ? (

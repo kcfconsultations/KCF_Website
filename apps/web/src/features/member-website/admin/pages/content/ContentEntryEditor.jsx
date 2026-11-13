@@ -17,7 +17,7 @@ export default function ContentEntryEditor({
   onReload,
   onHistory,
 }) {
-  const { entry, busy, error, message, historyLoading } = editor;
+  const { entry, busy, historyLoading } = editor;
   const dirty = entryDirty(editor);
   const changed = entryChanged(editor);
   const inactive = Boolean(entry.archived_at || entry.deleted_at);
@@ -66,12 +66,6 @@ export default function ContentEntryEditor({
           Deleted from website and moved to this tab. Owners can restore this entry to the active workspace or delete it permanently from the database.
         </p>
       )}
-      {error && (
-        <p role="alert" className="admin-error">
-          {error}
-        </p>
-      )}
-      {message && <p role="status" className="sr-only">{message}</p>}
       <ContentEntryForm
         entry={entry}
         section={section}

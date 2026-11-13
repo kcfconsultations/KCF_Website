@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../../shared/api/client.js";
 import useMemberAuthActions from "../../hooks/useMemberAuthActions.js";
 import { adminPages } from "../config/navigation.js";
 import { createLoginPath, safeAdminReturnTo } from "../config/routes.js";
+import { showToast } from "../../components/toast.js";
 
 export default function useAdminWorkspace() {
   const location = useLocation();
+  const navigate = useNavigate();
   const tab = location.pathname.split("/")[2] || "dashboard";
   const page = adminPages[tab];
 
@@ -51,6 +53,11 @@ export default function useAdminWorkspace() {
         setUser(null);
       } else {
         setSessionError(e.message);
+        showToast({
+          type: "error",
+          title: "Session data could not be loaded",
+          message: e.message,
+        });
       }
     } finally {
       setChecking(false);
@@ -92,7 +99,17 @@ export default function useAdminWorkspace() {
     onClearUser: () => setUser(null),
   });
 
-  const { clearFeedback, setError } = auth;
+  const { clearFeedback, reportLoadError } = auth;
+
+  const retryData = useCallback(async () => {
+    setResponse(null);
+    clearFeedback();
+    try {
+      await refresh();
+    } catch (error) {
+      reportLoadError(error, "Administration data could not be loaded");
+    }
+  }, [clearFeedback, refresh, reportLoadError]);
 
   useEffect(() => {
     if (!user) return;
@@ -105,13 +122,15 @@ export default function useAdminWorkspace() {
         return refresh(controller.signal);
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+        if (!controller.signal.aborted) {
+          reportLoadError(e, "Administration data could not be loaded");
+        }
       });
     return () => {
       controller.abort();
       requestSequence.current += 1;
     };
-  }, [user, refresh, clearFeedback, setError]);
+  }, [user, refresh, clearFeedback, reportLoadError]);
 
   const guardNavigation = (event) => {
     const link = event.target.closest("a[href]");
@@ -123,11 +142,28 @@ export default function useAdminWorkspace() {
       !event.shiftKey &&
       !link.getAttribute("href").startsWith("#") &&
       link.getAttribute("href") !== location.pathname &&
-      contentLeaveGuard.current &&
-      !contentLeaveGuard.current()
+      contentLeaveGuard.current
     ) {
-      event.preventDefault();
-      event.stopPropagation();
+      const result = contentLeaveGuard.current();
+      if (result && typeof result.then === "function") {
+        event.preventDefault();
+        event.stopPropagation();
+        const href = link.getAttribute("href");
+        const target = link.getAttribute("target");
+        void result.then((confirmed) => {
+          if (!confirmed) return;
+          if (target === "_blank") {
+            window.open(href, "_blank", "noopener,noreferrer");
+          } else if (/^https?:\/\//i.test(href)) {
+            window.location.assign(href);
+          } else {
+            navigate(href);
+          }
+        });
+      } else if (!result) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     }
   };
 
@@ -142,6 +178,8 @@ export default function useAdminWorkspace() {
     isOwner,
     allowed,
     data,
+    refresh,
+    retryData,
     offset,
     setOffset,
     registerContentGuard,

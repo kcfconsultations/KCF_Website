@@ -2,6 +2,7 @@ import { api } from "../../../../../shared/api/client.js";
 import React, { useId } from "react";
 
 import Badge from "../../../components/Badge.jsx";
+import { requestConfirm } from "../../../components/confirm.js";
 import AdminAvatar from "../../components/AdminAvatar.jsx";
 
 export default function AdministratorCard({ member, user, busy, run }) {
@@ -25,17 +26,21 @@ export default function AdministratorCard({ member, user, busy, run }) {
         </Badge>
       </div>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
           const disabled = form.get("disabled") === "on";
           const role = form.get("role");
-          if (
-            !window.confirm(
-              `Update access for ${member.email}? Their current sessions will be signed out.`,
-            )
-          )
-            return;
+          const confirmed = await requestConfirm({
+            title: disabled
+              ? "Disable administrator access?"
+              : "Update administrator access?",
+            message: `Update access for ${member.email}? Their current sessions will be signed out.`,
+            confirmLabel: "Update access",
+            cancelLabel: "Cancel",
+            tone: disabled ? "danger" : "warning",
+          });
+          if (!confirmed) return;
           void run(
             () =>
               api("/admin/users/" + member.id, {

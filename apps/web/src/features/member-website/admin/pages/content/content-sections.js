@@ -29,6 +29,7 @@ export function editableEntry(entry) {
 }
 
 export function entryDirty(editor) {
+  if (!editor?.entry || !editor?.baseline) return false;
   return (
     !editor.entry.id ||
     JSON.stringify({
@@ -64,11 +65,11 @@ export function entryChanged(editor) {
 
 export function entryTitle(entry) {
   return (
-    entry.payload.name ||
-    entry.payload.title ||
-    entry.payload.label ||
-    entry.payload.client ||
-    entry.slug ||
+    entry?.payload?.name ||
+    entry?.payload?.title ||
+    entry?.payload?.label ||
+    entry?.payload?.client ||
+    entry?.slug ||
     "New entry"
   );
 }

@@ -4,24 +4,27 @@ import { api } from "../../../../../shared/api/client.js";
 import Badge from "../../../components/Badge.jsx";
 import EmptyState from "../../../components/EmptyState.jsx";
 import LoadingState from "../../../components/LoadingState.jsx";
+import LoadFailureState from "../../../components/LoadFailureState.jsx";
 import SearchField from "../../../components/SearchField.jsx";
 import EvaluationCard from "./EvaluationCard.jsx";
 
 export default function ReviewsPage({ workspace }) {
+  const { clearLoadError, notifyError, reportLoadError } = workspace;
   const [items, setItems] = useState(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
+    clearLoadError();
     try {
       setItems(await api("/tasks/evaluations"));
     } catch (e) {
-      workspace.setError(e.message);
+      reportLoadError(e, "The evaluation queue could not be loaded");
     } finally {
       setLoading(false);
     }
-  }, [workspace]);
+  }, [clearLoadError, reportLoadError]);
 
   useEffect(() => {
     void Promise.resolve().then(loadQueue);
@@ -41,7 +44,10 @@ export default function ReviewsPage({ workspace }) {
 
   async function handleApprove(assignmentId, awardedPoints, feedback) {
     if (Number.isNaN(awardedPoints) || awardedPoints < 0) {
-      workspace.setError("Enter a valid non-negative integer point score.");
+      notifyError(
+        "Enter a valid non-negative integer point score.",
+        "Invalid point score",
+      );
       return;
     }
     await workspace.run(
@@ -63,8 +69,9 @@ export default function ReviewsPage({ workspace }) {
 
   async function handleRequestRevision(assignmentId, feedback) {
     if (!feedback.trim()) {
-      workspace.setError(
+      notifyError(
         "Provide revision instructions so the member knows what to update.",
+        "Revision instructions required",
       );
       return;
     }
@@ -102,6 +109,11 @@ export default function ReviewsPage({ workspace }) {
 
       {loading ? (
         <LoadingState>Loading pending submissions…</LoadingState>
+      ) : !items && workspace.loadError ? (
+        <LoadFailureState
+          title="The evaluation queue is unavailable"
+          onRetry={() => void loadQueue()}
+        />
       ) : filtered.length === 0 ? (
         <EmptyState icon={Sparkles} title="Evaluation queue is clear">
           {items?.length

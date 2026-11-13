@@ -3,6 +3,7 @@ import { ClipboardList } from "lucide-react";
 import { api } from "../../../../../shared/api/client.js";
 import EmptyState from "../../../components/EmptyState.jsx";
 import LoadingState from "../../../components/LoadingState.jsx";
+import LoadFailureState from "../../../components/LoadFailureState.jsx";
 import PanelHeading from "../../../components/PanelHeading.jsx";
 import SearchField from "../../../components/SearchField.jsx";
 import CreateTaskForm from "./CreateTaskForm.jsx";
@@ -11,6 +12,7 @@ import ManagedTaskCard from "./ManagedTaskCard.jsx";
 import TaskAssigneesModal from "./TaskAssigneesModal.jsx";
 
 export default function ManageTasksPage({ workspace }) {
+  const { clearLoadError, notifyError, reportLoadError } = workspace;
   const [assignees, setAssignees] = useState([]);
   const [tasks, setTasks] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -23,6 +25,7 @@ export default function ManageTasksPage({ workspace }) {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    clearLoadError();
     try {
       const [memberRows, taskRows] = await Promise.all([
         api("/tasks/assignees"),
@@ -31,11 +34,11 @@ export default function ManageTasksPage({ workspace }) {
       setAssignees(memberRows);
       setTasks(taskRows);
     } catch (e) {
-      workspace.setError(e.message);
+      reportLoadError(e, "Task-management data could not be loaded");
     } finally {
       setLoading(false);
     }
-  }, [showArchived, workspace]);
+  }, [showArchived, clearLoadError, reportLoadError]);
 
   useEffect(() => {
     void Promise.resolve().then(loadData);
@@ -59,7 +62,7 @@ export default function ManageTasksPage({ workspace }) {
     try {
       setDetailTask(await api(`/tasks/managed/${taskId}`));
     } catch (e) {
-      workspace.setError(e.message);
+      notifyError(e.message, "Task details could not be loaded");
       setDetailTask(null);
     } finally {
       setDetailLoading(false);
@@ -83,6 +86,15 @@ export default function ManageTasksPage({ workspace }) {
         ? "Task archived and open assignments cancelled"
         : "Task restored",
       true,
+    );
+  }
+
+  if (!loading && !tasks && workspace.loadError) {
+    return (
+      <LoadFailureState
+        title="Task-management data is unavailable"
+        onRetry={() => void loadData()}
+      />
     );
   }
 

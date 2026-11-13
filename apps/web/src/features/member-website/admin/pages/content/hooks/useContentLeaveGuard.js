@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { requestConfirm } from "../../../../components/confirm.js";
 import { entryDirty } from "../content-sections.js";
 
 export default function useContentLeaveGuard(editorRef, onLeaveGuard) {
@@ -8,11 +9,17 @@ export default function useContentLeaveGuard(editorRef, onLeaveGuard) {
       Object.values(editorRef.current).some(
         (editor) => entryDirty(editor) || editor.busy,
       );
-    const confirmLeave = () =>
-      !pending() ||
-      window.confirm(
-        "You have unsaved changes or a request in progress. Leave Content and discard local edits?",
-      );
+    const confirmLeave = () => {
+      if (!pending()) return true;
+      return requestConfirm({
+        title: "Leave without saving?",
+        message:
+          "You have unsaved changes or a request in progress. Leave Content and discard local edits?",
+        confirmLabel: "Leave and discard",
+        cancelLabel: "Cancel",
+        tone: "danger",
+      });
+    };
     onLeaveGuard(confirmLeave);
     const beforeUnload = (event) => {
       if (pending()) {
@@ -22,16 +29,29 @@ export default function useContentLeaveGuard(editorRef, onLeaveGuard) {
     };
     const currentIndex = window.history.state?.idx;
     let restoring = false;
+    let allowTraverse = false;
     // Intercept traversal before the router receives popstate where supported.
     const navigation = window.navigation;
     const navigate = (event) => {
+      if (allowTraverse) {
+        allowTraverse = false;
+        return;
+      }
       if (
         event.navigationType === "traverse" &&
         event.destination.sameDocument &&
         event.cancelable &&
-        !confirmLeave()
-      )
+        pending()
+      ) {
         event.preventDefault();
+        const destinationKey = event.destination.key;
+        void Promise.resolve(confirmLeave()).then((confirmed) => {
+          if (confirmed && destinationKey && navigation?.traverseTo) {
+            allowTraverse = true;
+            navigation.traverseTo(destinationKey);
+          }
+        });
+      }
     };
     const popstate = (event) => {
       if (restoring) {
@@ -39,13 +59,19 @@ export default function useContentLeaveGuard(editorRef, onLeaveGuard) {
         event.stopImmediatePropagation();
         return;
       }
-      if (!confirmLeave()) {
+      if (pending()) {
         event.stopImmediatePropagation();
         const delta = currentIndex - event.state?.idx;
         if (Number.isFinite(delta) && delta !== 0) {
           restoring = true;
           window.history.go(delta);
         }
+        void Promise.resolve(confirmLeave()).then((confirmed) => {
+          if (confirmed && Number.isFinite(delta) && delta !== 0) {
+            restoring = true;
+            window.history.go(-delta);
+          }
+        });
       }
     };
     window.addEventListener("beforeunload", beforeUnload);

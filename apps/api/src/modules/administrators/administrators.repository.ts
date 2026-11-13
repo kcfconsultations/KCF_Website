@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { conflict } from "../../shared/errors.js";
 import type { WorkspaceRole } from "@kcf/contracts";
 import { getDrizzle, schema, type Queryable } from "../../db/index.js";
 
@@ -29,6 +30,7 @@ export interface AdministratorsRepository {
     email: string,
     role: WorkspaceRole,
     inviterId: string,
+    rejectPending?: boolean,
   ): Promise<string>;
   deleteInvite(id: string): Promise<void>;
   lockOwners(): Promise<void>;
@@ -50,6 +52,7 @@ export async function createInvitation(
   email: string,
   role: WorkspaceRole,
   inviter: string,
+  rejectPending = false,
 ) {
   const orm = getDrizzle(session);
   const normalizedEmail = email.toLowerCase();
@@ -63,6 +66,7 @@ export async function createInvitation(
     })
     .onConflictDoUpdate({
       target: schema.adminInvites.email,
+      setWhere: rejectPending ? sql`${schema.adminInvites.acceptedAt} IS NOT NULL OR ${schema.adminInvites.expiresAt} <= now()` : undefined,
       set: {
         id: sql`gen_random_uuid()`,
         role,
@@ -72,6 +76,8 @@ export async function createInvitation(
       },
     })
     .returning({ id: schema.adminInvites.id });
+
+  if (!invite) throw conflict("A pending invitation already exists. Manage it in Team Access.");
 
   // A reissued invitation has a fresh ID, so older queued deliveries become no-ops.
   await orm.insert(schema.outboxJobs).values({
@@ -137,8 +143,8 @@ export function createDrizzleAdministratorsRepository(
       return new Set(rows.map((r) => r.email));
     },
 
-    async upsertInvitation(email, role, inviterId) {
-      return createInvitation(session, email, role, inviterId);
+    async upsertInvitation(email, role, inviterId, rejectPending) {
+      return createInvitation(session, email, role, inviterId, rejectPending);
     },
 
     async deleteInvite(id) {

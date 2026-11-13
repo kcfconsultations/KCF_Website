@@ -9,7 +9,8 @@ import type { Actor } from "../auth/auth.types.js";
 import { requireOwner } from "../auth/authorization.js";
 
 const inviteAdminSchema = z.strictObject({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
+  rejectPending: z.boolean().optional(),
   role: roleSchema,
 });
 
@@ -41,9 +42,15 @@ export async function inviteAdministrator(
   const uow = resolveUnitOfWork(store);
   await uow.transaction(async (tx) => {
     if (await tx.administrators.userExistsByEmail(input.email)) {
-      throw conflict("This administrator already exists");
+      throw conflict("This account already exists. Manage its access in Team Access.");
     }
-    await tx.administrators.upsertInvitation(input.email, input.role, actor.id);
+    if (input.rejectPending) {
+      const invites = await tx.administrators.listInvites();
+      if (invites.some((invite) => invite.email.toLowerCase() === input.email && !invite.accepted_at && new Date(invite.expires_at).getTime() > Date.now())) {
+        throw conflict("A pending invitation already exists. Manage it in Team Access.");
+      }
+    }
+    await tx.administrators.upsertInvitation(input.email, input.role, actor.id, input.rejectPending);
     await tx.recordAudit(
       actor.id,
       "invite-admin",
