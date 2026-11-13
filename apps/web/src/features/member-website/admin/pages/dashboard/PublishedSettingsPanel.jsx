@@ -2,7 +2,7 @@ import React from "react";
 import Badge from "../../../components/Badge.jsx";
 import DashboardPanel from "../../components/DashboardPanel.jsx";
 import KeyValueList from "../../components/KeyValueList.jsx";
-import { contentUrl, date } from "./dashboard-model.js";
+import { date } from "./dashboard-model.js";
 
 export default function PublishedSettingsPanel({ data, isOwner }) {
   return (
@@ -11,7 +11,7 @@ export default function PublishedSettingsPanel({ data, isOwner }) {
       title="Published settings"
       footerLink={
         isOwner
-          ? { to: contentUrl("site-settings"), label: "Edit site settings" }
+          ? { to: "/admin/settings", label: "Edit site settings" }
           : null
       }
     >

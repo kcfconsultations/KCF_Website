@@ -106,9 +106,10 @@ export async function seedDemo(db: Database) {
     }
     for (const [i, memberType] of [
       "leadership",
-      "member",
+      "senior-executive",
+      "executive",
       "alumni",
-      "mentor",
+      "fic",
     ].entries()) {
       await entry(
         "member",
@@ -117,30 +118,32 @@ export async function seedDemo(db: Database) {
           name:
             "DEMO — " +
             [
+              "Sample President",
               "Sample Leader",
               "Sample Member",
               "Sample Alumni",
               "Sample Mentor",
             ][i],
           role: [
+            "President",
             "Team Lead",
             "Research Associate",
             "Alumni Volunteer",
             "Mentor",
           ][i],
           memberType,
-          cohort: "Demo cohort 2026",
-          graduationYear: 2027 - i,
+          joiningYear: 2024 - i,
+          leavingYear: i === 3 ? 2026 : null,
+          kiitEmail: `demo${i}@kiit.ac.in`,
           biography:
             "Fictional demonstration profile. This is not a real KCF member.",
           skills: ["Research", "Problem solving"],
-          teamSlugs: [i % 2 ? "demo-research" : "demo-strategy"],
+          teamSlugs: i === 0 ? ["executive-board"] : [i % 2 ? "demo-research" : "demo-strategy"],
           projectCredits: ["DEMO — Fictional campus project"],
           placements:
-            i === 2 ? ["DEMO — Example placement, not a real outcome"] : [],
+            i === 3 ? ["DEMO — Example placement, not a real outcome"] : [],
           photo: "/kcf-logo.png",
-          links: [{ label: "Demo link", url: "https://example.com" }],
-          featured: i === 0,
+          links: [{ label: "LinkedIn", url: "https://linkedin.com/in/demo-user" }],
           needsReview: true,
         },
         i,
@@ -152,9 +155,10 @@ export async function seedDemo(db: Database) {
       {
         name: "DEMO — Unpublished Member",
         role: "Draft profile",
-        memberType: "member",
-        cohort: "Demo",
-        graduationYear: null,
+        memberType: "executive",
+        joiningYear: 2025,
+        leavingYear: null,
+        kiitEmail: "unpublished@kiit.ac.in",
         biography: "This draft must not appear in the public directory.",
         skills: [],
         teamSlugs: [],
@@ -162,7 +166,6 @@ export async function seedDemo(db: Database) {
         placements: [],
         photo: "",
         links: [],
-        featured: false,
         needsReview: true,
       },
       99,

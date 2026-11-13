@@ -139,7 +139,11 @@ export default function AdminApp() {
           badge={`${readable(workspace.user.role)} access`}
           error={workspace.error}
           message={workspace.message}
-          loading={!workspace.data && workspace.tab !== "content"}
+          loading={
+            !workspace.data &&
+            workspace.tab !== "content" &&
+            workspace.tab !== "settings"
+          }
           loadingLabel="Loading workspace…"
           missingTitle="This workspace page was not found"
           missingBody="Choose a section from the sidebar to continue."

@@ -11,7 +11,7 @@ export function blank(value) {
       : "";
 }
 export const choices = {
-  memberType: ["leadership", "member", "alumni", "mentor"],
+  memberType: ["leadership", "senior-executive", "executive", "alumni"],
   icon: ["BookOpen", "Trophy", "Briefcase", "Lightbulb"],
   schemaType: ["WebPage", "CollectionPage", "ContactPage"],
 };

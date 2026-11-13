@@ -33,7 +33,7 @@ export async function performContentAction(
       payload: result.revision.payload,
     };
   } else {
-    await api(
+    const res = await api(
       `/admin/content/${entry.id}${operation === "delete" ? "" : "/" + operation}`,
       {
         method: operation === "delete" ? "DELETE" : "POST",
@@ -43,12 +43,19 @@ export async function performContentAction(
         }),
       },
     );
+    if (res?.permanentlyDeleted) {
+      return { id: entry.id, permanentlyDeleted: true };
+    }
     const entries = await api(entriesUrl);
     saved = entries.find((row) => row.id === entry.id);
-    if (!saved)
+    if (!saved) {
+      if (operation === "delete" && entry.deleted_at) {
+        return { id: entry.id, permanentlyDeleted: true };
+      }
       throw new Error(
         "Action completed, but the entry could not be refreshed. Reload saved entry before continuing.",
       );
+    }
   }
 
   return saved;

@@ -13,7 +13,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   const [sectionKey, setSectionKey] = useState(
     () =>
       contentSections.find((item) => item.key === searchParams.get("section"))
-        ?.key || "event",
+        ?.key || "members",
   );
   const [rows, setRows] = useState([]);
   const [media, setMedia] = useState([]);

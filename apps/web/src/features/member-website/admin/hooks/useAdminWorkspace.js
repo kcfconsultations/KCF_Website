@@ -67,7 +67,7 @@ export default function useAdminWorkspace() {
 
   const refresh = useCallback(
     async function refresh(signal) {
-      if (tab === "content" || !allowed) return;
+      if (tab === "content" || tab === "settings" || !allowed) return;
       const sequence = ++requestSequence.current;
       const value = await api(
         "/admin/" +

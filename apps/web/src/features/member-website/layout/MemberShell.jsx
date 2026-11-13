@@ -2,6 +2,7 @@ import React from "react";
 import useWorkspaceTheme from "../hooks/useWorkspaceTheme.js";
 import MemberSidebar from "./MemberSidebar.jsx";
 import MemberTopbar from "./MemberTopbar.jsx";
+import AppleToast from "../components/AppleToast.jsx";
 
 export default function MemberShell({
   panelClass = "",
@@ -30,6 +31,7 @@ export default function MemberShell({
       {user && sidebarProps && <MemberSidebar {...sidebarProps} user={user} />}
 
       <div className="member-body">
+        <AppleToast />
         <MemberTopbar
           {...topbarProps}
           user={user}

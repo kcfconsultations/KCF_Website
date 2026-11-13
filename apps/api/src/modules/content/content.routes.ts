@@ -57,15 +57,21 @@ export function createAdminContentRoutes(store: StoreInput) {
 
   router.get("/templates", (c) => c.json(templates));
 
-  router.get("/content", async (c) =>
-    c.json(
+  router.get("/content", async (c) => {
+    const scope = c.req.query("scope");
+    const types =
+      scope === "content"
+        ? ["member", "team", "case-study", "simulator-case"]
+        : undefined;
+    return c.json(
       await listAdminContent(
         store,
         c.get("actor"),
         c.req.query("includeDeleted") === "true",
+        types,
       ),
-    ),
-  );
+    );
+  });
 
   router.post("/content", async (c) =>
     c.json(
@@ -103,7 +109,7 @@ export function createAdminContentRoutes(store: StoreInput) {
     );
   }
 
-  for (const action of ["archive", "unarchive"] as const) {
+  for (const action of ["archive", "unarchive", "restore"] as const) {
     router.post(`/content/:id/${action}`, async (c) => {
       const { expectedVersion } = lifecycleBodySchema.parse(await c.req.json());
       return c.json(

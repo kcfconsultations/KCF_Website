@@ -1,27 +1,11 @@
 export const editableCollections = [
-  "radar-hotspot",
-  "case-study",
-  "simulator-case",
   "member",
   "team",
-  "ticker-config",
+  "case-study",
+  "simulator-case",
 ];
 
 export const contentSections = [
-  {
-    key: "event",
-    label: "Join the event",
-    type: "site-settings",
-    direct: true,
-  },
-  { key: "social", label: "Social links", type: "site-settings", direct: true },
-  { key: "footer", label: "Footer", type: "site-settings", direct: true },
-  {
-    key: "ticker",
-    label: "Ticker settings",
-    type: "ticker-config",
-    direct: true,
-  },
   { key: "members", label: "Members", type: "member", singular: "member" },
   { key: "teams", label: "Teams", type: "team", singular: "team" },
   {
@@ -35,12 +19,6 @@ export const contentSections = [
     label: "Simulator cases",
     type: "simulator-case",
     singular: "simulator case",
-  },
-  {
-    key: "radar",
-    label: "Radar hotspots",
-    type: "radar-hotspot",
-    singular: "radar hotspot",
   },
 ];
 
@@ -63,6 +41,24 @@ export function entryDirty(editor) {
         order: editor.baseline.order,
         enabled: editor.baseline.enabled,
       })
+  );
+}
+
+export function entryChanged(editor) {
+  if (!editor?.entry || !editor?.baseline) return false;
+  return (
+    JSON.stringify({
+      payload: editor.entry.payload,
+      order: editor.entry.order,
+      slug: editor.entry.slug,
+      enabled: editor.entry.enabled,
+    }) !==
+    JSON.stringify({
+      payload: editor.baseline.payload,
+      order: editor.baseline.order,
+      slug: editor.baseline.slug,
+      enabled: editor.baseline.enabled,
+    })
   );
 }
 
@@ -108,34 +104,4 @@ export function revisionAction(action) {
       "legacy-publication": "Published (legacy record)",
     }[action] || "Legacy revision"
   );
-}
-
-// Keep existing revision payloads intact; expose each setting in just one editor.
-export function sectionFields(payload, section) {
-  if (section === "event")
-    return {
-      eventCta: {
-        enabled: payload.eventCta.enabled,
-        url: payload.eventCta.url,
-      },
-    };
-  if (section === "social")
-    return {
-      socialLinks: payload.socialLinks,
-    };
-  if (section === "footer")
-    return {
-      footerTag: payload.footerTag,
-      footerContacts: payload.footerContacts,
-    };
-  return {};
-}
-
-export function mergeSection(payload, fields) {
-  return {
-    ...payload,
-    ...fields,
-    copy: { ...payload.copy, ...fields.copy },
-    eventCta: { ...payload.eventCta, ...fields.eventCta },
-  };
 }

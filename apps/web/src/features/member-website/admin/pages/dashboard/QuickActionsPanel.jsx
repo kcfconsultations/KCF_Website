@@ -23,14 +23,6 @@ export default function QuickActionsPanel({ isOwner }) {
         >
           Manage members
         </RedirectLink>
-        <RedirectLink
-          to="/admin/media"
-          variant="row"
-          arrow="external"
-          iconSize={16}
-        >
-          Upload an image
-        </RedirectLink>
         {isOwner && (
           <RedirectLink
             to="/admin/admins"

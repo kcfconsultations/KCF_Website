@@ -349,7 +349,7 @@ test("event settings are owner-only and publication changes the public value", a
   const entry = (await published(db, "site-settings"))[0];
   const payload = {
     ...entry.payload,
-    eventCta: { enabled: false, label: "Join", url: "" },
+    socialLinks: [{ name: "Updated Social", url: "https://example.com/updated" }],
   };
   await assert.rejects(
     () =>
@@ -368,15 +368,15 @@ test("event settings are owner-only and publication changes the public value", a
     entry.id,
   );
   assert.equal(
-    (await published(db, "site-settings"))[0].payload.eventCta.enabled,
-    true,
+    (await published(db, "site-settings"))[0].payload.socialLinks[0].name,
+    "LinkedIn",
   );
   await publishContent(db, owner, entry.id, { expectedVersion: saved.version });
   assert.equal(
     (await request(app).get("/api/v1/public/site")).body.entries.find(
       (e: any) => e.type === "site-settings",
-    ).payload.eventCta.enabled,
-    false,
+    ).payload.socialLinks[0].name,
+    "Updated Social",
   );
 });
 test("duplicate slugs fail and invalid media cannot be published", async () => {
@@ -403,16 +403,16 @@ test("members remain private until published and are searchable", async () => {
     payload: {
       name: "QA Fixture",
       role: "Tester",
-      memberType: "member",
-      cohort: "2026",
-      graduationYear: 2027,
+      memberType: "executive",
+      joiningYear: 2024,
+      leavingYear: 2026,
+      kiitEmail: "qa@kiit.ac.in",
       biography: "Test only",
       skills: ["Research"],
       teamSlugs: [],
       projectCredits: [],
       placements: [],
       links: [],
-      featured: false,
     },
   });
   assert.equal(
@@ -569,9 +569,10 @@ test("media with alt text can publish; referenced media and editor deletion are 
     payload: {
       name: "Image Fixture",
       role: "Tester",
-      memberType: "member",
-      cohort: "",
-      graduationYear: null,
+      memberType: "executive",
+      joiningYear: 2024,
+      leavingYear: null,
+      kiitEmail: "image@kiit.ac.in",
       biography: "",
       skills: [],
       teamSlugs: [],
@@ -579,7 +580,6 @@ test("media with alt text can publish; referenced media and editor deletion are 
       placements: [],
       links: [],
       photo: image.url,
-      featured: false,
     },
   });
   await publishContent(db, editor, m.id, { expectedVersion: m.version });

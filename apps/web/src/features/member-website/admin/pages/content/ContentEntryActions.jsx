@@ -54,6 +54,24 @@ export default function ContentEntryActions({
           )}
         </div>
       )}
+      {!section.direct && entry.deleted_at && isOwner && (
+        <div className="admin-actions content-lifecycle-actions">
+          <span>Deleted entry options</span>
+          <button
+            disabled={busy}
+            onClick={() => onAction("restore")}
+          >
+            Restore to workspace
+          </button>
+          <button
+            className="content-delete"
+            disabled={busy}
+            onClick={() => onAction("delete")}
+          >
+            Delete permanently
+          </button>
+        </div>
+      )}
     </>
   );
 }

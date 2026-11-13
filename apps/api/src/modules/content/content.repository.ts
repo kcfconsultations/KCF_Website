@@ -4,6 +4,7 @@ import {
   asc,
   desc,
   eq,
+  inArray,
   isNull,
   sql,
 } from "drizzle-orm";
@@ -78,11 +79,17 @@ export interface ContentRepository {
   findActorEmail(userId: string): Promise<string | null>;
   listPublished(type?: string): Promise<PublishedContentRecord[]>;
   getPublishedSingleton<T = any>(type: ContentType): Promise<T | undefined>;
-  listAdminEntries(includeDeleted: boolean): Promise<AdminContentListItem[]>;
+  listAdminEntries(
+    includeDeleted: boolean,
+    types?: string[],
+  ): Promise<AdminContentListItem[]>;
   findEntryTypeById(id: string): Promise<string | undefined>;
   findEntryDeletedState(
     id: string,
   ): Promise<{ deleted_at: Date | null } | undefined>;
+  findActiveFicMember(
+    excludeId?: string,
+  ): Promise<{ id: string; slug: string } | undefined>;
   findEntryForUpdate(id: string): Promise<ContentEntryRecord | undefined>;
   acquireSingletonLock(type: string): Promise<void>;
   entryExistsByType(type: string): Promise<boolean>;
@@ -127,8 +134,9 @@ export interface ContentRepository {
   updateEntryLifecycle(
     id: string,
     version: number,
-    action: "archive" | "unarchive" | "delete",
+    action: "archive" | "unarchive" | "delete" | "restore",
   ): Promise<ContentEntryRecord>;
+  deleteEntryPermanently(id: string): Promise<void>;
   findMediaReferences(url: string): Promise<ContentMediaReference[]>;
 }
 
@@ -215,7 +223,7 @@ export function createDrizzleContentRepository(
       return rows[0]?.payload as T | undefined;
     },
 
-    async listAdminEntries(includeDeleted) {
+    async listAdminEntries(includeDeleted, types) {
       const latestVersions = orm
         .select({
           entryId: contentRevisions.entryId,
@@ -226,6 +234,11 @@ export function createDrizzleContentRepository(
         .from(contentRevisions)
         .groupBy(contentRevisions.entryId)
         .as("latest_versions");
+
+      const conditions = [];
+      if (!includeDeleted) conditions.push(isNull(contentEntries.deletedAt));
+      if (types && types.length > 0)
+        conditions.push(inArray(contentEntries.type, types));
 
       const rows = await orm
         .select({
@@ -248,7 +261,7 @@ export function createDrizzleContentRepository(
             eq(contentRevisions.version, latestVersions.maxVersion),
           ),
         )
-        .where(includeDeleted ? undefined : isNull(contentEntries.deletedAt))
+        .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(
           asc(contentEntries.type),
           asc(contentRevisions.ordering),
@@ -273,6 +286,21 @@ export function createDrizzleContentRepository(
         .where(eq(contentEntries.id, id))
         .limit(1);
       return row;
+    },
+
+    async findActiveFicMember(excludeId) {
+      const result = await orm.execute(sql`
+        SELECT e.id, e.slug
+        FROM content_entries e
+        JOIN content_revisions r ON r.entry_id = e.id AND r.version = e.version
+        WHERE e.type = 'member'
+          AND e.deleted_at IS NULL
+          AND (r.payload->>'memberType') = 'fic'
+          ${excludeId ? sql`AND e.id != ${excludeId}` : sql``}
+        LIMIT 1
+      `);
+      const row = result.rows[0];
+      return row ? (row as { id: string; slug: string }) : undefined;
     },
 
     async findEntryForUpdate(id) {
@@ -432,6 +460,10 @@ export function createDrizzleContentRepository(
       if (action === "archive") updates.archivedAt = sql`now()`;
       else if (action === "unarchive") updates.archivedAt = null;
       else if (action === "delete") updates.deletedAt = sql`now()`;
+      else if (action === "restore") {
+        updates.deletedAt = null;
+        updates.archivedAt = null;
+      }
 
       const [row] = await orm
         .update(contentEntries)
@@ -439,6 +471,10 @@ export function createDrizzleContentRepository(
         .where(eq(contentEntries.id, id))
         .returning(selectEntryColumns);
       return row;
+    },
+
+    async deleteEntryPermanently(id) {
+      await orm.delete(contentEntries).where(eq(contentEntries.id, id));
     },
 
     async findMediaReferences(url) {

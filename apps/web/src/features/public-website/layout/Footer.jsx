@@ -33,14 +33,16 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <img
                 src={site.logoUrl}
-                alt={site.legalName}
+                alt="Katalyst Consulting Forum"
                 className="w-8 h-8 object-contain"
               />
               <span className="text-xl font-extrabold text-white">
-                {site.shortName}
+                KCF
               </span>
             </div>
-            <p className="leading-relaxed">{site.footerDescription}</p>
+            <p className="leading-relaxed">
+              Katalyst Consulting Forum is a premier student-led strategy collective dedicated to analytical problem solving, corporate consulting advisory, and competitive case excellence.
+            </p>
             <div className="flex gap-4">
               {socialLinks(site).map((link) => (
                 <a
@@ -57,8 +59,8 @@ export default function Footer() {
           </div>
 
           {/* Explore Navigation */}
-          <nav aria-label={site.copy.footerExplore}>
-            <h2 className="text-white font-bold mb-4">{site.copy.footerExplore}</h2>
+          <nav aria-label={site.copy?.footerExplore || "Explore"}>
+            <h2 className="text-white font-bold mb-4">{site.copy?.footerExplore || "Explore"}</h2>
             <ul className="space-y-3">
               {pages
                 .filter((p) => p.enabled)
@@ -74,10 +76,10 @@ export default function Footer() {
           </nav>
 
           {/* Contact Details */}
-          <section aria-label={site.copy.footerContact}>
-            <h2 className="text-white font-bold mb-4">{site.copy.footerContact}</h2>
+          <section aria-label={site.copy?.footerContact || "Contact"}>
+            <h2 className="text-white font-bold mb-4">{site.copy?.footerContact || "Contact"}</h2>
             <ul className="space-y-3">
-              {site.footerContacts.map((contact) => (
+              {(site.footerContacts || []).map((contact) => (
                 <li key={contact.label + '-' + contact.text}>
                   <span className="block text-xs uppercase tracking-wider text-zinc-500">
                     {contact.label}
@@ -101,7 +103,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-zinc-900 px-6 py-6 text-center text-xs font-mono text-zinc-500">
-        {site.footerTag}
+        © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
       </div>
     </footer>
   );

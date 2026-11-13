@@ -4,12 +4,14 @@ export const readable = (value = "") => {
     logoUrl: "Logo",
     socialImageUrl: "Social preview",
     eventCta: "Event link",
-    footerTag: "Footer tagline",
     footerContacts: "Contact links",
     socialLinks: "Social profiles",
     needsReview: "Needs review",
-    teamSlugs: "Team slugs",
+    teamSlugs: "Team",
     memberType: "Member type",
+    kiitEmail: "KIIT Email",
+    joiningYear: "Joining year",
+    leavingYear: "Leaving year",
   };
   return (
     labels[value] ||

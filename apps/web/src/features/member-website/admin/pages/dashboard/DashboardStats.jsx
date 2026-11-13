@@ -36,7 +36,7 @@ export default function DashboardStats({ data }) {
       label: "Ready images",
       value: data.media.ready,
       detail: `${data.media.pending} uploads pending`,
-      to: "/admin/media",
+      to: "/admin/content",
       icon: Image,
     },
   ];

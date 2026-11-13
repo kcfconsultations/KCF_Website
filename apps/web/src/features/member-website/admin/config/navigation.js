@@ -1,7 +1,7 @@
 import {
   LayoutDashboard,
-  Files,
-  Image,
+  SlidersHorizontal,
+  FolderKanban,
   Inbox,
   Users,
   History,
@@ -15,16 +15,17 @@ export const adminPages = {
     description:
       "Your content, conversations, and next steps. All in one place.",
   },
+  settings: {
+    label: "Site Settings",
+    icon: SlidersHorizontal,
+    description:
+      "Configure global site settings, ticker tape, and radar hotspots.",
+  },
   content: {
     label: "Content",
-    icon: Files,
+    icon: FolderKanban,
     description:
-      "Shape the website. Save your work, review its history, then publish.",
-  },
-  media: {
-    label: "Media library",
-    icon: Image,
-    description: "A shared home for the images that tell the KCF story.",
+      "Shape the website. Manage members, practice wings, case studies, and simulator cases.",
   },
   inquiries: {
     label: "Inquiries",

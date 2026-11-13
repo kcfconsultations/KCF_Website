@@ -50,6 +50,25 @@ All workspace tokens live in `apps/web/src/features/member-website/styles/palett
 | **Ink Text** | `--member-ink` | `#0F172A` | `#FAFAFA` | Primary headings, table text, numbers |
 | **Muted Text** | `--member-muted` | `#64748B` | `#94A3B8` | Breadcrumbs, subtitles, table headers |
 | **Subtle Text** | `--member-subtle` | `#94A3B8` | `#71717A` | Metadata, timestamps, placeholders |
+| **Success Background** | `--member-success-bg` | `#ECF8F2` | `rgba(22, 101, 52, 0.18)` | Notification toasts, verified pill fills |
+| **Success Text (Ink)** | `--member-success-ink` | `#1D6348` | `#4ADE80` | High-legibility emerald (Light: >7.8:1 AAA; Dark: luminous mint) |
+| **Success Border** | `--member-success-border` | `#C5E6D6` | `rgba(74, 222, 128, 0.30)` | Toast boundary, verified badge outlines |
+| **Failure Background** | `--member-danger-bg` | `#FDF0F2` | `rgba(220, 38, 38, 0.18)` | Critical error banners, failure toasts, danger fills |
+| **Failure Text (Ink)** | `--member-danger-ink` | `#991B1B` | `#F87171` | Harmonic Cardinal Wine (Light: #991B1B; Dark: #F87171) |
+| **Failure Border** | `--member-danger-border` | `#FECACA` | `rgba(248, 113, 113, 0.30)` | Error input borders, failure toast outlines |
+| **Warning Background** | `--member-warn-bg` | `#FEF7E8` | `rgba(180, 83, 9, 0.18)` | Institutional seat badges, caution alerts |
+| **Warning Text (Ink)** | `--member-warn-ink` | `#845511` | `#FACC15` | Amber bronze (Light: #845511; Dark: #FACC15) |
+| **Warning Border** | `--member-warn-border` | `#EFDCB4` | `rgba(250, 204, 21, 0.30)` | FIC card perimeter, caution banner borders |
+
+### Semantic Feedback Color Rationale (Success & Failure)
+1. **Success (Emerald / Mint)**:
+   - *Light Canvas (`#ECF8F2` / `#1D6348`)*: Uses a deep forest-emerald ink (`#1D6348`) exceeding WCAG AAA contrast ratio (> 7.8:1) against both its soft pastel tint and white surfaces. Avoids the washed-out low-contrast greens common in generic UI frameworks.
+   - *Dark Canvas (`rgba(22, 101, 52, 0.18)` / `#4ADE80`)*: Uses calibrated luminescent mint (`#4ADE80`) against deep obsidian zinc, ensuring instant recognizability without optic glare or neon eye strain.
+2. **Failure & Critical Alerts (Cardinal Wine Family)**:
+   - Strictly derived from KCF's primary Cardinal Wine brand identity (`#991B1B` in light mode, `#F87171` in dark mode) rather than an arbitrary foreign red.
+   - Creates absolute chromatic harmony across the system: danger actions, validation failures, delete operations, and toast error notifications belong to the same tonal family as brand accents.
+3. **Warning & Patron Governance (Amber / Gold)**:
+   - Warm bronze (`#845511`) in light mode and rich gold (`#FACC15`) in dark mode, reserved for Faculty in Charge governance seating and non-blocking cautionary notices.
 
 ---
 

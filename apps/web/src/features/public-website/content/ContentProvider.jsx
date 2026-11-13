@@ -87,6 +87,9 @@ export function useEntries(type) {
         .sort((a, b) => a.order - b.order)
         .map((e) => ({
           ...e.payload,
+          id: e.payload?.id ?? e.id,
+          entryId: e.id,
+          order: e.order,
           slug: e.slug,
           revisionId: e.revision_id,
         })),

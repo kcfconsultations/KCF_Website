@@ -24,7 +24,6 @@ export default function ContentCollectionEntry({
         <span>{entryTitle(entry)}</span>
         <span className="content-entry-status">
           {entryStatus(entry)}
-          {entry.payload.needsReview ? " · Needs review" : ""}
           {editors[editorKey] && entryDirty(editors[editorKey])
             ? " · Unsaved changes"
             : ""}

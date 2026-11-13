@@ -1,4 +1,4 @@
-import {useContent,EventAction,EventLabel} from '../../content/ContentProvider.jsx';
+import { useContent, EventAction, EventLabel } from '../../content/ContentProvider.jsx';
 import React from 'react';
 import { X, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 import ModalDialog from '../../components/ModalDialog.jsx';

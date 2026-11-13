@@ -4,6 +4,7 @@ import { createAuditRoutes } from "../modules/audit/audit.routes.js";
 import { authenticateAdmin } from "../modules/auth/auth.middleware.js";
 import type { AuthAdapter } from "../modules/auth/auth.types.js";
 import { createAdminContentRoutes } from "../modules/content/content.routes.js";
+import { createAdminSettingsRoutes } from "../modules/settings/settings.routes.js";
 import { createDashboardRoutes } from "../modules/dashboard/dashboard.routes.js";
 import { createAdminInquiriesRoutes } from "../modules/inquiries/inquiries.routes.js";
 import { createJobsRoutes } from "../modules/jobs/jobs.routes.js";
@@ -17,6 +18,7 @@ export function createAdminRouter(store: StoreInput, auth: AuthAdapter) {
   router.use("*", authenticateAdmin(auth));
   router.get("/me", (c) => c.json(c.get("actor")));
   router.route("/", createDashboardRoutes(store));
+  router.route("/", createAdminSettingsRoutes(store));
   router.route("/", createAdminContentRoutes(store));
   router.route("/", createMediaRoutes(store));
   router.route("/", createAdminInquiriesRoutes(store));

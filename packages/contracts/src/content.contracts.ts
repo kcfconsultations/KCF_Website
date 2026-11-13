@@ -181,17 +181,45 @@ export const contentSchemas = {
     ...common,
     name: short,
     role: short,
-    memberType: z.enum(["leadership", "member", "alumni", "mentor"]),
-    cohort: text,
-    graduationYear: z.number().int().min(1950).max(2100).nullable(),
+    memberType: z.enum([
+      "leadership",
+      "senior-executive",
+      "executive",
+      "alumni",
+      "fic",
+    ]),
+    joiningYear: z
+      .number()
+      .int()
+      .min(1950)
+      .max(2100)
+      .default(() => new Date().getFullYear()),
+    leavingYear: z.number().int().min(1950).max(2100).nullable().default(null),
+    kiitEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .refine(
+        (v) => !v || (v.includes("@") && v.endsWith("@kiit.ac.in")),
+        "Email must be a valid address ending with @kiit.ac.in",
+      )
+      .default(""),
     biography: text,
     skills: strings,
     teamSlugs: strings,
     projectCredits: strings,
     placements: strings,
     photo: z.union([asset, z.literal("")]).optional(),
-    links: z.array(link).max(10),
-    featured: z.boolean(),
+    links: z
+      .array(link)
+      .max(2)
+      .refine(
+        (items) =>
+          items.every((item) =>
+            ["linkedin", "github"].includes(item.label.toLowerCase()),
+          ),
+        "Only LinkedIn and GitHub links are allowed",
+      ),
   }),
   team: z.strictObject({ ...common, name: short, description: text }),
   "connect-page": z.strictObject({
@@ -230,7 +258,7 @@ export const entryInput = z.strictObject({
   type: z.enum(contentTypes),
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),
   order: z.number().int().min(0).max(10000),
-  enabled: z.boolean(),
+  enabled: z.boolean().default(true),
   payload: z.unknown(),
 });
 

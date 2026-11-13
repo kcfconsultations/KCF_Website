@@ -7,6 +7,7 @@ export default function ArrayContentField({
   label,
   path,
   media,
+  teams = [],
   Field,
 }) {
   const prototype = path.endsWith("socialLinks")
@@ -36,6 +37,7 @@ export default function ArrayContentField({
             label={`${label} ${i + 1}`}
             path={path + "." + i}
             media={media}
+            teams={teams}
             onChange={(next) =>
               onChange(value.map((v, n) => (n === i ? next : v)))
             }

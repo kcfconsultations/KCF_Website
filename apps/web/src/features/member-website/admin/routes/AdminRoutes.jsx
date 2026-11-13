@@ -1,6 +1,6 @@
 import ContentPage from "../pages/content/ContentPage.jsx";
+import SettingsPage from "../pages/settings/SettingsPage.jsx";
 import DashboardPage from "../pages/dashboard/DashboardPage.jsx";
-import MediaPage from "../pages/media/MediaPage.jsx";
 import InquiriesPage from "../pages/inquiries/InquiriesPage.jsx";
 import AdministratorsPage from "../pages/administrators/AdministratorsPage.jsx";
 import ActivityPage from "../pages/activity/ActivityPage.jsx";
@@ -21,10 +21,12 @@ export default function AdminRoutes({ workspace }) {
           onRefresh={() => run(() => Promise.resolve(), "Dashboard updated")}
         />
       )}
+      {tab === "settings" && (
+        <SettingsPage isOwner={isOwner} onLeaveGuard={registerContentGuard} />
+      )}
       {tab === "content" && (
         <ContentPage isOwner={isOwner} onLeaveGuard={registerContentGuard} />
       )}
-      {data && tab === "media" && <MediaPage {...props} />}
       {data && tab === "inquiries" && <InquiriesPage key={offset} {...props} />}
       {data && tab === "admins" && (
         <AdministratorsPage {...props} user={user} />

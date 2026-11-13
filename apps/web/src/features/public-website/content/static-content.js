@@ -4,7 +4,7 @@ const staticTypes = new Set(["home", "pillar", "marquee-item"]);
 const fixedSite = checkedIn.find((entry) => entry.type === "site-settings");
 
 // Fixed content comes from source control, never a live or generated CMS snapshot.
-// Preserve only the explicitly editable Social, Footer, and Event settings.
+// Preserve only the explicitly editable Social, Footer contacts, and Event settings.
 export function resolvePublicContent(entries) {
   const liveSite = entries.find(
     (entry) => entry.type === "site-settings" && entry.enabled !== false,
@@ -17,7 +17,6 @@ export function resolvePublicContent(entries) {
       socialLinks: Array.isArray(live.socialLinks)
         ? live.socialLinks
         : base.socialLinks,
-      footerTag: live.footerTag ?? base.footerTag,
       footerContacts: live.footerContacts ?? base.footerContacts,
     }),
     eventCta: {

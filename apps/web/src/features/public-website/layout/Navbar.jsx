@@ -18,7 +18,13 @@ export default function Navbar({ onOpenContact }) {
   }, []);
 
   const icons = { home: Home, cases: Briefcase, members: Users, connect: Mail };
-  const navTabs = pages.filter((p) => p.enabled).map((p) => ({ ...p, icon: icons[p.id] }));
+  const navTabs = pages
+    .filter((p) => p.enabled)
+    .map((p) => {
+      const pageKey = p.id || p.slug || (p.path ? p.path.replace(/^\//, '') : '');
+      const Icon = icons[pageKey] || Home;
+      return { ...p, icon: Icon };
+    });
 
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
@@ -33,14 +39,14 @@ export default function Navbar({ onOpenContact }) {
           : 'bg-[#070709]/60 backdrop-blur-md border-b border-white/[0.06] py-3.5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         {/* Left Side: Brand Identity */}
         <Link
           to="/"
           data-part="brand-home"
           aria-label="KCF home"
           onClick={closeMobileMenu}
-          className="flex items-center gap-3 cursor-pointer select-none shrink-0 group md:justify-self-start"
+          className="flex items-center gap-3 cursor-pointer select-none shrink-0 group z-10"
         >
           <span className="relative w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden group-hover:border-red-500/50 group-hover:shadow-[0_0_15px_rgba(255,46,46,0.3)] transition-all duration-300 shadow-md">
             <img
@@ -59,16 +65,16 @@ export default function Navbar({ onOpenContact }) {
               {site.shortName || 'KCF'}
             </span>
             <span className="text-[9px] uppercase tracking-[0.16em] text-zinc-400 font-medium whitespace-nowrap font-mono">
-              {site.legalName}
+              Katalyst Consulting Forum
             </span>
           </span>
         </Link>
 
-        {/* Middle: Architectural Horizontal Navigation Links */}
+        {/* Middle: Architectural Horizontal Navigation Links — Always Focused on Center */}
         <nav
           aria-label="Primary"
           data-part="desktop-navigation"
-          className="hidden md:flex items-center gap-7 lg:gap-9 md:justify-self-center px-4"
+          className="hidden md:flex items-center gap-7 lg:gap-9 px-4 absolute left-1/2 -translate-x-1/2 z-0"
         >
           {navTabs.map((tab) => (
             <NavLink
@@ -109,20 +115,22 @@ export default function Navbar({ onOpenContact }) {
         </nav>
 
         {/* Right Side: Event Action CTA */}
-        <EventSlot>
-          <div data-event-container="" className="hidden md:flex items-center gap-3 shrink-0 md:justify-self-end">
-            <EventAction
-              className="group relative inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs font-mono tracking-wider uppercase transition-all duration-200 shadow-[0_0_20px_rgba(255,46,46,0.3)] hover:shadow-[0_0_28px_rgba(255,46,46,0.55)] hover:scale-[1.02] active:scale-100 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-red-200" />
-              <span>{<EventLabel />}</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </EventAction>
-          </div>
-        </EventSlot>
+        <div className="hidden md:flex items-center gap-3 shrink-0 ml-auto z-10">
+          <EventSlot>
+            <div data-event-container="">
+              <EventAction
+                className="group relative inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs font-mono tracking-wider uppercase transition-all duration-200 shadow-[0_0_20px_rgba(255,46,46,0.3)] hover:shadow-[0_0_28px_rgba(255,46,46,0.55)] hover:scale-[1.02] active:scale-100 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-red-200" />
+                <span>{<EventLabel />}</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </EventAction>
+            </div>
+          </EventSlot>
+        </div>
 
         {/* Mobile Hamburger & Action */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 md:hidden ml-auto z-10">
           <EventAction
             className="px-3 py-1.5 text-xs font-mono font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow-md shadow-red-600/30"
           >
@@ -152,10 +160,11 @@ export default function Navbar({ onOpenContact }) {
       >
         <div className="space-y-1">
           {navTabs.map((tab) => {
-            const Icon = tab.icon;
+            const Icon = tab.icon || Home;
+            const tabKey = tab.id || tab.slug || tab.path;
             return (
               <NavLink
-                key={tab.id}
+                key={tabKey}
                 to={tab.path}
                 end={tab.path === '/'}
                 data-page-target={tab.id}

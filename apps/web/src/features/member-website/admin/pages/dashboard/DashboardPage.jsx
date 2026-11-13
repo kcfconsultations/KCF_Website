@@ -1,5 +1,4 @@
 import DeliveriesPanel from "./DeliveriesPanel.jsx";
-import MediaChecklistPanel from "./MediaChecklistPanel.jsx";
 import PublishedSettingsPanel from "./PublishedSettingsPanel.jsx";
 import QuickActionsPanel from "./QuickActionsPanel.jsx";
 import RecentPublicationsPanel from "./RecentPublicationsPanel.jsx";
@@ -32,7 +31,6 @@ export default function DashboardPage({ data, isOwner, busy, onRefresh }) {
         <div>
           <QuickActionsPanel isOwner={isOwner} />
           <PublishedSettingsPanel data={data} isOwner={isOwner} />
-          <MediaChecklistPanel data={data} />
           {isOwner && <DeliveriesPanel jobs={jobs} />}
         </div>
       </div>

@@ -8,8 +8,13 @@ export const collections = [
   ["ticker-config", "Ticker settings", "ticker"],
 ];
 export const info = (type) => collections.find(([key]) => key === type);
-export const contentUrl = (type, id) =>
-  `/admin/content?section=${info(type)?.[2] || "event"}${id ? `&entry=${encodeURIComponent(id)}` : ""}`;
+export const isSettingType = (type) =>
+  ["site-settings", "ticker-config", "radar-hotspot"].includes(type);
+export const contentUrl = (type, id) => {
+  const section = info(type)?.[2] || (isSettingType(type) ? "event" : "members");
+  const basePath = isSettingType(type) ? "/admin/settings" : "/admin/content";
+  return `${basePath}?section=${section}${id ? `&entry=${encodeURIComponent(id)}` : ""}`;
+};
 export const date = (value) =>
   new Date(value).toLocaleString(undefined, {
     month: "short",

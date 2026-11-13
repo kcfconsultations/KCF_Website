@@ -13,11 +13,11 @@ import FicShowcase from './FicShowcase.jsx';
 import MemberCard from './MemberCard.jsx';
 
 function isFicMember(member) {
-  const role = String(member.role || '').toLowerCase();
   return (
-    member.teamSlugs?.includes('faculty-advisory') ||
-    role.includes('fic') ||
-    role.includes('faculty in charge')
+    member.memberType === 'fic' ||
+    member.memberType === 'mentor' ||
+    member.slug === 'debasis-das' ||
+    member.slug === 'faculty-in-charge'
   );
 }
 
@@ -25,19 +25,15 @@ function getLeaderRank(member) {
   const role = String(member.role || '').toLowerCase();
   if (role === 'president' || (role.includes('president') && !role.includes('vice'))) return 0;
   if (role.includes('vice president') || role === 'vp') return 1;
-  if (role.includes('tech lead')) return 2;
-  return 3;
+  return 2;
 }
 
 function getTeamMemberRank(member) {
+  if (member.memberType === 'senior-executive') return 1;
+  if (member.memberType === 'executive') return 2;
   const role = String(member.role || '').toLowerCase();
-  if (role.includes('head') || role.includes('lead') || member.memberType === 'leadership') {
-    return 0;
-  }
-  if (role.includes('senior executive')) {
-    return 1;
-  }
-  return 2;
+  if (role.includes('senior')) return 1;
+  return 3;
 }
 
 function getDomainIcon(slug = '') {
@@ -178,7 +174,13 @@ function ExecutiveBoardSection({ leaders }) {
 
       <div
         ref={boardGridRef}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+        className={
+          leaders.length <= 2
+            ? 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6'
+            : leaders.length === 3
+              ? 'grid grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto gap-6'
+              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'
+        }
       >
         {leaders.map((leader, idx) => (
           <div
@@ -207,32 +209,37 @@ export default function MembersPage() {
   // 1. FIC Member (Faculty in Charge)
   const ficMember = useMemo(() => members.find(isFicMember) || null, [members]);
 
-  // 2. Executive Board as a separate team in DB
+  // 2. Executive Board: All leadership members
   const executiveLeaders = useMemo(() => {
     return members
-      .filter((m) => {
-        if (isFicMember(m)) return false;
-        const role = String(m.role || '').toLowerCase();
-        return (
-          m.teamSlugs?.includes('executive-board') ||
-          role === 'president' ||
-          role === 'vice president' ||
-          role.includes('tech lead')
-        );
-      })
-      .sort((a, b) => getLeaderRank(a) - getLeaderRank(b) || (a.order ?? 0) - (b.order ?? 0));
+      .filter((m) => m.memberType === 'leadership' && !isFicMember(m))
+      .sort(
+        (a, b) =>
+          getLeaderRank(a) - getLeaderRank(b) ||
+          (a.order ?? 0) - (b.order ?? 0) ||
+          String(a.name || '').localeCompare(String(b.name || '')),
+      );
   }, [members]);
 
   // 3. Domain Practice Wings (Web Architecture, Venture Finance, Growth Marketing)
   const practiceTeams = useMemo(() => {
     const nonMetaTeams = teams.filter(
-      (t) => !['faculty-advisory', 'executive-board'].includes(t.slug),
+      (t) => t.slug !== 'executive-board' && t.slug !== 'faculty-advisory',
     );
     return nonMetaTeams.map((t) => {
       const teamMembers = members
-        .filter((m) => m.teamSlugs?.includes(t.slug) && !isFicMember(m) && !m.teamSlugs?.includes('executive-board'))
+        .filter(
+          (m) =>
+            m.teamSlugs?.includes(t.slug) &&
+            m.memberType !== 'leadership' &&
+            m.memberType !== 'alumni' &&
+            !isFicMember(m),
+        )
         .sort(
-          (a, b) => getTeamMemberRank(a) - getTeamMemberRank(b) || (a.order ?? 0) - (b.order ?? 0),
+          (a, b) =>
+            getTeamMemberRank(a) - getTeamMemberRank(b) ||
+            (a.order ?? 0) - (b.order ?? 0) ||
+            String(a.name || '').localeCompare(String(b.name || '')),
         );
       return {
         ...t,

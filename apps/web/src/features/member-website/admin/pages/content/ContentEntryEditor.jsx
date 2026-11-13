@@ -3,12 +3,14 @@ import ContentEntryActions from "./ContentEntryActions.jsx";
 import ContentRevisionHistory from "./ContentRevisionHistory.jsx";
 import React from "react";
 
-import { entryDirty, entryStatus } from "./content-sections.js";
+import { entryDirty, entryChanged, entryStatus } from "./content-sections.js";
 
 export default function ContentEntryEditor({
   editor,
   section,
   media,
+  teams = [],
+  existingSlugs = new Set(),
   isOwner,
   onChange,
   onAction,
@@ -17,33 +19,51 @@ export default function ContentEntryEditor({
 }) {
   const { entry, busy, error, message, historyLoading } = editor;
   const dirty = entryDirty(editor);
-  const settings = entry.type === "site-settings";
+  const changed = entryChanged(editor);
   const inactive = Boolean(entry.archived_at || entry.deleted_at);
-  const locked = busy || inactive || (settings && !isOwner);
+  const locked = busy || inactive;
   return (
     <div className="content-entry-editor" aria-busy={busy || historyLoading}>
-      <p className="content-editor-state">
-        {entryStatus(entry)}
-        {dirty ? " · Unsaved changes" : ""}
-      </p>
-      {settings && (
-        <p className="content-help">
-          Social links, Footer, and Join the event share one settings revision.
-          Saving or publishing includes changes across these three settings.
-          Restoring a revision restores all three.
-        </p>
-      )}
-      {settings && !isOwner && <p>Only owners can change these settings.</p>}
+      <div
+        className="member-editor-header flex items-center justify-between py-2.5 px-3.5 mb-4 bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg select-none"
+        style={{ cursor: "default" }}
+      >
+        <div
+          className="flex items-center gap-2 select-text"
+          style={{ cursor: "default" }}
+        >
+          <span
+            className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--member-muted)] select-none"
+            style={{ cursor: "default" }}
+          >
+            slug:
+          </span>
+          <span
+            className="text-xs font-mono font-medium text-[var(--member-ink)] select-text bg-[var(--member-surface)] px-2 py-0.5 rounded border border-[var(--member-line)]"
+            style={{ cursor: "default" }}
+          >
+            {entry.slug || "(auto-generated)"}
+          </span>
+        </div>
+        <div style={{ cursor: "default" }}>
+          <span
+            className="content-editor-state"
+            style={{ cursor: "default" }}
+          >
+            {entryStatus(entry)}
+            {dirty ? " · Unsaved changes" : ""}
+          </span>
+        </div>
+      </div>
       {entry.archived_at && !entry.deleted_at && (
         <p className="content-help">
-          Archived for everyone. Published website content is unchanged. Restore
-          from the archive to edit.
+          Archived for everyone and unpublished from the live site. Restore from
+          the archive to return to the active workspace.
         </p>
       )}
       {entry.deleted_at && (
         <p className="content-help">
-          Deleted from the website and workspace. Revision history is retained
-          and read-only.
+          Deleted from website and moved to this tab. Owners can restore this entry to the active workspace or delete it permanently from the database.
         </p>
       )}
       {error && (
@@ -51,13 +71,15 @@ export default function ContentEntryEditor({
           {error}
         </p>
       )}
-      <p role="status">{message}</p>
+      {message && <p role="status" className="sr-only">{message}</p>}
       <ContentEntryForm
         entry={entry}
         section={section}
         media={media}
+        teams={teams}
+        existingSlugs={existingSlugs}
         locked={locked}
-        settings={settings}
+        changed={changed}
         onChange={onChange}
         onAction={onAction}
       />

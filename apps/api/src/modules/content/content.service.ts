@@ -105,6 +105,19 @@ export async function saveContent(
     const type = (entry?.type || input.type) as ContentType;
     checkEdit(actor, type);
     const payload = validateContent(type, input.payload);
+
+    if (type === "member") {
+      const memberPayload = payload as { memberType?: string };
+      if (memberPayload.memberType === "fic") {
+        await tx.content.acquireSingletonLock("member-fic-singleton");
+        const existingFic = await tx.content.findActiveFicMember(entry?.id);
+        if (existingFic) {
+          throw conflict(
+            "A Faculty in Charge (FIC) member already exists. Only one FIC is permitted.",
+          );
+        }
+      }
+    }
     if (singletonTypes.has(type) && !input.enabled) {
       throw unprocessable(
         "Required settings must remain enabled; use section-specific controls",
@@ -273,13 +286,13 @@ export async function changeContentLifecycle(
   actor: Actor,
   id: string,
   expectedVersion: number,
-  action: "archive" | "unarchive" | "delete",
+  action: "archive" | "unarchive" | "delete" | "restore",
 ) {
-  if (action === "delete") requireOwner(actor);
+  if (action === "delete" || action === "restore") requireOwner(actor);
   const uow = resolveUnitOfWork(store);
   return uow.transaction(async (tx) => {
     const entry = await tx.content.findEntryForUpdate(id);
-    if (!entry || entry.deleted_at) {
+    if (!entry) {
       throw notFound("Content not found");
     }
     if (!lifecycleTypes.has(entry.type)) {
@@ -290,8 +303,12 @@ export async function changeContentLifecycle(
     if (entry.version !== expectedVersion) {
       throw conflict("Content changed; reload before continuing");
     }
+    if ((action === "archive" || action === "unarchive") && entry.deleted_at) {
+      throw notFound("Content not found");
+    }
     if (
       action !== "delete" &&
+      action !== "restore" &&
       Boolean(entry.archived_at) === (action === "archive")
     ) {
       throw conflict(
@@ -300,9 +317,35 @@ export async function changeContentLifecycle(
           : "This entry is not archived",
       );
     }
+    if (action === "restore" && !entry.deleted_at) {
+      throw conflict("This entry is not deleted");
+    }
+
+    if (action === "delete" && entry.deleted_at) {
+      await tx.content.deleteEntryPermanently(id);
+      await tx.enqueueJob("deploy", {});
+      await tx.recordAudit(
+        actor.id,
+        "permanent-delete-content",
+        id,
+        {
+          archivedAt: entry.archived_at,
+          deletedAt: entry.deleted_at,
+          version: entry.version,
+        },
+        null,
+        actor.ipHash,
+      );
+      return {
+        id,
+        version: entry.version,
+        permanentlyDeleted: true,
+      };
+    }
+
     const version = entry.version + 1;
     const changed = await tx.content.updateEntryLifecycle(id, version, action);
-    if (action === "delete") {
+    if (action === "delete" || action === "archive") {
       // Retain every revision, including attribution. Remove the live revision
       // from publication and rebuild static public pages in the same transaction.
       await tx.content.archivePublishedRevisions(id);
@@ -329,6 +372,7 @@ export async function changeContentLifecycle(
       version,
       archived_at: changed.archived_at,
       deleted_at: changed.deleted_at,
+      permanentlyDeleted: false,
     };
   });
 }
@@ -341,9 +385,13 @@ export async function listAdminContent(
   store: StoreInput,
   actor: Actor,
   includeDeleted: boolean,
+  types?: string[],
 ) {
   if (includeDeleted) requireOwner(actor);
-  return resolveUnitOfWork(store).content.listAdminEntries(includeDeleted);
+  return resolveUnitOfWork(store).content.listAdminEntries(
+    includeDeleted,
+    types,
+  );
 }
 
 export async function getPublicSiteBundle(store: ScopeInput) {

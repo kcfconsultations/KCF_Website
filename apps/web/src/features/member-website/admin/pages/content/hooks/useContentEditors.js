@@ -4,6 +4,7 @@ import React, { useCallback, useRef, useState } from "react";
 import { entryDirty, entryTitle } from "../content-sections.js";
 import { makeEditor } from "../editor-model.js";
 import { performContentAction } from "../content-api.js";
+import { showToast } from "../../../../components/toast.js";
 
 export default function useContentEditors({
   mounted,
@@ -88,6 +89,11 @@ export default function useContentEditors({
       }));
       await history(key);
     } catch (failure) {
+      showToast({
+        type: "error",
+        title: "Action Failed",
+        message: failure.message,
+      });
       patch(key, { error: failure.message });
     } finally {
       patch(key, { busy: false });
@@ -98,11 +104,15 @@ export default function useContentEditors({
     const editor = editorRef.current[key];
     if (editor.busy) return;
     if (
-      ["archive", "delete"].includes(operation) &&
+      ["archive", "delete", "restore"].includes(operation) &&
       !window.confirm(
         operation === "delete"
-          ? `Delete “${entryTitle(editor.entry)}” from the website and workspace? Its revision history will be retained. Any unsaved edits in this entry will be discarded.`
-          : `Archive “${entryTitle(editor.entry)}” for everyone? It will leave the active workspace; published website content stays live. Any unsaved edits in this entry will be discarded.`,
+          ? editor.entry.deleted_at
+            ? `Permanently delete “${entryTitle(editor.entry)}” from the database? This action cannot be undone and will permanently erase all revision history.`
+            : `Delete “${entryTitle(editor.entry)}”? It will unpublish from the live website and move to the Deleted tab. Any unsaved edits in this entry will be discarded.`
+          : operation === "restore"
+            ? `Restore “${entryTitle(editor.entry)}” to the active workspace as an unpublished draft?`
+            : `Archive “${entryTitle(editor.entry)}” for everyone? It will unpublish from the live website and move to the Archived tab. Any unsaved edits in this entry will be discarded.`,
       )
     )
       return;
@@ -123,6 +133,22 @@ export default function useContentEditors({
         revisionId,
         entriesUrl,
       );
+      if (saved?.permanentlyDeleted) {
+        const message = "Entry permanently deleted from database.";
+        onLifecycle(key, message);
+        showToast({
+          type: "error",
+          title: "Permanently Deleted",
+          message: "Entry removed from database.",
+        });
+        updateEditors((state) => {
+          const next = { ...state };
+          delete next[key];
+          return next;
+        });
+        setRows((state) => state.filter((row) => row.id !== entry.id));
+        return;
+      }
       // Replace only the affected editor. Other panels may contain unsaved work.
       const message = {
         save: "Draft saved; publish to update the website",
@@ -130,11 +156,30 @@ export default function useContentEditors({
         unpublish: "Unpublished",
         rollback: "Revision restored and published",
         archive:
-          "Entry archived for everyone. Website publication is unchanged.",
+          "Entry archived and unpublished from the live website.",
         unarchive: "Entry restored to the active workspace",
-        delete: "Entry deleted. Its revision history is retained in Deleted.",
+        restore: "Entry restored to the active workspace",
+        delete: "Entry deleted from website and moved to Deleted tab.",
       }[operation];
-      if (["archive", "unarchive", "delete"].includes(operation)) {
+
+      const toastTitles = {
+        save: "Draft Saved",
+        publish: "Published Live",
+        unpublish: "Unpublished",
+        rollback: "Revision Restored",
+        archive: "Entry Archived",
+        unarchive: "Entry Restored",
+        restore: "Entry Restored",
+        delete: "Entry Deleted",
+      };
+
+      showToast({
+        type: ["delete", "archive"].includes(operation) ? "info" : "success",
+        title: toastTitles[operation] || "Success",
+        message,
+      });
+
+      if (["archive", "unarchive", "delete", "restore"].includes(operation)) {
         onLifecycle(key, message);
       }
       updateEditors((state) => ({
@@ -147,6 +192,11 @@ export default function useContentEditors({
       ]);
       await history(key);
     } catch (failure) {
+      showToast({
+        type: "error",
+        title: "Action Failed",
+        message: failure.message,
+      });
       patch(key, {
         error:
           failure.message +

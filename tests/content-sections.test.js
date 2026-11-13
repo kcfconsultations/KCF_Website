@@ -3,14 +3,18 @@ import { test } from "node:test";
 import seed from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import {
   editableCollections,
-  sectionFields,
-  mergeSection,
   contentSections,
   entryDirty,
+  entryChanged,
   editableEntry,
   entryStatus,
   entryTitle,
 } from "../apps/web/src/features/member-website/admin/pages/content/content-sections.js";
+import {
+  settingsSections,
+  sectionFields,
+  mergeSection,
+} from "../apps/web/src/features/member-website/admin/pages/settings/settings-sections.js";
 import { socialLinks } from "../apps/web/src/features/public-website/lib/social-links.js";
 import { createStructuredData } from "../apps/web/src/features/public-website/lib/seo.js";
 import { resolvePublicContent } from "../apps/web/src/features/public-website/content/static-content.js";
@@ -40,28 +44,41 @@ test("older API settings cannot crash route metadata after the content refresh",
   ).payload.socialLinks, []);
 });
 
-test("settings navigation defines four direct forms and five collapsed collections", () => {
+test("site settings navigation defines four direct forms and one collection", () => {
   assert.deepEqual(
-    contentSections.map((section) => section.label),
+    settingsSections.map((section) => section.label),
     [
       "Join the event",
       "Social links",
       "Footer",
       "Ticker settings",
-      "Members",
-      "Teams",
-      "Case studies",
-      "Simulator cases",
       "Radar hotspots",
     ],
   );
   assert.deepEqual(
-    contentSections
+    settingsSections
       .filter((section) => section.direct)
       .map((section) => section.key),
     ["event", "social", "footer", "ticker"],
   );
-  assert.equal(new Set(contentSections.map((section) => section.key)).size, 9);
+  assert.equal(new Set(settingsSections.map((section) => section.key)).size, 5);
+});
+
+test("content navigation defines four collection entities", () => {
+  assert.deepEqual(
+    contentSections.map((section) => section.label),
+    [
+      "Members",
+      "Teams",
+      "Case studies",
+      "Simulator cases",
+    ],
+  );
+  assert.deepEqual(
+    contentSections.map((section) => section.key),
+    ["members", "teams", "cases", "simulators"],
+  );
+  assert.equal(new Set(contentSections.map((section) => section.key)).size, 4);
 });
 
 test("editor baselines are independent and track new, changed and restored entries", () => {
@@ -75,18 +92,33 @@ test("editor baselines are independent and track new, changed and restored entri
     baseline: editableEntry(source),
   };
   assert.equal(entryDirty(editor), false);
+  assert.equal(entryChanged(editor), false);
   editor.entry.payload.title = "Local change";
   assert.equal(entryDirty(editor), true);
+  assert.equal(entryChanged(editor), true);
   assert.notEqual(source.payload.title, "Local change");
   assert.equal(entryTitle(editor.entry), "Local change");
   editor.entry = editableEntry(editor.baseline);
   assert.equal(entryDirty(editor), false);
+  assert.equal(entryChanged(editor), false);
   editor.entry.order += 1;
   assert.equal(entryDirty(editor), true);
+  assert.equal(entryChanged(editor), true);
   assert.equal(entryStatus(source), "Published");
   assert.equal(entryStatus({ ...source, status: "draft" }), "Saved draft");
   assert.equal(
     entryDirty({ ...editor, entry: { ...source, id: undefined } }),
+    true,
+  );
+  assert.equal(
+    entryChanged({ entry: editableEntry(source), baseline: editableEntry(source) }),
+    false,
+  );
+  assert.equal(
+    entryChanged({
+      entry: { ...editableEntry(source), payload: { ...source.payload, title: "New" } },
+      baseline: editableEntry(source),
+    }),
     true,
   );
 });
@@ -113,51 +145,43 @@ test("Content omits page editors and exposes each shared setting only once", () 
   ])
     assert.ok(!(key in general));
   assert.deepEqual(general, {});
-  assert.deepEqual(sectionFields(settings, "event"), {
-    eventCta: {
-      enabled: settings.eventCta.enabled,
-      url: settings.eventCta.url,
-    },
-  });
+  assert.deepEqual(sectionFields(settings, "event"), settings.eventCta);
   assert.deepEqual(sectionFields(settings, "social"), {
     socialLinks: settings.socialLinks,
   });
   assert.deepEqual(sectionFields(settings, "footer"), {
-    footerTag: settings.footerTag,
     footerContacts: settings.footerContacts,
   });
 });
 
 test("section edits preserve every unrelated field and share social names and URLs", () => {
-  for (const section of ["collections", "social", "footer", "event"])
+  for (const section of ["event", "social", "footer"])
     assert.deepEqual(
-      mergeSection(settings, sectionFields(settings, section)),
+      mergeSection(settings, sectionFields(settings, section), section),
       settings,
     );
   const links = [
     { name: "Our LinkedIn", url: "https://example.com/linkedin" },
     { name: "YouTube", url: "https://example.com/youtube" },
   ];
-  const updated = mergeSection(settings, { socialLinks: links });
+  const updated = mergeSection(settings, { socialLinks: links }, "social");
   assert.deepEqual(updated, {
     ...settings,
     socialLinks: links,
   });
   assert.deepEqual(socialLinks(updated), links);
   const footer = sectionFields(settings, "footer");
-  footer.footerTag = "A new bottom quote";
   footer.footerContacts = [
     { label: "Email", text: "kcf@example.com", url: "" },
     { label: "Contact", text: "Direct contact", url: "/connect" },
   ];
-  assert.deepEqual(mergeSection(settings, footer), {
+  assert.deepEqual(mergeSection(settings, footer, "footer"), {
     ...settings,
-    footerTag: "A new bottom quote",
     footerContacts: footer.footerContacts,
   });
 });
 
-test("fixed content ignores CMS edits while social, footer and event values stay mutable", () => {
+test("fixed content ignores CMS edits while social, footer contacts and event stay mutable", () => {
   const entries = structuredClone(staticSeed);
   for (const entry of entries.filter((e) =>
     ["home", "pillar", "marquee-item"].includes(e.type),
@@ -168,7 +192,7 @@ test("fixed content ignores CMS edits while social, footer and event values stay
   const site = entries.find((e) => e.type === "site-settings").payload;
   site.name = "Unexpected brand override";
   site.copy.notFoundTitle = "Unexpected copy override";
-  site.footerTag = "Editable footer";
+  site.footerTag = "Editable footer override attempt";
   site.footerContacts = [
     { label: "Email", text: "kcf@example.com", url: "" },
   ];
@@ -190,10 +214,11 @@ test("fixed content ignores CMS edits while social, footer and event values stay
   const fixed = staticSeed.find((e) => e.type === "site-settings").payload;
   assert.equal(result.name, fixed.name);
   assert.equal(result.copy.notFoundTitle, fixed.copy.notFoundTitle);
+  // Legal Attribution and footerTag remain strictly static from source control
+  assert.equal(result.footerTag, fixed.footerTag);
   assert.equal(result.eventCta.label, fixed.eventCta.label);
   assert.equal(result.eventCta.enabled, false);
   assert.equal(result.eventCta.url, "https://example.com/event");
-  assert.equal(result.footerTag, "Editable footer");
   assert.deepEqual(result.footerContacts, [
     { label: "Email", text: "kcf@example.com", url: "" },
   ]);

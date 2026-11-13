@@ -49,7 +49,7 @@ export default function FicShowcase({ member }) {
 
   return (
     <section
-      id="faculty-advisory"
+      id="faculty-in-charge"
       data-component="fic-showcase"
       className="space-y-4"
     >
@@ -111,7 +111,9 @@ export default function FicShowcase({ member }) {
                 </h3>
                 <p className="font-mono text-xs sm:text-sm text-amber-400 font-semibold uppercase tracking-wider mt-1">
                   {member.role}
-                  {member.cohort ? ` · ${member.cohort}` : ''}
+                  {member.joiningYear
+                    ? ` · ${member.joiningYear}${member.leavingYear ? `-${member.leavingYear}` : ''}`
+                    : ''}
                 </p>
               </div>
 
