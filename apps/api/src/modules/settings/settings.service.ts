@@ -7,19 +7,17 @@ import {
 } from "@kcf/contracts";
 import templates from "../../db/seed-content.json" with { type: "json" };
 import { conflict, notFound, unprocessable } from "../../shared/errors.js";
-import {
-  resolveUnitOfWork,
-  type StoreInput,
-} from "../../uow.js";
+import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
 import type { Actor } from "../auth/auth.types.js";
 import { requireOwner } from "../auth/authorization.js";
 import { validateSymbols } from "../ticker/ticker.service.js";
-import type { ContentEntryRecord } from "../content/content.repository.js";
+import { persistDraftRevision } from "../content/services/content.drafts.service.js";
+import { checkEdit, checkWritable } from "../content/services/content.policy.js";
 import {
   changeContentLifecycle,
   contentHistory,
   publishContent,
-} from "../content/content.service.js";
+} from "../content/services/content.service.js";
 
 export const SETTINGS_TYPES = new Set<string>([
   "site-settings",
@@ -27,21 +25,13 @@ export const SETTINGS_TYPES = new Set<string>([
   "radar-hotspot",
 ]);
 
-function checkWritable(
-  entry: ContentEntryRecord | undefined,
-): asserts entry is ContentEntryRecord {
-  if (!entry || entry.deleted_at) {
+export { checkEdit } from "../content/services/content.policy.js";
+
+async function requireSettingsEntry(store: StoreInput, id: string) {
+  const type = await resolveUnitOfWork(store).content.findEntryTypeById(id);
+  if (!type || !SETTINGS_TYPES.has(type)) {
     throw notFound("Settings entry not found");
   }
-  if (entry.archived_at) {
-    throw conflict(
-      "Restore this entry from the archive before editing or publishing",
-    );
-  }
-}
-
-export function checkEdit(actor: Actor, type: string) {
-  if (type === "site-settings") requireOwner(actor);
 }
 
 export async function listAdminSettings(
@@ -72,6 +62,11 @@ export async function createDraftSetting(
   }
 
   const payload = validateContent(input.type as ContentType, input.payload);
+  if (singletonTypes.has(input.type as ContentType) && !input.enabled) {
+    throw unprocessable(
+      "Required settings must remain enabled; use section-specific controls",
+    );
+  }
   const uow = resolveUnitOfWork(store);
 
   return uow.transaction(async (tx) => {
@@ -82,26 +77,14 @@ export async function createDraftSetting(
       }
     }
     const entry = await tx.content.insertEntry(input.type, input.slug);
-    await tx.content.updateEntryVersion(entry.id, 1);
-    const actorEmail = await tx.content.findActorEmail(actor.id);
-    const revision = await tx.content.insertDraftRevision({
-      entryId: entry.id,
-      version: 1,
-      payload,
-      order: input.order,
-      enabled: input.enabled,
-      actorId: actor.id,
-      actorEmail,
-    });
-    await tx.recordAudit(
-      actor.id,
+    return persistDraftRevision(
+      tx,
+      actor,
+      entry,
+      1,
+      { payload, order: input.order, enabled: input.enabled },
       "create-draft-setting",
-      entry.id,
-      null,
-      { revisionId: revision.id, version: 1 },
-      actor.ipHash,
     );
-    return { ...entry, version: 1, revision };
   });
 }
 
@@ -116,7 +99,7 @@ export async function updateDraftSetting(
 
   return uow.transaction(async (tx) => {
     const entry = await tx.content.findEntryForUpdate(id);
-    checkWritable(entry);
+    checkWritable(entry, "Settings entry");
     if (!SETTINGS_TYPES.has(entry.type)) {
       throw unprocessable("Invalid settings type");
     }
@@ -130,28 +113,21 @@ export async function updateDraftSetting(
     if (entry.version !== input.expectedVersion) {
       throw conflict("Settings changed; reload before saving");
     }
+    if (singletonTypes.has(entry.type as ContentType) && !input.enabled) {
+      throw unprocessable(
+        "Required settings must remain enabled; use section-specific controls",
+      );
+    }
 
     const version = entry.version + 1;
-    await tx.content.updateEntryVersion(id, version);
-    const actorEmail = await tx.content.findActorEmail(actor.id);
-    const revision = await tx.content.insertDraftRevision({
-      entryId: id,
+    return persistDraftRevision(
+      tx,
+      actor,
+      entry,
       version,
-      payload,
-      order: input.order,
-      enabled: input.enabled,
-      actorId: actor.id,
-      actorEmail,
-    });
-    await tx.recordAudit(
-      actor.id,
+      { payload, order: input.order, enabled: input.enabled },
       "update-draft-setting",
-      id,
-      null,
-      { revisionId: revision.id, version },
-      actor.ipHash,
     );
-    return { ...entry, version, revision };
   });
 }
 
@@ -162,6 +138,7 @@ export async function publishSetting(
   input: { expectedVersion: number; revisionId?: string },
   action: "publish" | "unpublish" | "rollback",
 ) {
+  await requireSettingsEntry(store, id);
   return publishContent(store, actor, id, input, action);
 }
 
@@ -172,6 +149,7 @@ export async function changeSettingLifecycle(
   expectedVersion: number,
   action: "archive" | "unarchive" | "delete" | "restore",
 ) {
+  await requireSettingsEntry(store, id);
   return changeContentLifecycle(store, actor, id, expectedVersion, action);
 }
 
@@ -180,6 +158,7 @@ export async function settingHistory(
   actor: Actor,
   id: string,
 ) {
+  await requireSettingsEntry(store, id);
   return contentHistory(store, actor, id);
 }
 

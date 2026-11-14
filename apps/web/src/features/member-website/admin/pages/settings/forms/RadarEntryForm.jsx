@@ -150,7 +150,10 @@ export default function RadarEntryForm({
               value={payload.lat ?? ""}
               disabled={locked}
               onChange={(e) =>
-                updateField("lat", e.target.value === "" ? "" : Number(e.target.value))
+                updateField(
+                  "lat",
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
               }
               className="w-full text-xs font-mono bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg px-3 py-2 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
             />
@@ -167,7 +170,10 @@ export default function RadarEntryForm({
               value={payload.lon ?? ""}
               disabled={locked}
               onChange={(e) =>
-                updateField("lon", e.target.value === "" ? "" : Number(e.target.value))
+                updateField(
+                  "lon",
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
               }
               className="w-full text-xs font-mono bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg px-3 py-2 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
             />

@@ -15,7 +15,7 @@ for (const role of ["owner", "editor"]) {
       if (path.endsWith("/admin/invites")) {
         invitations.push(route.request().postDataJSON());
         return invitations.length === 1
-          ? route.fulfill({ status: 503, json: { error: { message: "Please retry" } } })
+          ? route.fulfill({ status: 503, json: { error: "Please retry" } })
           : route.fulfill({ status: 201 });
       }
       return route.fulfill({ json: [] });
@@ -34,7 +34,7 @@ for (const role of ["owner", "editor"]) {
       await dialog.getByLabel("KIIT Email").fill("popup@kiit.ac.in");
       await expect(invite).toBeEnabled();
       await invite.click();
-      await expect(page.getByRole("alert")).toContainText("Member draft saved");
+      await expect(page.getByRole("alert")).toContainText("The member draft was saved.");
       await page.getByRole("button", { name: "Retry access invitation" }).click();
       await expect(page.getByRole("dialog")).not.toBeVisible();
       expect(saves).toBe(1);

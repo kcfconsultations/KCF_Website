@@ -96,8 +96,8 @@ app -> features/{public-website, member-website/{admin, tasks}} -> shared
 
 ### 1. Public content flow (`public-website`)
 
-`AppProviders` mounts `ContentProvider` only on public routes so `/admin` and
-`/tasks` never poll or hydrate public CMS snapshots. The public site boots from
+`AppProviders` excludes `/admin` from `ContentProvider`; `/tasks` currently
+mounts it and may poll the public snapshot. The public site boots from
 a validated generated snapshot (`prepare-content.mjs`), requests fresh
 `/api/v1/public/site` data at runtime, and refreshes on interval and window
 focus while retaining the last valid snapshot across transient network failures.
@@ -123,14 +123,15 @@ Both `AdminApp` and `TasksApp` compose the shared `MemberShell`
      `member` visits `/admin/*` and receives `403`, `useAdminWorkspace` probes
      `GET /api/v1/tasks/me` and redirects `member` accounts cleanly to
      `/tasks/overview`.
-   - `useTasksWorkspace` calls `GET /api/v1/tasks/me` to hydrate the actor,
+   - `useTaskWorkspace` calls `GET /api/v1/tasks/me` to hydrate the actor,
      current `Asia/Kolkata` (`IST`) period month, monthly/lifetime points,
      urgent deliverables, and sidebar badge counts (`actionNeeded`,
      `pendingEvaluationCount`).
 2. **Action execution & polite feedback**:
    - Both workspace hooks delegate mutations and sign-in/sign-out flows through
      `useMemberAuthActions` (`workspace.run(...)`), centralizing busy states,
-     alert banners (`role="alert"`), and status confirmations (`role="status"`).
+     shared success/error toasts. Data-load failures also show a persistent
+     in-page message so missing data is not mistaken for an empty list.
    - In `TasksApp`, mutations specifying `refreshSummary = true` automatically
      re-fetch `/api/v1/tasks/me` so sidebar counters and point totals stay
      synchronized with page-level lists.
@@ -189,18 +190,22 @@ All major section headings utilize a unified architectural underline system:
 
 Each administration screen owns its private components and request actions while
 sharing panel-level helpers from `admin/components/` (`AdminToolbar`,
-`DashboardPanel`, `KeyValueList`, `AdminAvatar`):
+`DashboardPanel`, `KeyValueList`, `AdminAvatar`,
+`AdminEntryActions`, `AdminRevisionHistory`):
 
 ```text
 features/member-website/admin/pages/
   dashboard/       # DashboardPage + 7 DashboardPanel modules + DashboardStats
-  content/         # Collection browser, draft/publish editor, revision history
-  media/           # Signed Cloudinary upload & alt-text workflow
+  content/         # Collection browser, domain forms, draft/publish editor
+  settings/        # Site settings and ticker/radar editors
   inquiries/       # Search, status workflow, and CSV export
   administrators/  # Owner-only invitations and role management
   activity/        # Owner-only immutable audit log
   jobs/            # Owner-only durable outbox monitor & retry
 ```
+
+Media upload is an inline content field shared from `member-website/components/`,
+`hooks/`, and `lib/`. There is no standalone media administration page.
 
 ### Task workspace (`features/member-website/tasks/`)
 

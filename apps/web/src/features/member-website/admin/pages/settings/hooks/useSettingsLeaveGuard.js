@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { requestConfirm } from "../../../../components/confirm.js";
-import { entryDirty } from "../settings-sections.js";
+
+import { entryDirty } from "../../../lib/editor-state.js";
 
 export default function useSettingsLeaveGuard(editorRef, onLeaveGuard) {
   useEffect(() => {

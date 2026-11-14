@@ -86,6 +86,10 @@ cross-importing domain specifics:
 - Announce concise feedback through polite `role="status"` and `role="alert"`
   regions, not every animation frame or quote. Repeated marquee copies are
   hidden from assistive technology.
+- Workspace actions use the shared `AppleToast` for success and error feedback
+  in both themes. When a data request fails before records load, keep a visible
+  in-page error with retry guidance as well as the toast; do not show an empty
+  list as if the request succeeded.
 - Preserve global focus-visible outlines and workspace skip links in
   `apps/web/src/styles/global.css` and `member-website/styles/shell.css`.
 

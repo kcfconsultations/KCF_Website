@@ -63,10 +63,13 @@ retries do not fix the root cause.
 | `media-delete`       | Deletes an abandoned or removed Cloudinary asset | Job completion and provider asset state                   |
 | `inquiry-email`      | Sends administrator or visitor inquiry mail      | Job provider ID and Gmail Sent                            |
 | `admin-invite-email` | Sends an active invitation                       | Job provider ID, Gmail Sent, and invitation state         |
+| `task-assigned-email` | Notifies an active assignee of a new task       | Job provider ID, Gmail Sent, and current assignment state |
+| `task-reviewed-email` | Notifies an assignee of approval or revision   | Job provider ID, Gmail Sent, and current review state     |
 
 Invitation jobs re-check the invitation immediately before delivery. Revoked,
 expired, accepted, or superseded invitations are skipped. An already in-flight
 email cannot be recalled, but a revoked invitation cannot grant access.
+Task mail also checks the current assignee and task state before delivery.
 
 Gmail has no application idempotency key. A crash after Gmail accepts a message
 but before job completion can produce a duplicate on retry. Stable message IDs

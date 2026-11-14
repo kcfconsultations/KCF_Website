@@ -1,9 +1,9 @@
 import React from "react";
 import useSettingsWorkspace from "./hooks/useSettingsWorkspace.js";
 import SettingsNavigation from "./SettingsNavigation.jsx";
-import SettingsEditorPanel from "./SettingsEditorPanel.jsx";
-import SettingsCollection from "./SettingsCollection.jsx";
-import { sectionDescriptions } from "./settings-sections.js";
+import SettingsEditorPanel from "./editor/SettingsEditorPanel.jsx";
+import SettingsCollection from "./collection/SettingsCollection.jsx";
+import { sectionDescriptions } from "./section-presentation.js";
 
 export default function SettingsPage({ isOwner, onLeaveGuard }) {
   const workspace = useSettingsWorkspace({ isOwner, onLeaveGuard });
@@ -42,15 +42,18 @@ export default function SettingsPage({ isOwner, onLeaveGuard }) {
         )}
         {loading ? (
           <p>Loading settings…</p>
-        ) : error && !rows.length ? (
-          null
-        ) : (
+        ) : error && !rows.length ? null : (
           <>
             {section.direct ? (
               directEntry ? (
                 <SettingsEditorPanel
                   editorKey={directEntry.id}
-                  workspace={workspace}
+                  editors={workspace.editors}
+                  section={workspace.section}
+                  patch={workspace.patch}
+                  action={workspace.action}
+                  reload={workspace.reload}
+                  history={workspace.history}
                   isOwner={isOwner}
                 />
               ) : (

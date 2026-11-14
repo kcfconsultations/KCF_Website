@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contentSchemas } from "@kcf/contracts";
-import { memberTemplate } from "../apps/web/src/features/member-website/admin/pages/content/editor-model.js";
-import { memberInvitation } from "../apps/web/src/features/member-website/admin/pages/content/member-invitation.js";
+import { memberTemplate } from "../apps/web/src/features/member-website/admin/pages/content/forms/member/member-model.js";
+import { memberInvitation } from "../apps/web/src/features/member-website/admin/pages/content/forms/member/member-invitation.js";
 import { registerConfirmDispatcher, requestConfirm } from "../apps/web/src/features/member-website/components/confirm.js";
 import { inviteAdministrator } from "../apps/api/src/modules/administrators/administrators.service.ts";
 

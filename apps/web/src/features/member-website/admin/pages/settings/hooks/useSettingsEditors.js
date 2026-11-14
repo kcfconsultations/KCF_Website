@@ -1,6 +1,7 @@
+import { loadEntries, loadRevisions } from "../settings-api.js";
 import { useCallback, useRef, useState } from "react";
-import { api } from "../../../../../../shared/api/client.js";
-import { entryDirty, entryTitle } from "../settings-sections.js";
+import { entryTitle } from "../settings-sections.js";
+import { entryDirty } from "../../../lib/editor-state.js";
 import { makeEditor } from "../settings-model.js";
 import { performSettingsAction } from "../settings-api.js";
 import { requestConfirm } from "../../../../components/confirm.js";
@@ -38,9 +39,7 @@ export default function useSettingsEditors({
         return;
       patch(key, { historyLoading: true, historyError: "" });
       try {
-        const revisions = await api(
-          `/admin/settings/${editor.entry.id}/revisions`,
-        );
+        const revisions = await loadRevisions(editor.entry.id);
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { revisions, historyLoaded: true });
       } catch (failure) {
@@ -92,7 +91,7 @@ export default function useSettingsEditors({
       return;
     patch(key, { busy: true, error: "" });
     try {
-      const entries = await api(entriesUrl);
+      const entries = await loadEntries(entriesUrl);
       const entry = entries.find((row) => row.id === editor.entry.id);
       if (!entry)
         throw new Error("Setting not found. Your local edits have been kept.");

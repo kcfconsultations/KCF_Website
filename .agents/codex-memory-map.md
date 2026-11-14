@@ -1,7 +1,7 @@
 # KCF compact project memory
 
-Reviewed 2026-11-13 against working source based on b887bf8. Existing uncommitted
-member-creation changes were included in analysis, not changed by memory setup.
+Reviewed 2026-11-14 against the current working tree. This describes source and
+documentation, not a deployed release.
 
 - Product: KCF KIIT public site, invitation-only CMS (/admin), internal task and
   contribution-point workspace (/tasks).
@@ -30,6 +30,7 @@ Read only the relevant reference:
 - [Commands, validation and operations](skills/kcf-memory/references/workflows.md)
 - [Maintained documentation](../docs/README.md)
 
-Known gaps to recheck: /tasks still mounts ContentProvider; archive/permanent
-delete and task-state terminology differ from docs; members render while SEO
-still says coming soon. Never repeat the intended behavior as already verified.
+Known gaps to recheck: /tasks still mounts ContentProvider; the members page
+renders while its SEO remains noindex/coming soon; Worker ticker caching and
+job-retry audit behavior need review. Do not infer live provider success from
+local source or checks.

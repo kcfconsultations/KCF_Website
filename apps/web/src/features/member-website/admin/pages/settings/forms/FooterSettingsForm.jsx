@@ -8,7 +8,9 @@ export default function FooterSettingsForm({
   onChange,
   locked = false,
 }) {
-  const contacts = Array.isArray(value.footerContacts) ? value.footerContacts : [];
+  const contacts = Array.isArray(value.footerContacts)
+    ? value.footerContacts
+    : [];
 
   const updateContact = (index, field, val) => {
     const next = contacts.map((item, i) =>
@@ -48,7 +50,9 @@ export default function FooterSettingsForm({
         </div>
 
         <p className="text-xs text-[var(--member-muted)]">
-          Manage dynamic contact rows, links, and operational channels displayed in the website footer. Legal identity, branding, and accreditation notices are statically fixed.
+          Manage dynamic contact rows, links, and operational channels displayed
+          in the website footer. Legal identity, branding, and accreditation
+          notices are statically fixed.
         </p>
 
         {contacts.length === 0 ? (
@@ -82,7 +86,9 @@ export default function FooterSettingsForm({
                       placeholder="e.g. Email"
                       value={contact.label || ""}
                       disabled={locked}
-                      onChange={(e) => updateContact(idx, "label", e.target.value)}
+                      onChange={(e) =>
+                        updateContact(idx, "label", e.target.value)
+                      }
                       className="w-full text-xs font-medium bg-[var(--member-surface)] border border-[var(--member-line)] rounded-md px-2.5 py-1.5 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
                     />
                   </label>
@@ -96,7 +102,9 @@ export default function FooterSettingsForm({
                       placeholder="e.g. kcf.consultations@gmail.com"
                       value={contact.text || ""}
                       disabled={locked}
-                      onChange={(e) => updateContact(idx, "text", e.target.value)}
+                      onChange={(e) =>
+                        updateContact(idx, "text", e.target.value)
+                      }
                       className="w-full text-xs bg-[var(--member-surface)] border border-[var(--member-line)] rounded-md px-2.5 py-1.5 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
                     />
                   </label>
@@ -110,7 +118,9 @@ export default function FooterSettingsForm({
                       placeholder="e.g. /connect or mailto:..."
                       value={contact.url || ""}
                       disabled={locked}
-                      onChange={(e) => updateContact(idx, "url", e.target.value)}
+                      onChange={(e) =>
+                        updateContact(idx, "url", e.target.value)
+                      }
                       className="w-full text-xs bg-[var(--member-surface)] border border-[var(--member-line)] rounded-md px-2.5 py-1.5 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
                     />
                   </label>

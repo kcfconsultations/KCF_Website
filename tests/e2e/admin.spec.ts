@@ -95,9 +95,9 @@ test("admin login preserves protected destinations and OAuth callback URLs", asy
     page.getByRole("button", { name: "Continue with Google" }),
   ).toBeEnabled();
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect.poll(() => callbackURL).toBe(
-    "http://127.0.0.1:5175/admin/content?section=teams",
-  );
+  await expect
+    .poll(() => callbackURL)
+    .toBe("http://127.0.0.1:5175/admin/content?section=teams");
 });
 
 test("authenticated login redirects only to safe registered admin routes", async ({
@@ -347,7 +347,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close navigation menu" }).click();
   await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(page.locator('[data-component="strategic-domains"]')).toBeVisible();
+  await expect(
+    page.locator('[data-component="strategic-domains"]'),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "Finance" }).click();
   await expect(
     page.locator('[data-domain-card="venture-finance"]'),
@@ -383,14 +385,18 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.getByRole("button", { name: "Add member", exact: true }).click();
   await page.getByLabel("name", { exact: true }).fill("Browser Fixture");
   await page.getByLabel("role", { exact: true }).fill("Research Lead");
-  await page.getByRole("button", { name: "Create member", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Create member", exact: true })
+    .click();
   await page.locator("summary").filter({ hasText: "Browser Fixture" }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   await page.goto("/cases");
   await page.locator('[data-part="answer-option"]').first().click();
   await expect(
@@ -433,7 +439,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -450,7 +458,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Meet Our Team." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 async function openContent(page: Page, context: BrowserContext) {
@@ -978,9 +988,6 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await page.keyboard.press("Enter");
   await expect(page.locator("#admin-main")).toBeFocused();
   await db.query(
-    "INSERT INTO media_assets(public_id,url,mime_type,bytes,name,alt,uploader,status) VALUES('kcf/design-fixture','/kcf-logo.png','image/png',100,'KCF brand mark','KCF brand mark','qa-owner','ready')",
-  );
-  await db.query(
     "INSERT INTO inquiries(request_id,name,email,organization,audience,message,consent,source,ip_hash) VALUES($1,'Design Partner','partner@example.com','Research Collective','Partners',$2,true,'browser-test','fixture')",
     [
       randomUUID(),
@@ -997,7 +1004,6 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   const sections = [
     ["dashboard", "Overview"],
     ["content", "Content"],
-    ["media", "Media library"],
     ["inquiries", "Inquiries"],
     ["admins", "Team access"],
     ["audit", "Activity log"],
@@ -1028,45 +1034,6 @@ test("redesigned admin pages support search, safe actions, and responsive layout
       fullPage: true,
     });
   }
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/admin/media");
-  const asset = page
-    .locator(".admin-media-card")
-    .filter({ has: page.getByRole("heading", { name: "KCF brand mark" }) });
-  await page.getByLabel("Search loaded media").fill("no-match");
-  await expect(
-    page.getByRole("heading", { name: "No matching images" }),
-  ).toBeVisible();
-  await page.getByLabel("Search loaded media").fill("brand");
-  await asset.getByRole("button", { name: "Show references" }).click();
-  await expect(
-    asset.getByRole("heading", { name: "Content references" }),
-  ).toBeVisible();
-  await expect(asset.locator(".admin-reference-list")).toContainText(
-    "Site settings",
-  );
-  const imageBounds = await asset
-    .locator(".admin-media-preview img")
-    .boundingBox();
-  const previewBounds = await asset
-    .locator(".admin-media-preview")
-    .boundingBox();
-  expect(imageBounds!.y + imageBounds!.height).toBeLessThanOrEqual(
-    previewBounds!.y + previewBounds!.height,
-  );
-  await asset.getByLabel("Alt text").fill("KCF identity mark");
-  await asset.getByRole("button", { name: "Save metadata" }).click();
-  await expect(page.getByRole("status")).toContainText("Image details saved");
-  await asset
-    .getByRole("button", { name: "Delete unreferenced image" })
-    .click();
-  await page
-    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
-    .click();
-  await expect(asset).toBeVisible();
-  await page.locator(".admin-upload > summary").click();
-  await expect(page.getByLabel("Image", { exact: true })).toBeVisible();
-
   await page.goto("/admin/inquiries");
   await page.getByLabel("Search this inquiry page").fill("Design Partner");
   const inquiry = page.locator(".admin-inquiry");

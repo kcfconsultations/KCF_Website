@@ -1,8 +1,9 @@
-import { api } from "../../../../../../shared/api/client.js";
+import { loadEntries, loadRevisions } from "../content-api.js";
 import React, { useCallback, useRef, useState } from "react";
 
-import { entryDirty, entryTitle } from "../content-sections.js";
-import { makeEditor } from "../editor-model.js";
+import { entryTitle } from "../content-sections.js";
+import { entryDirty } from "../../../lib/editor-state.js";
+import { makeEditor } from "../content-model.js";
 import { performContentAction } from "../content-api.js";
 import { requestConfirm } from "../../../../components/confirm.js";
 import { showToast } from "../../../../components/toast.js";
@@ -42,9 +43,7 @@ export default function useContentEditors({
         return;
       patch(key, { historyLoading: true, historyError: "" });
       try {
-        const revisions = await api(
-          `/admin/content/${editor.entry.id}/revisions`,
-        );
+        const revisions = await loadRevisions(editor.entry.id);
         if (editorRef.current[key]?.entry.version === editor.entry.version)
           patch(key, { revisions, historyLoaded: true });
       } catch (failure) {
@@ -95,7 +94,7 @@ export default function useContentEditors({
       return;
     patch(key, { busy: true, error: "" });
     try {
-      const entries = await api(entriesUrl);
+      const entries = await loadEntries(entriesUrl);
       const entry = entries.find((row) => row.id === editor.entry.id);
       if (!entry)
         throw new Error("Entry not found. Your local edits have been kept.");
@@ -199,8 +198,7 @@ export default function useContentEditors({
         publish: "Latest saved revision published",
         unpublish: "Unpublished",
         rollback: "Revision restored and published",
-        archive:
-          "Entry archived and unpublished from the live website.",
+        archive: "Entry archived and unpublished from the live website.",
         unarchive: "Entry restored to the active workspace",
         restore: "Entry restored to the active workspace",
         delete: "Entry deleted from website and moved to Deleted tab.",

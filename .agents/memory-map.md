@@ -1,10 +1,13 @@
 # KCF architecture and ownership map
 
-Reviewed 2026-11-13 against working source (base commit b887bf8). This is a
+Reviewed 2026-11-14 against the current working tree. This is a
 navigation reference; verify files before modifying behavior. Read
 [requirements and gaps](skills/kcf-memory/references/requirements.md) for known
 differences between documentation and implementation. Code paths below are
 relative to the repository root.
+
+CMS and API module ownership paths below reflect the sprint refactors. The
+source index records the reviewed working tree after the documentation refresh.
 
 ## Runtime and package boundaries
 
@@ -41,7 +44,7 @@ lazy/invocation-scoped and Hyperdrive handles cross-invocation pooling.
    aborts obsolete requests, retains the last good snapshot, and disables event
    anchors when freshness fails. Vite chooses .cache/published-seed.json when it
    exists, otherwise the checked-in public fallback. AppProviders currently
-   excludes only /admin; /tasks isolation remains a documented gap.
+   excludes only /admin; /tasks still mounts the public provider.
 2. CMS editor -> shared API client -> authenticated admin router -> content or
    settings service -> version-checked transaction -> revision + audit + deploy
    outbox job. Runtime content refresh and rebuilt static metadata are separate.
@@ -71,15 +74,15 @@ Module paths below are under apps/api/src/modules/. Route prefixes are
 | auth | Better Auth, invitation checks, middleware, authorization.ts; Google only |
 | administrators | Invitations including bulk member/editor invites, revocation, role/disabled updates; last-owner and self-change protection |
 | audit | Owner-only audit listing; uow.ts provides recordAudit |
-| content | Public site/pages/pillars/cases/member search; draft/publication/history, FIC guard and lifecycle; content.repository.ts owns entries/revisions |
-| settings | site-settings, ticker-config, radar-hotspot routes; reuses content repository and publication/lifecycle services |
+| content | Routes at content root; services/content.service.ts re-exports public, draft and lifecycle services and policy; repositories/content.repository.ts owns entries/revisions |
+| settings | site-settings, ticker-config, radar-hotspot routes; reuses content repository, publication/lifecycle services, editing policy and draft persistence while retaining its own audit actions; ID actions reject non-settings content and singleton drafts must stay enabled |
 | dashboard | Counts, drafts, publications, settings/media/job summaries |
 | health | live, ready (DB ping), release (configured SHA) |
 | inquiries | Validated/deduplicated intake, admin list/export/status/delete |
 | jobs | Claims, retries, cleanup, jobs.handlers.ts provider effects |
 | media | Sign/complete/list/metadata/references/delete |
 | simulators | Rate-limited evaluation against current published revision; 409 if scenario changed |
-| tasks | 15 routes; task/assignment transitions; tasks.reports.service.ts computes monthly KPIs, alerts, drilldown and CSV |
+| tasks | 15 routes at tasks root; services/tasks.service.ts re-exports read, management, assignment and points services; repositories/tasks.repository.ts composes same-session query groups; services/tasks.reports.service.ts computes monthly KPIs, alerts, drilldown and CSV |
 | ticker | Configured watchlist and stale disclosures; market-hours.ts uses NSE/US local weekday session windows |
 
 Technical helpers: http/middleware.ts (origin, credentialed CORS, security,
@@ -106,9 +109,10 @@ Paths in this section are under apps/web/src/features/ unless stated otherwise.
 | Shared workspace | member-website/layout/MemberShell.jsx, MemberSidebar.jsx, MemberTopbar.jsx, MemberWorkspaceFrame.jsx, MemberAuthGate.jsx |
 | Theme/feedback | member-website/styles/palette.css, shell.css, components.css; hooks/useWorkspaceTheme.js, useMemberAuthActions.js; components/AppleToast.jsx, toast.js, ConfirmDialog.jsx, confirm.js |
 | CMS auth/routing | member-website/admin/AdminApp.jsx, hooks/useAdminWorkspace.js, config/navigation.js, config/routes.js, routes/AdminRoutes.jsx |
-| CMS content | member-website/admin/pages/content/ContentPage.jsx, ContentCollection.jsx, editor-model.js, content-sections.js, content-api.js; hooks/useContentWorkspace.js, useContentEditors.js, useContentLeaveGuard.js |
-| Profile editing | member-website/admin/pages/content/MemberEntryForm.jsx, MemberCreateDialog.jsx, member-invitation.js; fields/InlineMediaUpload.jsx; other domain forms in forms/ |
-| Site settings | member-website/admin/pages/settings/SettingsPage.jsx, settings-sections.js, settings-api.js, hooks/, forms/; event/social/footer share site-settings payload |
+| CMS content | member-website/admin/pages/content/ContentPage.jsx; collection/, editor/, forms/, fields/, hooks/; content-model.js owns baselines, content-selectors.js derives records, content-api.js owns requests |
+| Profile editing | member-website/admin/pages/content/forms/member/ owns form, creation dialog, template, slug and invitation rules; hooks/useMemberCreation.js owns save/invite retry; collection/MemberCollection.jsx and member-selectors.js own grouping |
+| Site settings | member-website/admin/pages/settings/SettingsPage.jsx; collection/, editor/, forms/, hooks/; settings-model.js owns section merges; event/social/footer share one site-settings editor |
+| Shared CMS and uploads | admin/components/AdminEntryActions.jsx and AdminRevisionHistory.jsx; admin/lib/editor-state.js and revision-format.js; member-website/components/InlineMediaUpload.jsx -> hooks/useMediaUpload.js -> lib/media-upload.js; upload still requires admin API permissions |
 | Remaining CMS screens | member-website/admin/pages/{dashboard,inquiries,administrators,activity,jobs}/; URL keys for the last three are admins, audit, jobs |
 | Tasks | member-website/tasks/TasksApp.jsx, hooks/useTaskWorkspace.js, config/{navigation,routes}.js, utils/formatters.js |
 | Task screens | member-website/tasks/pages/{overview,my-tasks,reviews,manage,reports}/; private forms/cards/modals stay with their page |
@@ -117,7 +121,8 @@ Paths in this section are under apps/web/src/features/ unless stated otherwise.
 CMS content tabs expose member, team, case-study and simulator-case. Settings tabs
 expose event, social, footer, ticker and radar. This UI partition is not an API-wide
 type restriction: /admin/content without scope can list other types.
-Standalone media is absent from navigation; media API and residual source remain.
+Media upload is an inline content field using shared member-website components,
+hooks and lib. There is no standalone media page; the media API remains active.
 Shared member UI uses --member-* tokens (admin/tasks aliases), light/dark parity,
 native dialogs, explicit labels and focus/reduced-motion conventions. Theme
 preference uses kcf_workspace_theme. Detailed visuals belong in apps/web/README.md
@@ -134,7 +139,7 @@ live in apps/api/db/migrations/. Review both schema and migration SQL for change
 Important uniqueness: type/slug, entry/version, one published revision per entry,
 task/assignee, and one non-null assignment ledger award. Permanent content delete
 cascades revision history. Soft delete/archive removes publication; restoring
-does not automatically republish. See requirements for documentation drift.
+does not automatically republish. See requirements for remaining product gaps.
 
 Contracts are domain modules exported by packages/contracts/src/index.ts:
 content.contracts.ts (14 content types and public sanitization),

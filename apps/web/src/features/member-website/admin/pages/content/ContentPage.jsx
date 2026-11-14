@@ -1,10 +1,10 @@
 import React from "react";
-import MemberCreateDialog from "./MemberCreateDialog.jsx";
+import MemberCreateDialog from "./forms/member/MemberCreateDialog.jsx";
 
 import useContentWorkspace from "./hooks/useContentWorkspace.js";
 import ContentNavigation from "./ContentNavigation.jsx";
-import ContentEditorPanel from "./ContentEditorPanel.jsx";
-import ContentCollection from "./ContentCollection.jsx";
+import ContentEditorPanel from "./editor/ContentEditorPanel.jsx";
+import ContentCollection from "./collection/ContentCollection.jsx";
 import { sectionDescriptions } from "./section-presentation.js";
 export default function ContentPage({ isOwner, onLeaveGuard }) {
   const workspace = useContentWorkspace({ isOwner, onLeaveGuard });
@@ -21,7 +21,9 @@ export default function ContentPage({ isOwner, onLeaveGuard }) {
   } = workspace;
   return (
     <div className="admin-content content-workspace">
-      {workspace.memberModalKey && <MemberCreateDialog workspace={workspace} isOwner={isOwner} />}
+      {workspace.memberModalKey && (
+        <MemberCreateDialog workspace={workspace} isOwner={isOwner} />
+      )}
       <ContentNavigation
         sectionKey={sectionKey}
         creating={creating}
@@ -43,15 +45,20 @@ export default function ContentPage({ isOwner, onLeaveGuard }) {
         )}
         {loading ? (
           <p>Loading content…</p>
-        ) : error && !rows.length ? (
-          null
-        ) : (
+        ) : error && !rows.length ? null : (
           <>
             {section.direct ? (
               directEntry ? (
                 <ContentEditorPanel
                   editorKey={directEntry.id}
-                  workspace={workspace}
+                  editors={workspace.editors}
+                  section={workspace.section}
+                  media={workspace.media}
+                  rows={workspace.rows}
+                  patch={workspace.patch}
+                  action={workspace.action}
+                  reload={workspace.reload}
+                  history={workspace.history}
                   isOwner={isOwner}
                 />
               ) : (

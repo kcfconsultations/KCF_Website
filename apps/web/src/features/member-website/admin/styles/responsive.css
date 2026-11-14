@@ -12,9 +12,6 @@
     gap: 5px;
     align-items: flex-end;
   }
-  .kcf-admin .admin-media-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 1000px) {
@@ -127,21 +124,6 @@
   .kcf-admin .content-view-switch button {
     padding-inline: 9px;
     font-size: 10px;
-  }
-  .kcf-admin .admin-media-grid {
-    grid-template-columns: 1fr;
-  }
-  .kcf-admin .admin-form-grid {
-    grid-template-columns: 1fr;
-  }
-  .kcf-admin .admin-disclosure-hint {
-    display: none;
-  }
-  .kcf-admin .admin-upload > summary {
-    padding: 20px;
-  }
-  .kcf-admin .admin-upload form {
-    padding-inline: 18px;
   }
   .kcf-admin .admin-inquiry,
   .kcf-admin .admin-inquiry.is-new {

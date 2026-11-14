@@ -20,7 +20,7 @@ import {
   published,
   publishContent,
   saveContent,
-} from "../apps/api/src/modules/content/content.service.js";
+} from "../apps/api/src/modules/content/services/content.service.js";
 import { dashboard } from "../apps/api/src/modules/dashboard/dashboard.service.js";
 import records from "../apps/api/src/db/seed-content.json" with { type: "json" };
 

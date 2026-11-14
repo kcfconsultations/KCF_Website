@@ -1,5 +1,11 @@
 import React from "react";
-import { Share2, PanelBottom, TrendingUp, Compass, Sparkles } from "lucide-react";
+import {
+  Share2,
+  PanelBottom,
+  TrendingUp,
+  Compass,
+  Sparkles,
+} from "lucide-react";
 import { settingsSections } from "./settings-sections.js";
 
 const settingsIcons = {

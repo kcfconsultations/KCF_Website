@@ -17,7 +17,7 @@ import {
   publishContent,
   searchPublicMembers,
   updateDraftContent,
-} from "./content.service.js";
+} from "./services/content.service.js";
 
 const lifecycleBodySchema = z.strictObject({
   expectedVersion: z.number().int().positive(),

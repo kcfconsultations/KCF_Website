@@ -1,21 +1,12 @@
+import { sectionFields, mergeSection } from "../apps/web/src/features/member-website/admin/pages/settings/settings-model.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import seed from "../apps/api/src/db/seed-content.json" with { type: "json" };
-import {
-  editableCollections,
-  contentSections,
-  entryDirty,
-  entryChanged,
-  editableEntry,
-  entryStatus,
-  entryTitle,
-} from "../apps/web/src/features/member-website/admin/pages/content/content-sections.js";
-import {
-  settingsSections,
-  sectionFields,
-  mergeSection,
-  entryDirty as settingsEntryDirty,
-} from "../apps/web/src/features/member-website/admin/pages/settings/settings-sections.js";
+import { editableCollections, contentSections, entryStatus, entryTitle } from "../apps/web/src/features/member-website/admin/pages/content/content-sections.js";
+import { entryDirty, entryChanged } from "../apps/web/src/features/member-website/admin/lib/editor-state.js";
+import { editableEntry } from "../apps/web/src/features/member-website/admin/pages/content/content-model.js";
+import { settingsSections } from "../apps/web/src/features/member-website/admin/pages/settings/settings-sections.js";
+import { entryDirty as settingsEntryDirty } from "../apps/web/src/features/member-website/admin/lib/editor-state.js";
 import { socialLinks } from "../apps/web/src/features/public-website/lib/social-links.js";
 import { createStructuredData } from "../apps/web/src/features/public-website/lib/seo.js";
 import { resolvePublicContent } from "../apps/web/src/features/public-website/content/static-content.js";

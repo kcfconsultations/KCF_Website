@@ -48,6 +48,20 @@ such as HTTP composition (`apps/api/src/http/`), `UnitOfWork` wiring
 configuration, provider transports, and technical utilities remain in shared
 layers.
 
+The content module keeps routes at its root and `services/content.service.ts`
+as its stable service entrypoint. Draft writes, publication and lifecycle
+changes, public reads, and editing policy live
+in separate domain-prefixed files. Settings shares the draft persistence helper
+and editing policy while retaining its own validation and audit actions. The
+settings API checks entry type before history, publication, or lifecycle actions
+so settings routes cannot operate on content entries. Required singleton
+settings also remain enabled when drafts are saved. The tasks module likewise
+keeps routes at its root and `services/tasks.service.ts` and
+`repositories/tasks.repository.ts` as entrypoints; management, assignment,
+points, read, and report operations are grouped in focused files. Repository
+factories all receive the same `Queryable` from the current UnitOfWork scope,
+including inside transactions.
+
 The web application divides into two top-level feature domains under
 `apps/web/src/features/`:
 
@@ -58,14 +72,15 @@ The web application divides into two top-level feature domains under
   and a three-tier component hierarchy serving `member-website/admin/` (`/admin`)
   and `member-website/tasks/` (`/tasks`).
 
-`AppProviders.jsx` mounts `ContentProvider` only on public routes so member
-workspaces never hydrate or poll public CMS snapshots.
+`AppProviders.jsx` excludes `/admin` from `ContentProvider`. The `/tasks`
+workspace currently mounts the public content provider and therefore can poll
+the public snapshot while open.
 
 ```mermaid
 flowchart TD
   Router["App.jsx + AppProviders.jsx"] -->|"Public routes"| Public["features/public-website (ContentProvider -> /api/v1/public/*)"]
   Router -->|"/admin/*"| Admin["member-website/admin (useAdminWorkspace -> /api/v1/admin/*)"]
-  Router -->|"/tasks/*"| Tasks["member-website/tasks (useTasksWorkspace -> /api/v1/tasks/*)"]
+  Router -->|"/tasks/*"| Tasks["member-website/tasks (useTaskWorkspace -> /api/v1/tasks/*)"]
   Admin -->|"403 + active member session"| Tasks
 ```
 
@@ -170,12 +185,13 @@ state belong to revisions, preventing draft metadata from leaking publicly.
 
 Archive and delete are separate operations:
 
-- archive removes an entry from the active administration view but does not
-  unpublish it;
-- restore returns it to the active workspace;
-- owner-only deletion unpublishes the entry while retaining read-only revision
-  history and reserving its slug; and
-- individual revisions are never deleted through the application.
+- archive removes an entry from the active administration view and unpublishes
+  its live revision; unarchive returns it to editing without republishing;
+- the first owner-only delete removes publication but retains read-only history
+  and the slug; owner restore returns it to editing without republishing;
+- a second owner-only delete permanently removes the entry and cascades its
+  revision history; and
+- individual revisions have no separate deletion endpoint.
 
 ## Task workspace and IST point ledger flow
 
@@ -190,16 +206,16 @@ and `apps/web/src/features/member-website/tasks`:
    - On-time submissions on instant jobs immediately transition to `completed`
      and record `+max_points` in `point_ledger`.
    - Late submissions on instant jobs (`late_fallback = true`) and all
-     submissions on evaluatory jobs enter `submitted` status for review.
+     submissions on evaluatory jobs enter `pending_evaluation` for review.
 3. **Evaluation & manual adjustments**: Task creators and owners evaluate
    queued deliverables (`approve` allocates `0..max_points` and writes an
-   immutable `point_ledger` entry; `request_changes` returns the assignment to
-   `changes_requested`). Owners may also record audited bonus or deduction
+   immutable `point_ledger` entry; `request_revision` returns the assignment to
+   `revision_requested`). Owners may also record audited bonus or deduction
    entries (`POST /api/v1/tasks/points/adjust`).
-4. **IST period attribution & reporting**: Every ledger entry and monthly KPI
-   report (`GET /api/v1/tasks/reports/monthly`) buckets timestamps by
-   `Asia/Kolkata` (`UTC+05:30`) `YYYY-MM` period months so club deadlines and
-   monthly leaderboards align with local IST midnight boundaries.
+4. **IST period attribution & reporting**: Task awards use the first submission
+   timestamp's `Asia/Kolkata` (`UTC+05:30`) `YYYY-MM` month even when review
+   happens later. Manual adjustments use the selected month. Monthly reports
+   (`GET /api/v1/tasks/reports/monthly`) aggregate those ledger entries.
 
 ## Managed content
 
@@ -271,3 +287,28 @@ Changes must preserve these boundaries:
 6. Scheduled recovery does not depend on a continuously running Node process.
 7. Local verification, Worker dry runs, and provider smoke tests are reported as
    different levels of evidence.
+
+## CMS frontend module ownership
+
+Content and settings keep their route entrypoints in `admin/pages/content` and
+`admin/pages/settings`. Both use `collection/` for lists, `editor/` for editor
+composition, `forms/` for domain fields, and `hooks/` for state orchestration.
+Page-local `*-api.js` modules own endpoint calls; `*-model.js` modules own editor
+baselines and payload transformations; `*-selectors.js` modules derive records.
+Settings event, social, and footer forms share one editor keyed by the underlying
+site-settings entry ID, preserving unrelated and unsaved fields across sections.
+
+Identical publication actions and revision history belong to `admin/components`;
+their shared pure helpers belong to `admin/lib`. Domain forms and editor hooks
+remain page-owned. Content member grouping lives in its collection selectors,
+while member creation coordinates profile save and optional invitation separately.
+
+Reusable image uploads live at the member-website root: `InlineMediaUpload` uses
+`useMediaUpload` and `lib/media-upload.js`. The service validates the shared media
+contract, signs the request, uploads to Cloudinary, and returns the server-verified
+completed asset. It performs no UI notifications. The field owns feedback and
+accepts label, disabled state, alt/caption, preview ratio/description and success
+message options. Removing a field value does not delete an asset. Existing admin
+authorization remains required; sharing the component does not grant task members
+upload permissions. Media management is embedded in content editing rather than
+exposed as a standalone admin page.

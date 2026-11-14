@@ -60,3 +60,12 @@ export async function performContentAction(
 
   return saved;
 }
+
+export const loadEntries = (url) => api(url);
+export const loadRevisions = (id) => api(`/admin/content/${id}/revisions`);
+export const loadTemplates = () => api("/admin/templates");
+export const inviteMember = (email, role) =>
+  api("/admin/invites", {
+    method: "POST",
+    body: JSON.stringify({ email, role, rejectPending: true }),
+  });

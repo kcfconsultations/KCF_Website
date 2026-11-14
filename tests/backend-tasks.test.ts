@@ -14,11 +14,11 @@ import {
   getMyPointHistory,
   getMyWorkspaceSummary,
   submitAssignment,
-} from "../apps/api/src/modules/tasks/tasks.service.js";
+} from "../apps/api/src/modules/tasks/services/tasks.service.js";
 import {
   getMemberMonthlyDetail,
   getMonthlyPerformanceReport,
-} from "../apps/api/src/modules/tasks/tasks.reports.service.js";
+} from "../apps/api/src/modules/tasks/services/tasks.reports.service.js";
 import {
   createDatabase,
   HttpError,

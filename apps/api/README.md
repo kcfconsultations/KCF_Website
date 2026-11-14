@@ -55,14 +55,15 @@ src/
     administrators/   (administrators.routes.ts, administrators.service.ts, administrators.repository.ts)
     audit/            (audit.routes.ts, audit.service.ts, audit.repository.ts)
     auth/             (auth.routes.ts, auth.service.ts, auth.repository.ts, auth.middleware.ts, authorization.ts, auth.types.ts)
-    content/          (content.routes.ts, content.service.ts, content.repository.ts)
+    content/          (content.routes.ts, services/, repositories/)
     dashboard/        (dashboard.routes.ts, dashboard.service.ts, dashboard.repository.ts)
     health/           (health.routes.ts, health.service.ts)
     inquiries/        (inquiries.routes.ts, inquiries.service.ts, inquiries.repository.ts)
     jobs/             (jobs.routes.ts, jobs.service.ts, jobs.repository.ts, jobs.handlers.ts)
     media/            (media.routes.ts, media.service.ts, media.repository.ts)
+    settings/         (settings.routes.ts, settings.service.ts; uses content persistence)
     simulators/       (simulators.routes.ts, simulators.service.ts)
-    tasks/            (tasks.routes.ts, tasks.service.ts, tasks.reports.service.ts, tasks.repository.ts)
+    tasks/            (tasks.routes.ts, services/, repositories/)
     ticker/           (ticker.routes.ts, ticker.service.ts, market-hours.ts)
   integrations/
     cloudinary.ts
@@ -81,7 +82,9 @@ Business modules use strict feature cohesion with uniform naming:
 - Top-level HTTP route-group composers in `src/http/` use `*.router.ts`.
 - Every feature module in `src/modules/<feature>/` uses `<feature>.routes.ts`,
   `<feature>.service.ts`, and (when the module owns persistence)
-  `<feature>.repository.ts`.
+  `<feature>.repository.ts`. Content and tasks keep routes at the feature root
+  and group their service and repository files under `services/` and
+  `repositories/`.
 - Runtime Worker code lives under `src/`, while SQL migrations (`db/migrations`)
   and Node/CI-only operational scripts (`scripts/`) sit outside `src/`.
 

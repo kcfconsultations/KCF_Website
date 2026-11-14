@@ -19,7 +19,7 @@ import {
 import {
   createDrizzleContentRepository,
   type ContentRepository,
-} from "./modules/content/content.repository.js";
+} from "./modules/content/repositories/content.repository.js";
 import {
   createDrizzleDashboardRepository,
   type DashboardRepository,
@@ -39,7 +39,7 @@ import {
 import {
   createDrizzleTasksRepository,
   type TasksRepository,
-} from "./modules/tasks/tasks.repository.js";
+} from "./modules/tasks/repositories/tasks.repository.js";
 import {
   createDrizzleSecurityRepository,
   type SecurityRepository,

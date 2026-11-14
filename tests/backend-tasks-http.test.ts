@@ -5,17 +5,17 @@ import request from "supertest";
 import { createApp } from "../apps/api/src/app.node.js";
 import { config } from "../apps/api/src/config/env.js";
 import type { AuthAdapter } from "../apps/api/src/modules/auth/auth.types.js";
-import { exportMonthlyReportCsv } from "../apps/api/src/modules/tasks/tasks.reports.service.js";
+import { exportMonthlyReportCsv } from "../apps/api/src/modules/tasks/services/tasks.reports.service.js";
 import type {
   PointLedgerRecord,
   TaskAssignmentRecord,
   TaskRecord,
   TasksRepository,
-} from "../apps/api/src/modules/tasks/tasks.repository.js";
+} from "../apps/api/src/modules/tasks/repositories/tasks.repository.js";
 import {
   evaluateAssignment,
   submitAssignment,
-} from "../apps/api/src/modules/tasks/tasks.service.js";
+} from "../apps/api/src/modules/tasks/services/tasks.service.js";
 import { HttpError } from "../apps/api/src/shared/errors.js";
 import type { TransactionalScope, UnitOfWork } from "../apps/api/src/uow.js";
 import { DatabaseUniqueViolationError } from "../apps/api/src/db/index.js";

@@ -103,7 +103,7 @@ bypass.
 
 Browser coverage includes content publication, event-action enablement, member
 visibility, simulator evaluation, inquiry management, administrative
-permissions, media workflows, invitation lifecycle, job retry, dedicated login
+permissions, inline media upload retries, invitation lifecycle, job retry, dedicated login
 routing, validated OAuth return targets, sign-out return preservation, session
 rejection, unsaved-work protection, and mobile overflow.
 
@@ -161,8 +161,11 @@ controlled accounts and data.
 - Concurrent stale saves produce a conflict.
 - Writer and publisher attribution remain distinct in history and absent from
   public payloads.
-- Archive does not unpublish; restore re-enables editing.
-- Owner deletion removes public content while retaining read-only history.
+- Archive removes the live publication; unarchive re-enables editing without
+  republishing.
+- The first owner deletion removes public content while retaining read-only
+  history; a second deletion permanently removes the entry and its revisions.
+- Restoring a deleted entry re-enables editing without republishing.
 - Publishing triggers runtime content refresh and queued static metadata update.
 
 ### Public behavior
@@ -182,6 +185,8 @@ controlled accounts and data.
 
 ### Media
 
+- Inline upload failures preserve the prior field value and allow the same file
+  to be retried.
 - JPEG, PNG, WebP, and AVIF uploads complete and metadata is verified.
 - SVG and files over 10 MB are rejected.
 - Publication requires alt text where media is used.

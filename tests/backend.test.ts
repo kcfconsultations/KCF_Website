@@ -27,7 +27,7 @@ import {
   publishContent,
   published,
   checkMedia,
-} from "../apps/api/src/modules/content/content.service.js";
+} from "../apps/api/src/modules/content/services/content.service.js";
 import {
   deleteMedia,
   signUpload,
@@ -790,6 +790,7 @@ test("concurrent saves serialize and invalid publication leaves the prior revisi
     1,
   );
   const page = (await published(db, "page")).find((p) => p.slug === "members");
+  assert.ok(page);
   await assert.rejects(
     () =>
       saveContent(

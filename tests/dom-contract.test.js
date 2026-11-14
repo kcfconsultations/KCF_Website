@@ -44,6 +44,39 @@ async function renderAppAt(pathname) {
   );
 }
 
+test("extracted CMS forms render their populated domain controls", async () => {
+  for (const [type, form, expected] of [
+    ["case-study", "case/CaseEntryForm", "Measured Outcomes"],
+    [
+      "simulator-case",
+      "simulator/SimulatorEntryForm",
+      "Simulation Decision Hierarchy",
+    ],
+    ["member", "member/MemberEntryForm", "Skills &amp; Competencies"],
+  ]) {
+    const entry =
+      type === "member"
+        ? {
+            type,
+            slug: "member",
+            order: 0,
+            payload: {
+              name: "Member",
+              skills: ["Analysis"],
+              projectCredits: ["Project"],
+              placements: [],
+            },
+          }
+        : seed.find((item) => item.type === type);
+    assert.ok(entry, `Missing ${type} fixture`);
+    const markup = await render(
+      `features/member-website/admin/pages/content/forms/${form}`,
+      { entry, onChange() {}, onAction() {} },
+    );
+    assert.ok(markup.includes(expected));
+  }
+});
+
 function checkReferences(markup) {
   const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "IDs must be unique");
@@ -104,9 +137,7 @@ test("admin login renders without public navigation or intro screens", async () 
 });
 
 test("pillar cards expose four named native dialog triggers", async () => {
-  const markup = await render(
-    "features/public-website/pages/home/PillarsGrid",
-  );
+  const markup = await render("features/public-website/pages/home/PillarsGrid");
   assert.equal((markup.match(/<article\b/g) || []).length, 4);
   assert.equal((markup.match(/aria-haspopup="dialog"/g) || []).length, 4);
   assert.equal((markup.match(/data-part="open-details"/g) || []).length, 4);
@@ -388,10 +419,10 @@ test("shared RedirectLink and Button primitives expose semantic variants and dir
   const rowLink = await render(
     "features/member-website/components/RedirectLink",
     {
-      to: "/admin/media",
+      to: "/admin/content",
       variant: "row",
       arrow: "external",
-      children: "Upload an image",
+      children: "Manage content",
     },
   );
   assert.match(rowLink, /member-redirect-row/);
@@ -449,7 +480,10 @@ test("three-tier member-website components preserve admin, task, and accessibili
     {
       headingId: "panel-demo",
       title: "Published settings",
-      footerLink: { to: "/admin/content/site-settings", label: "Edit settings" },
+      footerLink: {
+        to: "/admin/content/site-settings",
+        label: "Edit settings",
+      },
       children: "Panel body",
     },
   );

@@ -79,9 +79,9 @@ All workspace tokens live in `apps/web/src/features/member-website/styles/palett
    - **Redirect Links (`RedirectLink.jsx`)**: Variants `accent`, `ink`, `row`, and `pill` with smooth `color` + `text-decoration-color` transitions and directional arrow nudges (`translateX(2.5px)` or `translate(2px, -2px)`).
    - **Buttons (`Button.jsx`)**: Variants `default` (neutral surface → `--member-tint` + `--member-accent-border` + `--member-link-hover` text on hover), `primary`, `secondary`, and `danger`.
    - **KPI & Metric Cards (`StatCard.jsx`)**: Shared `.member-stat-card` supporting `<Link>` cards (`to`) in Admin Overview and `<article>` KPI cards (`attention`, `danger`) in Tasks.
-   - **Shared Controls & Feedback**: `Badge`, `EmptyState`, `FilterPills`, `LoadingState`, `ModalDialog`, `PageHeading`, `Pagination`, `PanelHeading`, `SearchField`, `StatusFilter`, and `WorkspaceThemeToggle`.
+   - **Shared Controls & Feedback**: `AppleToast`, `Badge`, `ConfirmDialog`, `EmptyState`, `FilterPills`, `InlineMediaUpload`, `LoadFailureState`, `LoadingState`, `ModalDialog`, `PageHeading`, `Pagination`, `PanelHeading`, `SearchField`, `StatusFilter`, and `WorkspaceThemeToggle`.
 2. **Tier 2 — Admin Shared (`member-website/admin/components/`)**:
-   - `AdminToolbar`, `DashboardPanel`, `KeyValueList`, and `AdminAvatar`.
+   - `AdminToolbar`, `AdminRevisionHistory`, `AdminEntryActions`, `DashboardPanel`, `KeyValueList`, and `AdminAvatar`.
 3. **Tier 3 — Tasks Shared (`member-website/tasks/components/`)**:
    - `TaskCard`, `AllocationModeBadge`, `AssigneePicker`, `InstantAllocationSwitch`, `LedgerItem`, `PointsPill`, `ProofLinkPills`, and `SubmissionPreview`.
 

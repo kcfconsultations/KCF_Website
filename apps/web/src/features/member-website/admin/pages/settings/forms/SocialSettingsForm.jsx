@@ -47,7 +47,8 @@ export default function SocialSettingsForm({
               Official Corporate & Social Channels
             </h4>
             <p className="text-[11px] font-mono text-[var(--member-muted)] mt-0.5">
-              Configures social media links rendered across global navbar, contact cards, and footer
+              Configures social media links rendered across global navbar,
+              contact cards, and footer
             </p>
           </div>
           <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-[var(--member-surface-elevated)] border border-[var(--member-line)] text-[var(--member-ink)]">
@@ -103,7 +104,9 @@ export default function SocialSettingsForm({
                           placeholder="https://..."
                           value={link.url || ""}
                           disabled={locked}
-                          onChange={(e) => updateLink(idx, "url", e.target.value)}
+                          onChange={(e) =>
+                            updateLink(idx, "url", e.target.value)
+                          }
                           className="w-full text-xs bg-[var(--member-surface)] border border-[var(--member-line)] rounded-md pl-2.5 pr-8 py-1.5 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none"
                         />
                         {link.url && (

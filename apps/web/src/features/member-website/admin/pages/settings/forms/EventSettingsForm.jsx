@@ -23,7 +23,9 @@ export default function EventSettingsForm({
               Enable button
             </span>
             <span className="text-[11px] text-[var(--member-muted)]">
-              {value.enabled ? "Active on public pages" : "Hidden from public pages"}
+              {value.enabled
+                ? "Active on public pages"
+                : "Hidden from public pages"}
             </span>
           </div>
 

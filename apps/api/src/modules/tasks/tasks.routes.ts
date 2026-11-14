@@ -10,7 +10,7 @@ import {
   exportMonthlyReportCsv,
   getMemberMonthlyDetail,
   getMonthlyPerformanceReport,
-} from "./tasks.reports.service.js";
+} from "./services/tasks.reports.service.js";
 import {
   adjustMemberPoints,
   createTask,
@@ -24,7 +24,7 @@ import {
   listPendingEvaluations,
   submitAssignment,
   updateTask,
-} from "./tasks.service.js";
+} from "./services/tasks.service.js";
 
 const filterQuerySchema = z
   .enum(["all", "action", "waiting", "completed"])

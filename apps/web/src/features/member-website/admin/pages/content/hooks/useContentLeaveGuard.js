@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { requestConfirm } from "../../../../components/confirm.js";
-import { entryDirty } from "../content-sections.js";
+
+import { entryDirty } from "../../../lib/editor-state.js";
 
 export default function useContentLeaveGuard(editorRef, onLeaveGuard) {
   // Protect native reload/close and browser Back/Forward; shell links use the same guard.

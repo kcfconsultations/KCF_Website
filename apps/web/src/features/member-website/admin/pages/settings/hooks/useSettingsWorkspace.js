@@ -1,8 +1,9 @@
+import useSettingsData from "./useSettingsData.js";
+import { selectRecords } from "../settings-selectors.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../../../../../../shared/api/client.js";
-import { entryTitle, settingsSections } from "../settings-sections.js";
-import { makeEditor, recordView } from "../settings-model.js";
+import { settingsSections } from "../settings-sections.js";
+import { makeEditor } from "../settings-model.js";
 import useSettingsEditors from "./useSettingsEditors.js";
 import useSettingsLeaveGuard from "./useSettingsLeaveGuard.js";
 import { showToast } from "../../../../components/toast.js";
@@ -28,6 +29,7 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     ? "/admin/settings?includeDeleted=true"
     : "/admin/settings";
   const mounted = useRef(true);
+  const isMounted = useCallback(() => mounted.current, []);
   const section = settingsSections.find((item) => item.key === sectionKey);
 
   const editorState = useSettingsEditors({
@@ -41,28 +43,13 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
   const { editors, editorRef, updateEditors, openEditor } = editorState;
   useSettingsLeaveGuard(editorRef, onLeaveGuard);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const entries = await api(entriesUrl);
-      if (mounted.current) {
-        setRows(entries);
-      }
-    } catch (failure) {
-      if (mounted.current) {
-        setError(failure.message);
-        showToast({
-          type: "error",
-          title: "Settings data could not be loaded",
-          message: failure.message,
-        });
-      }
-    } finally {
-      if (mounted.current) setLoading(false);
-    }
-  }, [entriesUrl]);
-
+  const load = useSettingsData({
+    isMounted,
+    entriesUrl,
+    setLoading,
+    setError,
+    setRows,
+  });
   useEffect(() => {
     mounted.current = true;
     void load();
@@ -143,38 +130,14 @@ export default function useSettingsWorkspace({ isOwner, onLeaveGuard }) {
     }
   }
 
-  const records = rows
-    .filter((row) => row.type === section?.type)
-    .map((entry) => {
-      const key =
-        Object.keys(editors).find(
-          (k) => editors[k]?.entry?.id === entry.id,
-        ) || entry.id;
-      return { key, entry: editors[key]?.entry || entry };
-    });
-  records.push(
-    ...Object.entries(editors)
-      .filter(
-        ([, editor]) =>
-          editor?.entry &&
-          !editor.entry.id &&
-          editor.entry.type === section?.type,
-      )
-      .map(([key, editor]) => ({ key, entry: editor.entry })),
-  );
-  records.sort(
-    (a, b) =>
-      a.entry.order - b.entry.order || a.entry.slug.localeCompare(b.entry.slug),
-  );
-
-  const visibleRecords = records.filter(
-    ({ key, entry }) =>
-      recordView(entry) === view &&
-      (expanded[key] ||
-        `${entryTitle(entry)} ${entry.slug || ""}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())),
-  );
+  const { records, visibleRecords } = selectRecords({
+    rows,
+    editors,
+    section,
+    view,
+    expanded,
+    query,
+  });
 
   return {
     ...editorState,

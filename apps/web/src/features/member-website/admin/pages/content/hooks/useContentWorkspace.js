@@ -1,9 +1,12 @@
-import { api } from "../../../../../../shared/api/client.js";
+import { loadTemplates } from "../content-api.js";
+import useContentData from "./useContentData.js";
+import { selectRecords } from "../content-selectors.js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { contentSections, entryTitle } from "../content-sections.js";
-import { memberTemplate, makeEditor, recordView } from "../editor-model.js";
+import { contentSections } from "../content-sections.js";
+import { makeEditor } from "../content-model.js";
+import { memberTemplate } from "../forms/member/member-model.js";
 import useContentEditors from "./useContentEditors.js";
 import useContentLeaveGuard from "./useContentLeaveGuard.js";
 import { showToast } from "../../../../components/toast.js";
@@ -31,6 +34,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     ? "/admin/content?includeDeleted=true"
     : "/admin/content";
   const mounted = useRef(true);
+  const isMounted = useCallback(() => mounted.current, []);
   const section = contentSections.find((item) => item.key === sectionKey);
 
   const editorState = useContentEditors({
@@ -43,31 +47,14 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
   });
   const { editors, editorRef, updateEditors, openEditor } = editorState;
   useContentLeaveGuard(editorRef, onLeaveGuard);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [entries, assets] = await Promise.all([
-        api(entriesUrl),
-        api("/admin/media"),
-      ]);
-      if (mounted.current) {
-        setRows(entries);
-        setMedia(assets);
-      }
-    } catch (failure) {
-      if (mounted.current) {
-        setError(failure.message);
-        showToast({
-          type: "error",
-          title: "Content data could not be loaded",
-          message: failure.message,
-        });
-      }
-    } finally {
-      if (mounted.current) setLoading(false);
-    }
-  }, [entriesUrl]);
+  const load = useContentData({
+    isMounted,
+    entriesUrl,
+    setLoading,
+    setError,
+    setRows,
+    setMedia,
+  });
   useEffect(() => {
     mounted.current = true;
     void Promise.resolve().then(load);
@@ -91,7 +78,7 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     setCreating(true);
     setError("");
     try {
-      const templates = await api("/admin/templates");
+      const templates = await loadTemplates();
       const key = "new-" + crypto.randomUUID();
       const entry = {
         type: section.type,
@@ -133,38 +120,15 @@ export default function useContentWorkspace({ isOwner, onLeaveGuard }) {
     }
   }
 
-  const records = rows
-    .filter((row) => row.type === section.type)
-    .map((entry) => {
-      const key =
-        Object.keys(editors).find(
-          (key) => editors[key]?.entry?.id === entry.id,
-        ) || entry.id;
-      return { key, entry: editors[key]?.entry || entry };
-    });
-  records.push(
-    ...Object.entries(editors)
-      .filter(
-        ([, editor]) =>
-          editor?.entry &&
-          !editor.entry.id &&
-          editor.entry.type === section.type,
-      )
-      .map(([key, editor]) => ({ key, entry: editor.entry })),
-  );
-  records.sort(
-    (a, b) =>
-      a.entry.order - b.entry.order || a.entry.slug.localeCompare(b.entry.slug),
-  );
-  const visibleRecords = records.filter(
-    ({ key, entry }) =>
-      key !== memberModalKey && recordView(entry) === view &&
-      (expanded[key] ||
-        `${entryTitle(entry)} ${entry.slug}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())),
-  );
-
+  const { records, visibleRecords } = selectRecords({
+    rows,
+    editors,
+    section,
+    view,
+    expanded,
+    query,
+    memberModalKey,
+  });
   function selectSection(key) {
     if (sectionKey === key) return;
     setSectionKey(key);

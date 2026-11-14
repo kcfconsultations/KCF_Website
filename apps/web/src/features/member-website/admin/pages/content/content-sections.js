@@ -22,47 +22,6 @@ export const contentSections = [
   },
 ];
 
-export function editableEntry(entry) {
-  const copy = structuredClone(entry);
-  if (copy.type === "case-study") copy.payload = { cover: "", ...copy.payload };
-  return copy;
-}
-
-export function entryDirty(editor) {
-  if (!editor?.entry || !editor?.baseline) return false;
-  return (
-    !editor.entry.id ||
-    JSON.stringify({
-      payload: editor.entry.payload,
-      order: editor.entry.order,
-      enabled: editor.entry.enabled,
-    }) !==
-      JSON.stringify({
-        payload: editor.baseline.payload,
-        order: editor.baseline.order,
-        enabled: editor.baseline.enabled,
-      })
-  );
-}
-
-export function entryChanged(editor) {
-  if (!editor?.entry || !editor?.baseline) return false;
-  return (
-    JSON.stringify({
-      payload: editor.entry.payload,
-      order: editor.entry.order,
-      slug: editor.entry.slug,
-      enabled: editor.entry.enabled,
-    }) !==
-    JSON.stringify({
-      payload: editor.baseline.payload,
-      order: editor.baseline.order,
-      slug: editor.baseline.slug,
-      enabled: editor.baseline.enabled,
-    })
-  );
-}
-
 export function entryTitle(entry) {
   return (
     entry?.payload?.name ||
@@ -85,24 +44,5 @@ export function entryStatus(entry) {
       archived: "Unpublished",
       unpublished: "Unpublished",
     }[entry.status] || "Saved"
-  );
-}
-
-export function revisionPerson(email, id) {
-  if (email) return email;
-  if (id === "seed") return "System (initial content)";
-  if (id === "demo-seed") return "System (demo content)";
-  return "Unknown (not recorded)";
-}
-
-export function revisionAction(action) {
-  return (
-    {
-      "save-draft": "Draft saved",
-      publish: "Published",
-      rollback: "Restored and published",
-      unpublish: "Unpublished",
-      "legacy-publication": "Published (legacy record)",
-    }[action] || "Legacy revision"
   );
 }

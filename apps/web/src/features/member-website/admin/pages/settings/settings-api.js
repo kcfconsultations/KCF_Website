@@ -59,3 +59,6 @@ export async function performSettingsAction(
 
   return saved;
 }
+
+export const loadEntries = (url) => api(url);
+export const loadRevisions = (id) => api(`/admin/settings/${id}/revisions`);
