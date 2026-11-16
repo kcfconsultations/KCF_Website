@@ -67,7 +67,7 @@ export default function AboutCharterWindow({ onOpenJoin }) {
 
             <div className="relative z-10">
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-red-400">
+                <span className="text-[11px] public-label font-bold uppercase tracking-wide text-public-muted">
                   Founding Thesis
                 </span>
               </div>
@@ -85,13 +85,13 @@ export default function AboutCharterWindow({ onOpenJoin }) {
               </p>
 
               <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-800/80">
-                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300">
+                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] public-label text-zinc-300">
                   MECE Structuring
                 </span>
-                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300">
+                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] public-label text-zinc-300">
                   Unit Economics
                 </span>
-                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300">
+                <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] public-label text-zinc-300">
                   Boardroom Deliverables
                 </span>
               </div>
@@ -101,7 +101,7 @@ export default function AboutCharterWindow({ onOpenJoin }) {
               <button
                 type="button"
                 onClick={onOpenJoin}
-                className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs public-label font-bold text-red-400 hover:text-red-300 transition-colors cursor-pointer"
               >
                 <span>Join Fellowship</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -145,7 +145,7 @@ export default function AboutCharterWindow({ onOpenJoin }) {
                         </h4>
                       </div>
                     </div>
-                    <span className="font-mono text-[11px] font-bold text-zinc-500 px-2 py-0.5 rounded bg-zinc-900/80 border border-zinc-800">
+                    <span className="public-label text-[11px] font-bold text-zinc-500 px-2 py-0.5 rounded bg-zinc-900/80 border border-zinc-800">
                       {tenet.id}
                     </span>
                   </div>

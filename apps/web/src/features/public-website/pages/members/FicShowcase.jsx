@@ -55,11 +55,11 @@ export default function FicShowcase({ member }) {
     >
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-[11px] font-mono font-bold text-amber-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
+          <div className="text-[11px] public-label font-bold text-public-muted uppercase tracking-wide flex items-center gap-1.5">
             <Award className="w-4 h-4 text-amber-400" />
             <span>Institutional Governance</span>
           </div>
-          <h2 className="font-['Syne',sans-serif] text-2xl sm:text-3xl font-extrabold text-white mt-1 tracking-tight">
+          <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-white mt-1 tracking-tight">
             Faculty in Charge
           </h2>
         </div>
@@ -88,13 +88,13 @@ export default function FicShowcase({ member }) {
                   aria-hidden="true"
                 >
                   <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(245,158,11,0.14),transparent_65%)]" />
-                  <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-amber-400/90 font-bold mb-1 relative z-10">
+                  <span className="text-[10px] public-label uppercase tracking-wide text-public-muted font-bold mb-1 relative z-10">
                     PATRON
                   </span>
-                  <span className="font-['Syne',sans-serif] text-4xl font-extrabold tracking-wider text-white relative z-10">
+                  <span className="font-heading text-4xl font-semibold tracking-wider text-white relative z-10">
                     {getInitials(member.name)}
                   </span>
-                  <span className="mt-1.5 px-2.5 py-0.5 rounded bg-red-500/15 border border-red-500/30 text-[9px] font-mono tracking-[0.2em] uppercase text-red-400 font-bold relative z-10">
+                  <span className="mt-1.5 px-2.5 py-0.5 rounded bg-red-500/15 border border-red-500/30 text-[9px] public-label tracking-wide uppercase text-red-400 font-bold relative z-10">
                     FIC • KCF
                   </span>
                 </div>
@@ -106,10 +106,10 @@ export default function FicShowcase({ member }) {
           <div className="md:col-span-9 space-y-4 text-center md:text-left">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-['Syne',sans-serif] text-2xl sm:text-3xl text-white font-extrabold tracking-tight">
+                <h3 className="font-heading text-2xl sm:text-3xl text-white font-semibold tracking-tight">
                   {member.name}
                 </h3>
-                <p className="font-mono text-xs sm:text-sm text-amber-400 font-semibold uppercase tracking-wider mt-1">
+                <p className="public-label text-xs sm:text-sm text-public-muted font-semibold uppercase tracking-wider mt-1">
                   {member.role}
                   {member.joiningYear
                     ? ` · ${member.joiningYear}${member.leavingYear ? `-${member.leavingYear}` : ''}`

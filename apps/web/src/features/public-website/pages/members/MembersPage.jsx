@@ -39,55 +39,21 @@ function getTeamMemberRank(member) {
 function getDomainIcon(slug = '') {
   const key = slug.toLowerCase();
   if (key.includes('web-arch') || key.includes('arch') || key.includes('tech')) {
-    return <Terminal className="w-6 h-6 text-red-500 shrink-0" />;
+    return <Terminal className="w-6 h-6 text-public-muted shrink-0" />;
   }
   if (key.includes('finance') || key.includes('venture')) {
-    return <TrendingUp className="w-6 h-6 text-amber-400 shrink-0" />;
+    return <TrendingUp className="w-6 h-6 text-public-muted shrink-0" />;
   }
   if (key.includes('marketing') || key.includes('growth') || key.includes('relations')) {
-    return <Megaphone className="w-6 h-6 text-red-500 shrink-0" />;
+    return <Megaphone className="w-6 h-6 text-public-muted shrink-0" />;
   }
-  return <Network className="w-6 h-6 text-amber-400 shrink-0" />;
+  return <Network className="w-6 h-6 text-public-muted shrink-0" />;
 }
 
-const HEADING_WORDS = [
-  {
-    text: 'Meet',
-    isAccent: false,
-    letters: [
-      { char: 'M', shade: '#e63946', finalColor: '#ffffff' },
-      { char: 'e', shade: '#ef4444', finalColor: '#ffffff' },
-      { char: 'e', shade: '#f43f5e', finalColor: '#ffffff' },
-      { char: 't', shade: '#e11d48', finalColor: '#ffffff' },
-    ],
-  },
-  {
-    text: 'Our',
-    isAccent: false,
-    letters: [
-      { char: 'O', shade: '#f87171', finalColor: '#ffffff' },
-      { char: 'u', shade: '#dc2626', finalColor: '#ffffff' },
-      { char: 'r', shade: '#ef4444', finalColor: '#ffffff' },
-    ],
-  },
-  {
-    text: 'Team.',
-    isAccent: true,
-    letters: [
-      { char: 'T', shade: '#e11d48', finalColor: '#ef4444' },
-      { char: 'e', shade: '#f43f5e', finalColor: '#f43f5e' },
-      { char: 'a', shade: '#ef4444', finalColor: '#f87171' },
-      { char: 'm', shade: '#f87171', finalColor: '#fb7185' },
-      { char: '.', shade: '#fb7185', finalColor: '#f59e0b' },
-    ],
-  },
-];
-
-function PracticeWingSection({ team, teamIdx }) {
+function PracticeWingSection({ team }) {
   const [headerRef, headerInView] = useScrollReveal({ threshold: 0.1 });
   const [gridRef, gridInView] = useScrollReveal({ threshold: 0.08 });
 
-  const isCrimsonAccent = teamIdx % 2 === 1;
   const gridColsClass =
     team.members.length === 3
       ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto gap-6'
@@ -105,14 +71,12 @@ function PracticeWingSection({ team, teamIdx }) {
           headerInView ? 'is-revealed' : ''
         }`}
       >
-        <h3 className="font-['Syne',sans-serif] font-extrabold text-2xl sm:text-3xl text-white flex items-center justify-center gap-2.5 tracking-tight">
+        <h3 className="font-heading font-semibold text-2xl sm:text-3xl text-white flex items-center justify-center gap-2.5 tracking-tight">
           {getDomainIcon(team.slug)}
           <span>{team.name}</span>
         </h3>
         <div
-          className={`w-16 h-0.5 mx-auto rounded-full ${
-            isCrimsonAccent ? 'bg-red-600/60' : 'bg-amber-400/50'
-          }`}
+          className="w-16 h-px mx-auto bg-zinc-700"
         />
       </div>
 
@@ -135,7 +99,7 @@ function PracticeWingSection({ team, teamIdx }) {
           ))}
         </div>
       ) : (
-        <p className="text-center text-sm font-mono text-zinc-500 py-4">
+        <p className="text-center text-sm public-label text-zinc-500 py-4">
           No members assigned to this practice wing yet.
         </p>
       )}
@@ -159,7 +123,7 @@ function ExecutiveBoardSection({ leaders }) {
           boardHeaderInView ? 'is-revealed' : ''
         }`}
       >
-        <div className="inline-flex items-center gap-2 text-red-500 font-mono text-xs uppercase tracking-[0.2em]">
+        <div className="inline-flex items-center gap-2 text-public-muted public-label text-xs uppercase tracking-wide">
           <Shield className="w-4 h-4" />
           <span>Governance</span>
         </div>
@@ -278,58 +242,15 @@ export default function MembersPage() {
           className="min-h-[calc(100svh-7rem)] flex flex-col justify-center py-2 lg:py-4 space-y-6 lg:space-y-8"
         >
           <div className="text-center relative">
-            {/* Main Heading with Sequential Letter-by-Letter Red Loading Wave */}
-            <h1
-              id="members-title"
-              aria-label="Meet Our Team."
-              className="animate-members-heading font-['Syne',sans-serif] font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.08] mb-3 select-none inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
-            >
-              <span className="sr-only">Meet Our Team.</span>
-              <span aria-hidden="true" className="contents">
-                {(() => {
-                  let runningIdx = 0;
-                  return HEADING_WORDS.map((wordGroup, wIdx) => {
-                    const lettersMarkup = wordGroup.letters.map((letter) => {
-                      const idx = runningIdx++;
-                      return (
-                        <span
-                          key={idx}
-                          className={
-                            wordGroup.isAccent
-                              ? 'animate-letter-load-accent'
-                              : 'animate-letter-load-base'
-                          }
-                          style={{
-                            '--char-idx': idx,
-                            '--char-shade': letter.shade,
-                            '--char-final': letter.finalColor,
-                          }}
-                        >
-                          {letter.char}
-                        </span>
-                      );
-                    });
-
-                    return (
-                      <span key={wIdx} className="inline-block whitespace-nowrap">
-                        {lettersMarkup}
-                      </span>
-                    );
-                  });
-                })()}
-              </span>
-            </h1>
-
-            {/* Expanding Crimson Accent Underline */}
-            <div className="animate-underline-expand w-20 h-1 bg-red-600 mx-auto rounded-full shadow-[0_0_16px_rgba(220,38,38,0.6)] mb-3.5" />
+            <h1 id="members-title" className="public-headline mb-5">Meet Our Team.</h1>
 
             {/* Institutional Quote with Fade-In Entrance */}
             <blockquote className="animate-quote-intro max-w-2xl mx-auto">
               <p className="text-zinc-300 font-sans italic text-sm sm:text-base leading-relaxed">
                 &ldquo;Excellence is never an accident; it is the compound result of disciplined minds solving consequential problems together.&rdquo;
               </p>
-              <footer className="mt-2 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-400/90">
-                <Quote className="w-3 h-3 text-red-500" />
+              <footer className="mt-2 flex items-center justify-center gap-2 public-label text-[11px] uppercase tracking-wide text-public-muted">
+                <Quote className="w-3 h-3 text-public-muted" />
                 <span>KCF Consulting Ethos</span>
               </footer>
             </blockquote>
@@ -372,7 +293,7 @@ export default function MembersPage() {
           {!members.length && (
             <p
               role="status"
-              className="py-16 text-center font-mono text-sm text-zinc-400 rounded-2xl border border-zinc-800/80 bg-[#0d0d13]/70"
+              className="py-16 text-center public-label text-sm text-zinc-400 rounded-2xl border border-zinc-800/80 bg-[#0d0d13]/70"
             >
               {content.emptyMessage}
             </p>

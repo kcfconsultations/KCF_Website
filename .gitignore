@@ -47,3 +47,7 @@ skills-lock.json
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent implementation briefs (not part of the maintained docs)
+docs/plans/
+docs/plan/

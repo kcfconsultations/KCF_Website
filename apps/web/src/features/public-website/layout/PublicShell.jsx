@@ -1,4 +1,5 @@
 import React from 'react';
+import '../styles/public-typography.css';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
 import RouteSeo from './RouteSeo.jsx';
@@ -26,7 +27,7 @@ export default function PublicShell({ siteState, children }) {
   return (
     <div
       data-component="app-shell"
-      className="min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-hidden"
+      className="public-site min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-hidden"
     >
       <RouteSeo />
       <a href="#main-content" className="skip-link">

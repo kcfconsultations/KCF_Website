@@ -25,6 +25,30 @@ Use stable domain IDs, not array indexes for reorderable content. Use React
 `useId` whenever a reusable form or section component can mount multiple times or
 binds labels and helper descriptions dynamically.
 
+## Public website typography and text color
+
+`public-website/styles/public-typography.css` owns public typography within the
+`.public-site` shell. IBM Plex Sans is the heading family, usually weight 500;
+Source Sans 3 is the reading and control family. Monospace is reserved for code,
+market data, and technical diagrams. Fonts load with `display=swap` and readable
+system fallbacks. Workspace font and theme tokens remain independently scoped.
+
+Use neutral `--public-ink` for headings, `--public-secondary` for reading text,
+and `--public-muted` for supporting metadata. Ordinary headings do not use
+colored words, gradients, glow, or animated colors. The Home and Cases hero
+headlines are explicit exceptions: their local hero styles give the headlines a
+platinum/cardinal metallic finish. Mouse light and a small perspective tilt
+update CSS variables directly; touch and reduced-motion users see the static
+finish. Keep small labels readable
+without excessive letter spacing or mandatory uppercase. Public display sizes
+are responsive; main reading text is at least 15px and ordinary labels 14px.
+
+Use cardinal `#991B1B` for filled primary actions, `#DC2626` for small active
+marks, and `#F87171` for error/link ink on dark backgrounds. Green and amber
+communicate results, warnings, or institutional faculty distinctions. Do not
+assign decorative colors to member ranks or passive metric labels. Artwork may
+keep its material colors; regular page text follows the shared type system.
+
 ## Three-tier `member-website` primitive ownership
 
 Inside `apps/web/src/features/member-website/`, UI components follow three
@@ -95,11 +119,11 @@ cross-importing domain specifics:
 
 ## Section typography and architectural underlines (public website)
 
-- Major section headings follow a standardized visual hierarchy: `.section-title` paired with `.section-title-accent` for glowing ember emphasis.
+- Major section headings follow a standardized visual hierarchy: `.section-title` with neutral ink. Existing `.section-title-accent` spans inherit the heading color.
 - Pair major section headings with `<SectionTitleUnderline />`:
-  - 44px glowing scarlet gradient lead bar (`#ff4518` to `#ff884d`);
-  - 3px ember apex dot (`#ff544a`);
-  - 140px architectural fading guide track line (`#27272a`).
+  - 32px solid cardinal lead bar (`#DC2626`);
+  - no accent dot in the public shell;
+  - 96px neutral guide track (`#27272A`).
 - Headings must retain accessible semantic tags (`<h2>`, `<h3>`) with unique `id` attributes linked to containing sections via `aria-labelledby`.
 
 ## Viewport scroll reveals and motion policy
@@ -109,7 +133,7 @@ cross-importing domain specifics:
   - Transition elements using GPU-accelerated utility classes: `.scroll-reveal` (translateY rise), `.scroll-reveal-left` (translateX slide), and `.scroll-reveal-scale` (scale bloom) activated by `.is-revealed`.
   - Sequential groups use `.stagger-1` through `.stagger-7` (60ms incremental delays).
 - Pointer movement on hero/domain backgrounds is decorative; meaningful actions remain native controls. Custom progress visuals supply full progressbar attributes.
-- High-frequency pointer tracking (e.g. 3D hero tilt, spotlight coords) binds to CSS custom properties (`--tilt-x`, `--tilt-y`, `--mouse-x`, `--shadow-x1`) to avoid triggering React virtual DOM tree re-renders during mouse move events.
+- Keep text stable during pointer movement. Decorative scene tracking may update CSS custom properties directly; reserve pointer-driven lettering effects for the explicitly designed Home and Cases hero headlines.
 - 3D elements (such as `RollerSpindle3D` cylinders and perspective cards) enforce `transform-style: preserve-3d` and `backface-visibility: hidden` for smooth 60/120fps GPU compositing.
 - `@media (prefers-reduced-motion: reduce)` immediately reveals all elements (`opacity: 1`, `transform: none`) and disables transitions, theme-toggle SVG delays, marquee loops, and 3D hover extrusion.
 

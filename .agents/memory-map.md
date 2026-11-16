@@ -99,9 +99,9 @@ Paths in this section are under apps/web/src/features/ unless stated otherwise.
 
 | Surface | Open these files first |
 | --- | --- |
-| Public shell / routing | public-website/PublicSite.jsx, routes/PublicRoutes.jsx, layout/PublicShell.jsx, Navbar.jsx, Footer.jsx, RouteSeo.jsx |
+| Public shell / routing | public-website/styles/public-typography.css, PublicSite.jsx, routes/PublicRoutes.jsx, layout/PublicShell.jsx, Navbar.jsx, Footer.jsx, RouteSeo.jsx |
 | Public content | public-website/content/ContentProvider.jsx, static-content.js, published-seed.json; hooks/usePublicSite.js |
-| Home | public-website/pages/home/HomePage.jsx -> Hero, AboutSection, StrategicDomainsAccordion, CallToAction; RadarVisual, AboutCharterWindow, AboutMachineWindow are local subcomponents |
+| Home | public-website/pages/home/HomePage.jsx -> Hero, AboutSection, working-table/WorkingTable, CallToAction; RadarVisual, AboutCharterWindow, AboutMachineWindow are local subcomponents |
 | Visual helpers | public-website/components/CatalystEmberCanvas.jsx, SectionTitleUnderline.jsx; hooks/useScrollReveal.js; lib/radarLayout.js, globeStandGeometry.js |
 | Cases | public-website/pages/cases/CasesPage.jsx, CaseStudies.jsx, CaseSimulator.jsx; components/StockTickerBanner.jsx |
 | Members | public-website/pages/members/MembersPage.jsx, FicShowcase.jsx, MemberCard.jsx; SEO still has coming-soon metadata (see gaps) |
@@ -127,6 +127,18 @@ Shared member UI uses --member-* tokens (admin/tasks aliases), light/dark parity
 native dialogs, explicit labels and focus/reduced-motion conventions. Theme
 preference uses kcf_workspace_theme. Detailed visuals belong in apps/web/README.md
 and docs/ui-conventions.md and docs/color-palette-architecture.md.
+
+Public text is scoped to `.public-site` via `public-website/styles/public-typography.css`
+(reviewed 2026-11-15): IBM Plex Sans headings, Source Sans 3 body/controls, neutral
+slate ink, cardinal actions and semantic result colors. Ordinary headings stay
+neutral; Members uses a plain heading instead of per-letter colors. Home and
+Cases hero headings have local metallic platinum/cardinal treatments with
+pointer-driven reflection/tilt; touch and reduced-motion keep a static finish. Workspace themes retain separate font tokens.
+
+The home domains section uses isolated `home/working-table/` HTML/CSS/SVG desk
+artifacts and a selected-domain inspector (reviewed 2026-11-15). The previous
+`StrategicDomainsAccordion.jsx` remains unmounted for design rollback; switching
+requires only the import and component in `HomePage.jsx`.
 
 ## Persistence and contracts
 

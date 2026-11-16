@@ -146,16 +146,16 @@ The public landing page (`HomePage.jsx`, `data-page="home"`) is structured as a 
 
 ```text
 HomePage
-├── Hero (CatalystEmberCanvas + 3D Spotlight Headline + RadarVisual)
+├── Hero (CatalystEmberCanvas + shared public typography + RadarVisual)
 ├── AboutSection
 │   ├── AboutCharterWindow (Founding Thesis + 3 Tenets + SectionTitleUnderline)
 │   └── AboutMachineWindow (4 Proof-of-Work Metrics + 2 Advisory Wings + SectionTitleUnderline)
-├── StrategicDomainsAccordion (3D Rotating Spindle Cylinders + Parchment Codex + SectionTitleUnderline)
+├── WorkingTable (seven interactive desk artifacts + domain detail panel)
 └── CallToAction (Conviction Closing Card + SectionTitleUnderline)
 ```
 
 ### 1. Hero & Interactive Visuals (`Hero.jsx`)
-- **Interactive 3D Spotlight Headline**: Follows the Stitch quantitative aesthetic with a radial cursor spotlight glow. Computes normalized mouse coordinates on cursor hover to drive dynamic 3D perspective tilt angles (`--tilt-x`, `--tilt-y`), multi-layer directional extrusion shadows (`--shadow-x1`, `--shadow-y1`, etc.), and a localized crimson aura on `"meaningful work"`. Text is split into sibling spotlight spans to prevent background-clip rasterization artifacts in Blink/WebKit.
+- **Public typography**: Home, Cases, Members, Connect, navigation, footer, and not-found use `public-website/styles/public-typography.css`, scoped to `.public-site`. IBM Plex Sans supplies medium-weight headings; Source Sans 3 supplies body text, navigation, labels, and controls. JetBrains Mono remains for technical data and code. Ordinary headings stay neutral and stable. The Home and Cases hero headlines are explicit exceptions: their local hero CSS applies platinum/cardinal metallic lettering; mouse movement shifts the reflection and applies a small perspective tilt. Reduced motion and touch devices retain the static finish.
 - **Catalyst Ember Canvas (`CatalystEmberCanvas.jsx`)**: Renders 65 kinetic embers with sinusoidal drift, thermal cursor attraction, proximity scarlet synapses, and spark burst emission on mouse movement and clicks.
 - **Interactive 3D Radar (`RadarVisual.jsx`)**: Three.js globe calibrated to the physical globe stand (`globe-stand.png`), featuring orthographic camera alignment, drag/spin physics, and interactive marker hotspots.
 
@@ -163,17 +163,18 @@ HomePage
 - **Ethos & Charter (`AboutCharterWindow.jsx`)**: Displays the "Founding Thesis" manifesto card alongside three core operating tenets: *First-Principles Rigor*, *72-Hour Sprint Velocity*, and *Autonomous Meritocracy*.
 - **The Advisory Machine (`AboutMachineWindow.jsx`)**: Showcases four high-contrast impact metrics (Client Engagements, Podium Trophies, Cohort Selectivity, Student-Governed) and dual advisory wings (*Client Advisory Desk* and *The Strategy Foundry*).
 
-### 3. Strategic Domains 3D Codex (`StrategicDomainsAccordion.jsx`)
-- **Physical 3D Rotating Spindle Cylinder (`RollerSpindle3D`)**: An interactive 7-domain accordion (Web Dev, Public Relations, Finance, Marketing, UI/UX Systems, Creative, Operations).
-- **Physical Unspooling Simulation**: As a domain opens, the 16-facet radial cylinder physically rotates 720° along its vertical Y-axis while traveling across the viewport. Synchronized top and bottom spiral coils spin in unison.
-- **Parchment Codex & Trailing Shadow**: Revealing content unrolls as aged parchment with burned ember borders (`#ff4518`), accompanied by a dynamic trailing contact shadow (`.roller-trailing-shadow`).
-- **Zero Sequential Numbering**: All sequential number badges (`01`, `02`, etc.) are omitted across closed spines, domain pills, and open parchment headers to focus on qualitative capability craft.
+### 3. Strategic Domains Working Table (`home/working-table/`)
+- `WorkingTable.jsx` owns selection, seven native object buttons, the readable domain index, and the detail panel. The Explore link opens `/connect`; the previous join callback is empty.
+- `WorkArtifact.jsx` renders illustrative browser code, a press clipping, financial and marketing charts, a wireframe, a swatch fan, and an execution checklist with HTML/CSS/SVG. These are work studies, not live business metrics.
+- `domains.js` preserves the seven existing domain descriptions and specialties. `working-table.css` scopes the desk layout, paper treatment, responsive inspector, and finite selection animations.
+- Motion starts when the desk enters view and respects reduced motion. No external assets, provider calls, or animation dependencies are required.
+- The previous `StrategicDomainsAccordion.jsx` remains available but is not mounted. Change the single import and component in `HomePage.jsx` to switch designs; see the isolated folder's README.
 
-### 4. Theme-Accurate Architectural Underlines (`SectionTitleUnderline.jsx`)
-All major section headings utilize a unified architectural underline system:
-- **Active Lead Bar**: 44px glowing gradient bar (`#ff4518` to `#ff884d`).
-- **Ember Apex Anchor**: 3px centered glowing dot (`#ff544a`).
-- **Guide Track**: 140px fading architectural guide line (`#27272a`).
+### 4. Public Heading Underlines (`SectionTitleUnderline.jsx`)
+The about and closing section headings utilize a unified architectural underline system:
+- **Active Lead Bar**: A 32px solid cardinal red line.
+- **Accent Dot**: Hidden in the public shell.
+- **Guide Track**: A 96px neutral zinc hairline. Text remains neutral; color highlights actions and selection.
 
 ### 5. Smooth Viewport Scroll-Reveal Engine (`useScrollReveal.js`)
 - Viewport intersection tracking via native `IntersectionObserver` with an SSR/reduced-motion safe initial state to eliminate cascading re-render warnings.

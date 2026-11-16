@@ -57,22 +57,10 @@ function getSocialLinks(member) {
   };
 }
 
-function getRoleColor(role = '', variant = 'standard') {
-  const r = role.toLowerCase();
-  if (r.includes('president') || r.includes('head') || variant === 'amber') {
-    return 'text-amber-400';
-  }
-  if (r.includes('tech lead') || r.includes('senior executive')) {
-    return 'text-red-400';
-  }
-  return 'text-amber-400';
-}
-
-export default function MemberCard({ member, variant = 'standard' }) {
+export default function MemberCard({ member }) {
   const alt = useMediaAlt(member.photo);
 
   const socialLinks = getSocialLinks(member);
-  const roleColor = getRoleColor(member.role, variant);
   const hasAnyLink = Boolean(
     socialLinks.linkedin || socialLinks.github || socialLinks.instagram,
   );
@@ -102,10 +90,10 @@ export default function MemberCard({ member, variant = 'standard' }) {
 
           {/* Editorial Monogram Crest */}
           <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#1d1e2b] to-[#0c0d14] border border-zinc-700/60 group-hover:border-red-500/50 flex flex-col items-center justify-center shadow-2xl transition-colors duration-300">
-            <span className="font-['Syne',sans-serif] text-2xl sm:text-3xl font-extrabold tracking-wider text-zinc-100">
+            <span className="font-heading text-2xl sm:text-3xl font-semibold tracking-wider text-zinc-100">
               {getInitials(member.name)}
             </span>
-            <span className="text-[9px] font-mono tracking-[0.24em] uppercase text-red-400/90 font-bold mt-1">
+            <span className="text-[9px] public-label tracking-[0.24em] uppercase text-public-muted font-bold mt-1">
               KCF
             </span>
           </div>
@@ -114,14 +102,14 @@ export default function MemberCard({ member, variant = 'standard' }) {
 
       {/* Gradient Overlay with Default Name & Hover Reveal */}
       <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/50 to-transparent flex flex-col justify-end p-5">
-        <h3 className="font-['Syne',sans-serif] text-lg sm:text-xl font-bold text-white tracking-tight leading-snug">
+        <h3 className="font-heading text-lg sm:text-xl font-bold text-white tracking-tight leading-snug">
           {member.name}
         </h3>
 
         {/* Hover Reveal: Role and Dynamic Social Action Symbols */}
         <div className="max-h-0 opacity-0 group-hover:max-h-20 group-hover:opacity-100 group-hover:mt-2 group-focus-within:max-h-20 group-focus-within:opacity-100 group-focus-within:mt-2 transition-all duration-300 ease-in-out overflow-hidden flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className={`block text-xs sm:text-sm font-mono font-semibold truncate ${roleColor}`}>
+            <span className={`block text-xs sm:text-sm public-label font-semibold truncate text-public-secondary`}>
               {member.role}
             </span>
           </div>

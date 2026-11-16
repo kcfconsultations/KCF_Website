@@ -36,7 +36,7 @@ export default function Footer() {
                 alt="Katalyst Consulting Forum"
                 className="w-8 h-8 object-contain"
               />
-              <span className="text-xl font-extrabold text-white">
+              <span className="text-xl font-semibold text-white">
                 KCF
               </span>
             </div>
@@ -102,7 +102,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-zinc-900 px-6 py-6 text-center text-xs font-mono text-zinc-500">
+      <div className="border-t border-zinc-900 px-6 py-6 text-center text-xs public-label text-zinc-500">
         © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
       </div>
     </footer>

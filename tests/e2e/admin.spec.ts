@@ -350,7 +350,8 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('[data-component="strategic-domains"]'),
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Finance" }).click();
+  await page.getByRole("group", { name: "Domain index", exact: true })
+    .getByRole("button", { name: "Finance" }).click();
   await expect(
     page.locator('[data-domain-card="venture-finance"]'),
   ).toHaveAttribute("data-active", "true");

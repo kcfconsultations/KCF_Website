@@ -13,12 +13,12 @@ export default function NotFoundPage() {
       className="min-h-[70vh] pt-36 pb-24 px-4 flex items-center justify-center"
     >
       <div className="max-w-xl text-center">
-        <p className="font-mono text-sm tracking-[0.3em] text-red-500 mb-4">
+        <p className="public-label text-sm tracking-wide text-public-muted mb-4">
           404
         </p>
         <h1
           id="not-found-title"
-          className="text-4xl sm:text-5xl font-extrabold text-white mb-5"
+          className="text-4xl sm:text-5xl font-semibold text-white mb-5"
         >
           {site.copy?.notFoundTitle || 'Page not found'}
         </h1>

@@ -34,7 +34,7 @@ export default function CallToAction({ onOpenContact }) {
               {/* Headline */}
               <h2
                 id="contact-cta-title"
-                className="section-title text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.15]"
+                className="section-title text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.15]"
               >
                 {titleLines.length > 1 ? (
                   <>

@@ -95,7 +95,7 @@ export default function AboutMachineWindow({ onOpenJoin }) {
                 } ${metricsInView ? 'is-revealed' : ''}`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-2xl sm:text-3xl font-black text-white font-heading tracking-tight group-hover:text-red-400 transition-colors">
+                  <span className="text-2xl sm:text-3xl font-semibold text-white font-heading tracking-tight group-hover:text-red-400 transition-colors">
                     {metric.value}
                   </span>
                   <div className="w-7 h-7 rounded-lg bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-400">
@@ -103,7 +103,7 @@ export default function AboutMachineWindow({ onOpenJoin }) {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] sm:text-xs font-mono font-bold text-red-500 uppercase tracking-wider mb-0.5">
+                  <div className="text-[11px] sm:text-xs public-label font-bold text-public-muted uppercase tracking-wider mb-0.5">
                     {metric.label}
                   </div>
                   <p className="text-[11px] text-zinc-400 font-normal leading-snug">
@@ -131,7 +131,7 @@ export default function AboutMachineWindow({ onOpenJoin }) {
               >
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-[11px] font-mono font-bold text-red-400 uppercase tracking-wider">
+                    <span className="text-[11px] public-label font-bold text-public-muted uppercase tracking-wider">
                       Wing {idx === 0 ? '01' : '02'}
                     </span>
                     <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
@@ -163,7 +163,7 @@ export default function AboutMachineWindow({ onOpenJoin }) {
                   <button
                     type="button"
                     onClick={onOpenJoin}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-mono font-bold text-zinc-200 hover:text-white transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs public-label font-bold text-zinc-200 hover:text-white transition-all cursor-pointer"
                   >
                     <span>Engage Squad</span>
                     <ArrowRight className="w-3.5 h-3.5 text-red-400" />

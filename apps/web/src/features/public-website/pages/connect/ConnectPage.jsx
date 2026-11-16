@@ -52,7 +52,7 @@ export default function ConnectPage() {
   return (
     <div
       data-page="connect"
-      className="min-h-screen bg-[#070709] text-zinc-100 relative overflow-hidden px-4 sm:px-6 lg:px-8 pb-24 pt-16 sm:pt-18 lg:pt-16"
+      className="min-h-screen bg-[#070709] text-zinc-100 relative overflow-hidden px-4 sm:px-6 lg:px-8 pb-24 pt-28 sm:pt-28 lg:pt-28"
     >
       {/* Static Atmospheric Background matching website theme */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
@@ -67,11 +67,11 @@ export default function ConnectPage() {
             LEFT COLUMN: BRAND CUES, ILLUSTRATION, AND DIRECT CHANNELS
             =================================================================== */}
         <section className="animate-connect-left space-y-5 lg:sticky lg:top-18">
-          {/* Heading with brand gradient accent - flushed to top */}
+          {/* Heading with the shared neutral type and cardinal rule */}
           <div className="pt-0">
-            <h1 className="font-['Syne',sans-serif] font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.05]">
+            <h1 className="font-heading font-semibold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.05]">
               Connect with{' '}
-              <span className="bg-gradient-to-r from-red-500 via-rose-500 to-amber-400 bg-clip-text text-transparent">
+              <span className="public-heading-continuation">
                 KCF.
               </span>
             </h1>
@@ -103,7 +103,7 @@ export default function ConnectPage() {
                 <Mail className="h-5 w-5" aria-hidden="true" />
               </span>
               <span>
-                <span className="block font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                <span className="block public-label text-[10px] uppercase tracking-wider text-zinc-500">
                   Direct Line
                 </span>
                 <span className="font-semibold text-sm text-white group-hover:text-red-300 transition-colors">
@@ -122,7 +122,7 @@ export default function ConnectPage() {
                 href={channel.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-3.5 py-1.5 font-mono text-xs text-zinc-300 transition-all hover:border-red-500/40 hover:text-white hover:bg-red-500/10"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-3.5 py-1.5 public-label text-xs text-zinc-300 transition-all hover:border-red-500/40 hover:text-white hover:bg-red-500/10"
               >
                 <span>{channel.name}</span>
                 <ArrowUpRight className="h-3 w-3 text-zinc-500" aria-hidden="true" />
@@ -143,10 +143,10 @@ export default function ConnectPage() {
 
           {/* Form Header */}
           <div className="border-b border-zinc-800/80 pb-4 mb-1">
-            <h2 className="font-['Syne',sans-serif] font-bold text-xl text-white tracking-tight">
+            <h2 className="font-heading font-bold text-xl text-white tracking-tight">
               Inquiry Transmission
             </h2>
-            <p className="font-mono text-xs text-zinc-500 mt-1">
+            <p className="public-label text-xs text-zinc-500 mt-1">
               Direct pipeline · Executive triage queue
             </p>
           </div>
@@ -155,7 +155,7 @@ export default function ConnectPage() {
             const rawLabel = content.copy?.[name] || name;
             const labelText = name === "organization" ? rawLabel.replace(/\s*\(optional\)/i, '') : rawLabel;
             return (
-              <label key={name} className="block text-xs font-mono font-medium uppercase tracking-[0.15em] text-zinc-300">
+              <label key={name} className="block text-xs public-label font-medium uppercase tracking-[0.15em] text-zinc-300">
                 <span className="flex items-center justify-between">
                   <span>{labelText}</span>
                   {name === "organization" && (
@@ -174,7 +174,7 @@ export default function ConnectPage() {
             );
           })}
 
-          <label className="block text-xs font-mono font-medium uppercase tracking-[0.15em] text-zinc-300">
+          <label className="block text-xs public-label font-medium uppercase tracking-[0.15em] text-zinc-300">
             <span>{content.copy?.audience || 'I am contacting KCF as'}</span>
             <div className="relative mt-2">
               <select
@@ -195,7 +195,7 @@ export default function ConnectPage() {
             </div>
           </label>
 
-          <label className="block text-xs font-mono font-medium uppercase tracking-[0.15em] text-zinc-300">
+          <label className="block text-xs public-label font-medium uppercase tracking-[0.15em] text-zinc-300">
             <span>{content.copy?.message || 'Message'}</span>
             <textarea
               name="message"
@@ -223,7 +223,7 @@ export default function ConnectPage() {
           </label>
 
           {site.privacyUrl && (
-            <a className="text-xs text-red-400 hover:text-red-300 transition-colors font-mono -mt-2 inline-block" href={site.privacyUrl}>
+            <a className="text-xs text-red-400 hover:text-red-300 transition-colors public-label -mt-2 inline-block" href={site.privacyUrl}>
               {content.copy?.privacy || 'Privacy policy'}
             </a>
           )}
@@ -241,7 +241,7 @@ export default function ConnectPage() {
             {!busy && <Send className="h-4 w-4" aria-hidden="true" />}
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-500">
+          <div className="flex items-center gap-2 text-xs public-label text-zinc-500">
             <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" aria-hidden="true" />
             <span>Transmitted under strict organizational confidentiality.</span>
           </div>
@@ -249,7 +249,7 @@ export default function ConnectPage() {
           {status && (
             <div
               role="status"
-              className={`p-3.5 rounded-xl text-xs font-mono border ${
+              className={`p-3.5 rounded-xl text-xs public-label border ${
                 status.toLowerCase().includes('fail') || status.toLowerCase().includes('error')
                   ? 'border-red-500/30 bg-red-950/30 text-red-300'
                   : 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'

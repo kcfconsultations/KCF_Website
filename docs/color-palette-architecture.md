@@ -96,3 +96,14 @@ All workspace tokens live in `apps/web/src/features/member-website/styles/palett
   - **Light → Dark**: The 8 sun rays retract sequentially in clockwise order (`0ms`–`210ms`), followed by the mask cutout carving the concave crescent moon back into place (`240ms` delay).
   - Respects `@media (prefers-reduced-motion: reduce)` by disabling transitions and delays cleanly.
 - **Persistence & Cross-Tab Sync**: Managed through `member-website/hooks/useWorkspaceTheme.js` reading/writing `localStorage` key `kcf_workspace_theme`, synchronized via `storage` and custom intra-tab events, and applied as `.theme-light` / `.theme-dark` and `data-theme` on `.kcf-member`.
+
+## 6. Public website text and action palette
+
+The public website applies the same cardinal, slate, and obsidian discipline
+through `.public-site` in `public-website/styles/public-typography.css`. Primary
+text is `#FAFAFA`, reading text `#CBD5E1`, and metadata `#94A3B8`. Headings stay
+neutral, with no gradient or glow, except the explicitly designed Home and Cases
+hero headlines whose lettering uses platinum and cardinal metallic reflections. The dark action fill uses `#991B1B` with white
+labels; `#DC2626` marks active controls and `#F87171` supplies readable error/link
+ink. Status colors remain semantic, and illustration colors stay inside their
+artwork. See [frontend conventions](ui-conventions.md) for font ownership.
