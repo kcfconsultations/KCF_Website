@@ -101,7 +101,7 @@ Paths in this section are under apps/web/src/features/ unless stated otherwise.
 | --- | --- |
 | Public shell / routing | public-website/styles/public-typography.css, PublicSite.jsx, routes/PublicRoutes.jsx, layout/PublicShell.jsx, Navbar.jsx, Footer.jsx, RouteSeo.jsx |
 | Public content | public-website/content/ContentProvider.jsx, static-content.js, published-seed.json; hooks/usePublicSite.js |
-| Home | public-website/pages/home/HomePage.jsx -> Hero, AboutSection, working-table/WorkingTable, CallToAction; RadarVisual, AboutCharterWindow, AboutMachineWindow are local subcomponents |
+| Home | public-website/pages/home/HomePage.jsx -> Hero, about-path/AboutPath, working-table/WorkingTable, CallToAction; RadarVisual is local; AboutSection, AboutCharterWindow and AboutMachineWindow remain unmounted for rollback |
 | Visual helpers | public-website/components/CatalystEmberCanvas.jsx, SectionTitleUnderline.jsx; hooks/useScrollReveal.js; lib/radarLayout.js, globeStandGeometry.js |
 | Cases | public-website/pages/cases/CasesPage.jsx, CaseStudies.jsx, CaseSimulator.jsx; components/StockTickerBanner.jsx |
 | Members | public-website/pages/members/MembersPage.jsx, FicShowcase.jsx, MemberCard.jsx; SEO still has coming-soon metadata (see gaps) |
@@ -128,12 +128,37 @@ native dialogs, explicit labels and focus/reduced-motion conventions. Theme
 preference uses kcf_workspace_theme. Detailed visuals belong in apps/web/README.md
 and docs/ui-conventions.md and docs/color-palette-architecture.md.
 
+User colour vocabulary (explicitly requested 2026-11-16): **cardinal red** means
+`#DC2626`, the underline colour (`--public-accent` / `--ap-accent`), rather than
+the darker action fill or lighter link ink. About Path's "doctors for businesses."
+caption uses this accent; its "Basically," prefix stays muted at the user's request.
+
 Public text is scoped to `.public-site` via `public-website/styles/public-typography.css`
 (reviewed 2026-11-15): IBM Plex Sans headings, Source Sans 3 body/controls, neutral
 slate ink, cardinal actions and semantic result colors. Ordinary headings stay
 neutral; Members uses a plain heading instead of per-letter colors. Home and
 Cases hero headings have local metallic platinum/cardinal treatments with
 pointer-driven reflection/tilt; touch and reduced-motion keep a static finish. Workspace themes retain separate font tokens.
+
+The home About journey uses isolated `home/about-path/` (reviewed 2026-11-16):
+local copy, pure timeline/geometry/scramble, cached SVG samples and an imperative
+scroll engine. It pins a constellation-to-circuit story, with a full static SSR
+and reduced-motion layout, live preference cleanup and focus-aware final links.
+The Method and How we do it stops share pure `reading-beat.js`, holding camera/
+pulse at measured card centres while all four headings underline before departure.
+Total budget705vh;
+all phases remain scroll-driven and reversible. `progress.js` shares the math.
+`branch-progress.js` gates KCF track strokes and pulse heads on actual signal
+arrival at each split/tap, preventing branches from powering early.
+The following stop's `illustrations/idea-bulb/` replaces the old nine input traces:
+an inverted Connect-style sketch bulb, continuous coiled wire and scroll-driven
+current/glass glow, placed right on desktop or below text on narrow screens.
+The shared useEventEnabled hook supplies the same live/HTTPS eligibility used by
+EventAction; offline or disabled shows Connect with KCF. Original About files
+are retained unmounted. The intro decode uses shrinking in-flow glyph cells and
+seeded 40–100% accent coverage, replacing only that word's underline (reviewed
+2026-11-16); the Follow the line cue/sentence was removed at user request.
+See the folder README for rollback and tuning.
 
 The home domains section uses isolated `home/working-table/` HTML/CSS/SVG desk
 artifacts and a selected-domain inspector (reviewed 2026-11-15). The previous

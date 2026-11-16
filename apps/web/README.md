@@ -147,9 +147,7 @@ The public landing page (`HomePage.jsx`, `data-page="home"`) is structured as a 
 ```text
 HomePage
 ├── Hero (CatalystEmberCanvas + shared public typography + RadarVisual)
-├── AboutSection
-│   ├── AboutCharterWindow (Founding Thesis + 3 Tenets + SectionTitleUnderline)
-│   └── AboutMachineWindow (4 Proof-of-Work Metrics + 2 Advisory Wings + SectionTitleUnderline)
+├── AboutPath (pinned constellation → circuit story; complete static reduced-motion mode)
 ├── WorkingTable (seven interactive desk artifacts + domain detail panel)
 └── CallToAction (Conviction Closing Card + SectionTitleUnderline)
 ```
@@ -159,9 +157,11 @@ HomePage
 - **Catalyst Ember Canvas (`CatalystEmberCanvas.jsx`)**: Renders 65 kinetic embers with sinusoidal drift, thermal cursor attraction, proximity scarlet synapses, and spark burst emission on mouse movement and clicks.
 - **Interactive 3D Radar (`RadarVisual.jsx`)**: Three.js globe calibrated to the physical globe stand (`globe-stand.png`), featuring orthographic camera alignment, drag/spin physics, and interactive marker hotspots.
 
-### 2. About Section & Proof of Work (`AboutSection.jsx`)
-- **Ethos & Charter (`AboutCharterWindow.jsx`)**: Displays the "Founding Thesis" manifesto card alongside three core operating tenets: *First-Principles Rigor*, *72-Hour Sprint Velocity*, and *Autonomous Meritocracy*.
-- **The Advisory Machine (`AboutMachineWindow.jsx`)**: Showcases four high-contrast impact metrics (Client Engagements, Podium Trophies, Cohort Selectivity, Student-Governed) and dual advisory wings (*Client Advisory Desk* and *The Strategy Foundry*).
+### 2. About Path (`home/about-path/`)
+- Local copy, seven semantic stops, a pure timeline/geometry layer and a native scroll engine explain consulting through a constellation-to-circuit journey. Four method branches merge; four KCF tracks converge into the final ring.
+- React renders layout; cached SVG samples and imperative painting drive reversible scroll frames. SSR and reduced motion expose the complete static document. No animation dependencies or provider calls are added.
+- Event eligibility shares the existing fail-closed provider rule; offline or disabled events show Connect with KCF. Cases and Members links respect enabled pages.
+- The original AboutSection, AboutCharterWindow and AboutMachineWindow are retained unmounted for rollback. See the folder README for wiring, tuning and the development-only `?apdebug=1` HUD.
 
 ### 3. Strategic Domains Working Table (`home/working-table/`)
 - `WorkingTable.jsx` owns selection, seven native object buttons, the readable domain index, and the detail panel. The Explore link opens `/connect`; the previous join callback is empty.

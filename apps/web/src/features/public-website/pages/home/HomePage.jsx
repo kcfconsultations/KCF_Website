@@ -1,14 +1,14 @@
 import React from 'react';
 import Hero from './Hero.jsx';
-import AboutSection from './AboutSection.jsx';
+import AboutPath from './about-path/AboutPath.jsx';
 import WorkingTable from './working-table/WorkingTable.jsx';
 import CallToAction from './CallToAction.jsx';
 
-export default function HomePage({ onExplorePillars, onOpenJoin, onOpenContact }) {
+export default function HomePage({ onExplorePillars, onOpenContact }) {
   return (
     <div data-page="home">
       <Hero onExplorePillars={onExplorePillars} />
-      <AboutSection onOpenJoin={onOpenJoin} />
+      <AboutPath />
       <WorkingTable />
       <CallToAction onOpenContact={onOpenContact} />
     </div>

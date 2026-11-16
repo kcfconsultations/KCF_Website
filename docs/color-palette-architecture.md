@@ -99,6 +99,10 @@ All workspace tokens live in `apps/web/src/features/member-website/styles/palett
 
 ## 6. Public website text and action palette
 
+**Colour vocabulary:** when the user says **cardinal red**, use `#DC2626`
+(`--public-accent`, or `--ap-accent` inside About Path), the underline colour.
+This is distinct from the darker action fill `#991B1B` and link ink `#F87171`.
+
 The public website applies the same cardinal, slate, and obsidian discipline
 through `.public-site` in `public-website/styles/public-typography.css`. Primary
 text is `#FAFAFA`, reading text `#CBD5E1`, and metadata `#94A3B8`. Headings stay

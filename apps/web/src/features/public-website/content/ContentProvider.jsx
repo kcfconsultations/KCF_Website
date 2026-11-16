@@ -105,7 +105,7 @@ export function useSite() {
 export function EventLabel() {
   return useSite().eventCta?.label || "";
 }
-function useEventEnabled() {
+export function useEventEnabled() {
   const { live } = useContext(ContentContext);
   const event = useSite().eventCta;
   return live && event?.enabled && event.url?.startsWith("https://");

@@ -128,6 +128,24 @@ cross-importing domain specifics:
 
 ## Viewport scroll reveals and motion policy
 
+The home About path (`pages/home/about-path/`) is a pinned, scroll-scrubbed
+exception to ordinary reveals. Its camera, constellation-to-circuit transition,
+copy reveals and character effects derive from scroll position and reverse with
+scrolling. SSR and reduced motion expose a complete static document; runtime
+preference changes restore that layout. Only layout changes update React state;
+frame painting writes CSS variables/SVG attributes. Keyboard focus on its final
+links reveals the final frame before interaction. Its intro decode word is an
+explicit text-colour exception: seeded red letters rise from 40% to full accent
+coverage as it resolves. In-flow glyph cells contract to cached letter widths
+so the following text moves left without overlap; only that word loses its underline.
+The Method and How we do it stops share a scroll-controlled reading hold: their
+camera/pulse pause at measured card centres while all four headings underline, then depart. The
+hold uses pure timeline phases, so reverse scrolling restores every prior frame.
+Its following stop uses an inverted, pale sketch bulb with a scroll-driven
+cardinal-red current through the coil and faint glass glow, replacing the old
+right-side input traces. It remains decorative and shows a static completed
+illustration with reduced motion.
+
 - Scroll-reveals use `useScrollReveal({ threshold })`:
   - Initialize state lazily with `useState(() => !window || matchMedia('prefers-reduced-motion').matches)` to guarantee SSR safety and eliminate cascading render warnings.
   - Transition elements using GPU-accelerated utility classes: `.scroll-reveal` (translateY rise), `.scroll-reveal-left` (translateX slide), and `.scroll-reveal-scale` (scale bloom) activated by `.is-revealed`.

@@ -27,7 +27,7 @@ export default function PublicShell({ siteState, children }) {
   return (
     <div
       data-component="app-shell"
-      className="public-site min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-hidden"
+      className="public-site min-h-screen bg-[#070709] text-zinc-100 selection:bg-red-600/30 selection:text-red-200 relative overflow-x-clip"
     >
       <RouteSeo />
       <a href="#main-content" className="skip-link">

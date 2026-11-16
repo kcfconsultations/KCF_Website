@@ -9,7 +9,7 @@ import React, { useEffect, useRef } from 'react';
  * - Proximity synapses with dynamic scarlet glow filaments between nearby embers.
  * - Spark bursts generated on cursor motion and clicks.
  */
-export default function CatalystEmberCanvas({ className = '' }) {
+export default function CatalystEmberCanvas({ className = '', count = 65, interactive = true, intensity = 1 }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -25,7 +25,9 @@ export default function CatalystEmberCanvas({ className = '' }) {
     const mouse = { x: -1000, y: -1000, active: false, radius: 190 };
     const embers = [];
     const sparkBursts = [];
-    const EMBER_COUNT = 65;
+    const EMBER_COUNT = count;
+    let visible = true;
+    let enabled = heroZone.dataset.emberActive !== 'false';
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -74,8 +76,8 @@ export default function CatalystEmberCanvas({ className = '' }) {
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < mouse.radius) {
             const force = (1 - dist / mouse.radius) * 0.95;
-            this.vx += (dx / dist) * force * 0.35;
-            this.vy += (dy / dist) * force * 0.35;
+            this.vx += (dx / (dist || 1)) * force * 0.35;
+            this.vy += (dy / (dist || 1)) * force * 0.35;
             this.alpha = Math.min(1, this.alpha + 0.04);
           } else {
             this.vx += (this.baseVx - this.vx) * 0.05;
@@ -159,12 +161,16 @@ export default function CatalystEmberCanvas({ className = '' }) {
       }
     };
 
-    heroZone.addEventListener('mousemove', onMouseMove);
-    heroZone.addEventListener('mouseleave', onMouseLeave);
-    heroZone.addEventListener('click', onClick);
+    if (interactive) {
+      heroZone.addEventListener('mousemove', onMouseMove);
+      heroZone.addEventListener('mouseleave', onMouseLeave);
+      heroZone.addEventListener('click', onClick);
+    }
 
     function animate() {
+      if (!visible || !enabled) { animId = null; return; }
       ctx.clearRect(0, 0, width, height);
+      ctx.globalAlpha = intensity;
 
       // 1. Draw strategic synapse filaments between nearby embers
       for (let i = 0; i < embers.length; i++) {
@@ -210,15 +216,25 @@ export default function CatalystEmberCanvas({ className = '' }) {
     }
 
     animate();
+    const sync = () => {
+      if (!visible || !enabled) { cancelAnimationFrame(animId); animId = null; }
+      else if (animId == null) animate();
+    };
+    const visibilityObserver = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+    visibilityObserver.observe(heroZone);
+    const onVisibility = (event) => { enabled = event.detail; sync(); };
+    heroZone.addEventListener('ember-visibility', onVisibility);
 
     return () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      heroZone.removeEventListener('ember-visibility', onVisibility);
       heroZone.removeEventListener('mousemove', onMouseMove);
       heroZone.removeEventListener('mouseleave', onMouseLeave);
       heroZone.removeEventListener('click', onClick);
     };
-  }, []);
+  }, [count, interactive, intensity]);
 
   return (
     <canvas

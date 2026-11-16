@@ -29,7 +29,8 @@ export function usePublicSite() {
       : pages.find((p) => p.path === location.pathname && p.enabled) ?? NOT_FOUND_META;
 
   useEffect(() => {
-    if (previousPath.current !== location.pathname) {
+    const routeChanged = previousPath.current !== location.pathname;
+    if (routeChanged) {
       mainRef.current?.focus({ preventScroll: true });
       previousPath.current = location.pathname;
     }
@@ -37,7 +38,7 @@ export function usePublicSite() {
     if (location.hash) {
       const anchor = document.getElementById(location.hash.slice(1));
       anchor?.scrollIntoView({ behavior: 'smooth' });
-    } else {
+    } else if (routeChanged) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [location.pathname, location.hash]);

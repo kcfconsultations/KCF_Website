@@ -99,6 +99,16 @@ test("home has one main landmark, a skip target, and valid ID references", async
   checkReferences(markup);
 });
 
+test("home About path provides a complete static SSR document", async () => {
+  const markup = await renderAppAt("/");
+  assert.match(markup, /data-component="about-path"/);
+  assert.match(markup, /id="about-section"/);
+  assert.match(markup, /data-mode="static"/);
+  for (const text of ['Consulting, decoded.', 'How a consultant thinks', 'Four tracks, one forum', 'Start of yours']) assert.ok(markup.includes(text));
+  assert.doesNotMatch(markup, /docs\.google\.com\/forms/);
+  assert.match(markup, /Connect with KCF/);
+});
+
 test("application routes render unique pages and crawlable navigation", async () => {
   const casesMarkup = await renderAppAt("/cases");
   const membersMarkup = await renderAppAt("/members");

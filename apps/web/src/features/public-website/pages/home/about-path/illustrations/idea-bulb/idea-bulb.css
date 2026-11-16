@@ -1,0 +1,65 @@
+.ap-idea-bulb {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.ap-circuit > [data-part="bulb-circuit"] {
+  --ap-bulb-current: 0;
+  --ap-bulb-glow: 0;
+}
+.ap-idea-bulb .ap-bulb-pencil {
+  stroke: var(--ap-ink);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  opacity: 0.74;
+}
+.ap-idea-bulb .ap-bulb-ghost-line {
+  stroke-width: 0.65;
+  opacity: 0.26;
+}
+.ap-idea-bulb .ap-bulb-support {
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+.ap-idea-bulb .ap-bulb-reflection {
+  stroke-width: 0.8;
+  opacity: 0.42;
+}
+.ap-idea-bulb .ap-bulb-wire {
+  stroke-width: 0.8;
+  opacity: 0.62;
+}
+.ap-idea-bulb .ap-bulb-glass-glow {
+  opacity: var(--ap-bulb-glow, 1);
+}
+.ap-idea-bulb .ap-bulb-glass-halo {
+  fill: none;
+  stroke: var(--ap-accent);
+  stroke-width: 16;
+  opacity: 0.045;
+}
+.ap-idea-bulb .ap-bulb-glass-edge {
+  fill: none;
+  stroke: var(--ap-accent);
+  stroke-width: 3;
+  opacity: 0.22;
+}
+.ap-idea-bulb .ap-bulb-current {
+  fill: none;
+  stroke: var(--ap-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--ap-bulb-current, 1));
+}
+.ap-idea-bulb .ap-bulb-current-halo {
+  stroke-width: 5;
+  opacity: 0.14;
+}
+.ap-idea-bulb .ap-bulb-current-head {
+  fill: var(--ap-accent);
+  opacity: var(--ap-bulb-head, 0);
+}
