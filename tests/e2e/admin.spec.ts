@@ -353,7 +353,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.getByRole("group", { name: "Domain index", exact: true })
     .getByRole("button", { name: "Finance" }).click();
   await expect(
-    page.locator('[data-domain-card="venture-finance"]'),
+    page.locator('[data-domain-card="project-finance"]'),
   ).toHaveAttribute("data-active", "true");
   await expect(
     page.locator('[data-component="strategic-domains"] a[target="_blank"]'),
@@ -632,7 +632,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     .click();
   await expect(
     page
-      .getByText("Saved draft · Unsaved changes", { exact: true })
+      .getByText("Saved draft (unpublished) · Unsaved changes", { exact: true })
       .or(page.getByText("Published · Unsaved changes", { exact: true })),
   ).toBeVisible();
   await page.getByRole("button", { name: "Save draft", exact: true }).click();

@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
-import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import TitleUnderline from '../../components/TitleUnderline.jsx';
 import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const DOMAINS_DATA = [
@@ -217,7 +217,7 @@ export default function StrategicDomainsAccordion({ onOpenJoin }) {
             >
               Strategic Domains <span className="text-zinc-600 font-light mx-2">•</span> <span className="section-title-accent whitespace-nowrap">Core Capabilities</span>
             </h2>
-            <SectionTitleUnderline />
+            <TitleUnderline />
           </div>
           {/* Quick Unroll Pill Navigation */}
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Domain quick navigation">

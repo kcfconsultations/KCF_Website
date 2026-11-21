@@ -44,6 +44,7 @@
   text-transform: none;
 }
 .public-site :where(.text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: .8125rem; }
+.public-site .text-public-accent { color: var(--public-accent); }
 .public-site .text-public-secondary,
 .public-site .text-zinc-200,
 .public-site .text-zinc-300 { color: var(--public-secondary); }
@@ -82,17 +83,17 @@
 .public-site [data-component="member-card"] h3 { font-weight: 600; }
 .public-site [data-page="connect"] :where(input, textarea, select) { font-size: 1rem; }
 .public-site [data-page="connect"] label { font-size: .875rem; letter-spacing: .01em; }
-.public-site [data-page="connect"] h1 + div { height: 2px; background: var(--public-accent); box-shadow: none; }
 /* The desk's paper objects have their own printed type; surrounding content follows the site. */
 .public-site .working-table { color: var(--public-ink); --wt-accent: #991b1b; }
-.public-site .wt-heading h2 { font: 500 clamp(30px, 3.4vw, 48px)/1.16 var(--font-heading); letter-spacing: -.025em; }
-.public-site .wt-heading p, .public-site .wt-detail > p { color: var(--public-secondary); font-size: 17px; }
-.public-site .wt-detail h3 { font: 500 clamp(32px, 3.5vw, 48px)/1.15 var(--font-heading); letter-spacing: -.025em; max-width: 12ch; }
-.public-site .wt-specialties li { font: 400 17px/1.4 var(--font-body); color: var(--public-secondary); border-color: #27272a; }
+.public-site .wt-heading h2 { font: 500 clamp(30px, 3.4vw, 48px)/1.06 var(--font-heading); letter-spacing: -.025em; }
+.public-site .wt-heading p { color: var(--public-muted); font-size: 15px; line-height: 1.35; }
+.public-site .wt-detail > p { color: var(--public-secondary); font-size: 16px; }
+.public-site .wt-detail h3 { font: 500 clamp(26px, 2.5vw, 38px)/1.14 var(--font-heading); letter-spacing: -.025em; max-inline-size: 18ch; }
+.public-site .wt-specialties li { font: 400 16px/1.4 var(--font-body); color: var(--public-secondary); border-color: #27272a; }
 .public-site .wt-counter, .public-site .wt-counter span, .public-site .wt-index-number { font-family: var(--font-body); color: var(--public-muted); letter-spacing: .02em; }
 .public-site .wt-explore { font: 600 16px/1.4 var(--font-body); background: var(--public-action); color: white; border-color: var(--public-action); text-decoration: none; }
 .public-site .wt-explore:hover { background: var(--public-action-hover); }
-.public-site .wt-index button { font: 500 15px/1.4 var(--font-body); color: var(--public-muted); }
+.public-site .wt-index button { font: 500 14px/1.35 var(--font-body); color: var(--public-muted); }
 .public-site .wt-index button[aria-pressed="true"] { color: var(--public-ink); border-color: var(--public-accent); }
 .public-site .wt-index button:hover { color: var(--public-ink); }
 @media (max-width: 640px) {

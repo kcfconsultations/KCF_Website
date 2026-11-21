@@ -37,14 +37,21 @@
 .ap-idea-bulb .ap-bulb-glass-halo {
   fill: none;
   stroke: var(--ap-accent);
-  stroke-width: 16;
-  opacity: 0.045;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.18;
+  filter: blur(6px);
 }
 .ap-idea-bulb .ap-bulb-glass-edge {
   fill: none;
   stroke: var(--ap-accent);
-  stroke-width: 3;
-  opacity: 0.22;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px var(--ap-accent))
+    drop-shadow(0 0 14px color-mix(in oklab, var(--ap-accent) 55%, transparent));
 }
 .ap-idea-bulb .ap-bulb-current {
   fill: none;

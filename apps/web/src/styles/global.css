@@ -893,8 +893,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .animate-connect-left {
-  animation: connectHeroIntro 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity, transform;
+  /* Use backwards fill without persistent will-change so mix-blend-screen blends into page canvas once settled. */
+  animation: connectHeroIntro 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-connect-form {

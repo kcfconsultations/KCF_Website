@@ -1,9 +1,12 @@
 import React from "react";
+import TitleUnderline from "../../../../components/TitleUnderline.jsx";
 
 export function Words({ parts }) {
   return parts.map((part, index) =>
     Array.isArray(part) ? (
-      <strong key={index}>{part[0]}</strong>
+      <strong key={index} className={part[1]}>
+        {part[0]}
+      </strong>
     ) : (
       <React.Fragment key={index}>{part}</React.Fragment>
     ),
@@ -16,11 +19,12 @@ export function Narrator({ parts }) {
     </p>
   );
 }
-export function StopHeading({ label, title }) {
+export function StopHeading({ label, title, underline = false }) {
   return (
     <>
       <div className="ap-label public-label">{label}</div>
       <h3>{title}</h3>
+      {underline && <TitleUnderline />}
     </>
   );
 }

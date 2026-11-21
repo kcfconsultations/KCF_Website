@@ -55,8 +55,8 @@ export default function FicShowcase({ member }) {
     >
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-[11px] public-label font-bold text-public-muted uppercase tracking-wide flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-amber-400" />
+          <div className="text-[11px] public-label font-bold text-public-accent uppercase tracking-wide flex items-center gap-1.5">
+            <Award className="w-4 h-4" />
             <span>Institutional Governance</span>
           </div>
           <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-white mt-1 tracking-tight">

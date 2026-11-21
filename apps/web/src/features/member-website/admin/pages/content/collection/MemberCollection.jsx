@@ -1,24 +1,47 @@
 import React from "react";
 import ContentCollectionEntry from "./ContentCollectionEntry.jsx";
 import { selectMemberGroups } from "./member-selectors.js";
+import { resolveEntryState } from "../../../lib/entry-state.js";
+
+const STATE_PRIORITY = [
+  "unsaved",
+  "deleted",
+  "unpublished",
+  "saved-unpublished",
+  "archived",
+];
+
+function highestPriorityGroupState(records, editors) {
+  const nonPublished = records
+    .map(({ key, entry }) => resolveEntryState(entry, editors?.[key]))
+    .filter((s) => !s.isPublishedNormal);
+  if (!nonPublished.length) return { count: 0, visualState: "published" };
+  const visualState =
+    STATE_PRIORITY.find((state) =>
+      nonPublished.some((s) => s.visualState === state),
+    ) || nonPublished[0].visualState;
+  return { count: nonPublished.length, visualState };
+}
+
 export default function MemberCollection({ workspace, isOwner }) {
-  const { query, visibleRecords, rows = [] } = workspace;
+  const { query, visibleRecords, rows = [], editors = {} } = workspace;
   const {
-    teams,
     mentorRecord,
     leadershipRecords,
     practiceTeamSections,
     unassignedMembers,
     alumniRecords,
-    nonMetaTeams,
+    alumniTeamSections,
+    generalAlumni,
   } = selectMemberGroups(visibleRecords, rows);
+  const alumniGroupStatus = highestPriorityGroupState(alumniRecords, editors);
   return (
     <div className="space-y-8 mt-6">
       {/* Faculty in Charge Dedicated Slot */}
       {mentorRecord && (
-        <div className="p-4 rounded-xl border border-[var(--member-warn-border)] bg-[var(--member-warn-bg)] space-y-2">
+        <div className="p-4 rounded-xl border border-[var(--member-line)] bg-[var(--member-surface-elevated)] space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--member-warn-ink)] font-bold">
+            <span className="text-xs font-mono uppercase tracking-wider text-[var(--member-ink)] font-bold">
               Faculty in Charge (Dedicated Seat)
             </span>
             <span className="text-xs text-[var(--member-muted)]">
@@ -119,72 +142,63 @@ export default function MemberCollection({ workspace, isOwner }) {
       {/* 4. Collapsible Alumni Section */}
       {alumniRecords.length > 0 && (
         <details
-          className="p-4 rounded-xl border border-[var(--member-line)] bg-[var(--member-surface)] space-y-4 shadow-xs"
+          className="content-group-collapse p-4 rounded-xl border border-[var(--member-line)] bg-[var(--member-surface)] space-y-4 shadow-xs"
+          data-group-state={alumniGroupStatus.visualState}
           open={Boolean(query)}
         >
-          <summary className="font-bold text-base text-[var(--member-ink)] cursor-pointer flex items-center justify-between">
-            <span>Alumni Directory ({alumniRecords.length})</span>
+          <summary className="font-bold text-base text-[var(--member-ink)] cursor-pointer flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 flex-wrap">
+              <span>Alumni Directory ({alumniRecords.length})</span>
+              {alumniGroupStatus.count > 0 && (
+                <span
+                  className="content-entry-status content-group-status"
+                  data-entry-state={alumniGroupStatus.visualState}
+                >
+                  {alumniGroupStatus.count} unpublished / draft
+                </span>
+              )}
+            </span>
             <span className="text-xs font-mono text-[var(--member-muted)]">
               Click to expand / collapse
             </span>
           </summary>
           <div className="space-y-6 pt-3">
-            {nonMetaTeams.map((team) => {
-              const teamAlumni = alumniRecords.filter((r) =>
-                r.entry.payload?.teamSlugs?.includes(team.slug),
-              );
-              if (!teamAlumni.length) return null;
-              return (
-                <div
-                  key={team.slug}
-                  className="space-y-2 pl-2 border-l-2 border-[var(--member-line)]"
-                >
-                  <h4 className="text-sm font-semibold text-[var(--member-muted)]">
-                    {team.payload?.name || team.slug} ({teamAlumni.length})
-                  </h4>
-                  <div className="space-y-2">
-                    {teamAlumni.map(({ key, entry }) => (
-                      <ContentCollectionEntry
-                        key={key}
-                        editorKey={key}
-                        entry={entry}
-                        workspace={workspace}
-                        isOwner={isOwner}
-                      />
-                    ))}
-                  </div>
+            {alumniTeamSections.map(({ team, members: teamAlumni }) => (
+              <div
+                key={team.slug}
+                className="space-y-2 pl-2 border-l-2 border-[var(--member-line)]"
+              >
+                <h4 className="text-sm font-semibold text-[var(--member-muted)]">
+                  {team.payload?.name || team.slug} ({teamAlumni.length})
+                </h4>
+                <div className="space-y-2">
+                  {teamAlumni.map(({ key, entry }) => (
+                    <ContentCollectionEntry
+                      key={key}
+                      editorKey={key}
+                      entry={entry}
+                      workspace={workspace}
+                      isOwner={isOwner}
+                    />
+                  ))}
                 </div>
-              );
-            })}
-            {alumniRecords.some(
-              (r) =>
-                !r.entry.payload?.teamSlugs?.length ||
-                !teams.some((t) =>
-                  r.entry.payload?.teamSlugs?.includes(t.slug),
-                ),
-            ) && (
+              </div>
+            ))}
+            {generalAlumni.length > 0 && (
               <div className="space-y-2 pl-2 border-l-2 border-[var(--member-line)]">
                 <h4 className="text-sm font-semibold text-[var(--member-muted)]">
                   General Alumni
                 </h4>
                 <div className="space-y-2">
-                  {alumniRecords
-                    .filter(
-                      (r) =>
-                        !r.entry.payload?.teamSlugs?.length ||
-                        !teams.some((t) =>
-                          r.entry.payload?.teamSlugs?.includes(t.slug),
-                        ),
-                    )
-                    .map(({ key, entry }) => (
-                      <ContentCollectionEntry
-                        key={key}
-                        editorKey={key}
-                        entry={entry}
-                        workspace={workspace}
-                        isOwner={isOwner}
-                      />
-                    ))}
+                  {generalAlumni.map(({ key, entry }) => (
+                    <ContentCollectionEntry
+                      key={key}
+                      editorKey={key}
+                      entry={entry}
+                      workspace={workspace}
+                      isOwner={isOwner}
+                    />
+                  ))}
                 </div>
               </div>
             )}

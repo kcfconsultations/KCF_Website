@@ -3,8 +3,8 @@ import ContentEntryActions from "../../../components/AdminEntryActions.jsx";
 import ContentRevisionHistory from "../../../components/AdminRevisionHistory.jsx";
 import React from "react";
 
-import { entryStatus } from "../content-sections.js";
-import { entryDirty, entryChanged } from "../../../lib/editor-state.js";
+import { entryChanged } from "../../../lib/editor-state.js";
+import { resolveEntryState } from "../../../lib/entry-state.js";
 
 export default function ContentEntryEditor({
   editor,
@@ -19,12 +19,17 @@ export default function ContentEntryEditor({
   onHistory,
 }) {
   const { entry, busy, historyLoading } = editor;
-  const dirty = entryDirty(editor);
+  const state = resolveEntryState(entry, editor);
+  const { dirty, visualState, baseState, label } = state;
   const changed = entryChanged(editor);
   const inactive = Boolean(entry.archived_at || entry.deleted_at);
   const locked = busy || inactive;
   return (
-    <div className="content-entry-editor" aria-busy={busy || historyLoading}>
+    <div
+      className="content-entry-editor"
+      data-entry-state={visualState}
+      aria-busy={busy || historyLoading}
+    >
       <div
         className="member-editor-header flex items-center justify-between py-2.5 px-3.5 mb-4 bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg select-none"
         style={{ cursor: "default" }}
@@ -47,12 +52,24 @@ export default function ContentEntryEditor({
           </span>
         </div>
         <div style={{ cursor: "default" }}>
-          <span className="content-editor-state" style={{ cursor: "default" }}>
-            {entryStatus(entry)}
-            {dirty ? " · Unsaved changes" : ""}
+          <span
+            className="content-editor-state"
+            data-entry-state={visualState}
+            style={{ cursor: "default" }}
+          >
+            {label}
           </span>
         </div>
       </div>
+      {baseState === "saved-unpublished" && (
+        <p
+          className="content-help content-state-note"
+          data-entry-state="saved-unpublished"
+        >
+          Saved in the workspace as an unpublished draft. Publish saved revision
+          when ready to update the live site.
+        </p>
+      )}
       {entry.archived_at && !entry.deleted_at && (
         <p className="content-help">
           Archived for everyone and unpublished from the live site. Restore from

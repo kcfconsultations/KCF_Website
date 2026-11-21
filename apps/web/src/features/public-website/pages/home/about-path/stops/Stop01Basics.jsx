@@ -14,7 +14,7 @@ export default function Stop01Basics() {
     <div className="ap-stop ap-basics" data-stop="s01-basics">
       <Chips items={c.problems} className="ap-problems" part="problems" />
       <article className="ap-card">
-        <StopHeading {...c} />
+        <StopHeading {...c} underline />
         <p>{c.body[0]}</p>
         <p>
           <Words parts={c.body[1]} />

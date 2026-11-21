@@ -1,6 +1,6 @@
 # KCF architecture and ownership map
 
-Reviewed 2026-11-14 against the current working tree. This is a
+Reviewed 2026-11-22 against the current working tree. This is a
 navigation reference; verify files before modifying behavior. Read
 [requirements and gaps](skills/kcf-memory/references/requirements.md) for known
 differences between documentation and implementation. Code paths below are
@@ -102,17 +102,17 @@ Paths in this section are under apps/web/src/features/ unless stated otherwise.
 | Public shell / routing | public-website/styles/public-typography.css, PublicSite.jsx, routes/PublicRoutes.jsx, layout/PublicShell.jsx, Navbar.jsx, Footer.jsx, RouteSeo.jsx |
 | Public content | public-website/content/ContentProvider.jsx, static-content.js, published-seed.json; hooks/usePublicSite.js |
 | Home | public-website/pages/home/HomePage.jsx -> Hero, about-path/AboutPath, working-table/WorkingTable, CallToAction; RadarVisual is local; AboutSection, AboutCharterWindow and AboutMachineWindow remain unmounted for rollback |
-| Visual helpers | public-website/components/CatalystEmberCanvas.jsx, SectionTitleUnderline.jsx; hooks/useScrollReveal.js; lib/radarLayout.js, globeStandGeometry.js |
+| Visual helpers | public-website/components/CatalystEmberCanvas.jsx, SectionTitleUnderline.jsx, TitleUnderline.jsx; hooks/useScrollReveal.js; lib/radarLayout.js, globeStandGeometry.js |
 | Cases | public-website/pages/cases/CasesPage.jsx, CaseStudies.jsx, CaseSimulator.jsx; components/StockTickerBanner.jsx |
-| Members | public-website/pages/members/MembersPage.jsx, FicShowcase.jsx, MemberCard.jsx; SEO still has coming-soon metadata (see gaps) |
-| Connect | public-website/pages/connect/ConnectPage.jsx; apps/web/src/shared/components/Turnstile.jsx |
+| Members | public-website/pages/members/MembersPage.jsx, FicShowcase.jsx, MemberCard.jsx; `"Team"` uses `text-public-accent`, skeleton loading + static failure card match Frame 1, SEO still has coming-soon metadata (see gaps) |
+| Connect | public-website/pages/connect/ConnectPage.jsx; `"KCF"` uses `text-public-accent`, flush top alignment (`pt-[4.5rem]`), `mix-blend-screen` illustration; apps/web/src/shared/components/Turnstile.jsx |
 | Shared workspace | member-website/layout/MemberShell.jsx, MemberSidebar.jsx, MemberTopbar.jsx, MemberWorkspaceFrame.jsx, MemberAuthGate.jsx |
 | Theme/feedback | member-website/styles/palette.css, shell.css, components.css; hooks/useWorkspaceTheme.js, useMemberAuthActions.js; components/AppleToast.jsx, toast.js, ConfirmDialog.jsx, confirm.js |
 | CMS auth/routing | member-website/admin/AdminApp.jsx, hooks/useAdminWorkspace.js, config/navigation.js, config/routes.js, routes/AdminRoutes.jsx |
-| CMS content | member-website/admin/pages/content/ContentPage.jsx; collection/, editor/, forms/, fields/, hooks/; content-model.js owns baselines, content-selectors.js derives records, content-api.js owns requests |
-| Profile editing | member-website/admin/pages/content/forms/member/ owns form, creation dialog, template, slug and invitation rules; hooks/useMemberCreation.js owns save/invite retry; collection/MemberCollection.jsx and member-selectors.js own grouping |
-| Site settings | member-website/admin/pages/settings/SettingsPage.jsx; collection/, editor/, forms/, hooks/; settings-model.js owns section merges; event/social/footer share one site-settings editor |
-| Shared CMS and uploads | admin/components/AdminEntryActions.jsx and AdminRevisionHistory.jsx; admin/lib/editor-state.js and revision-format.js; member-website/components/InlineMediaUpload.jsx -> hooks/useMediaUpload.js -> lib/media-upload.js; upload still requires admin API permissions |
+| CMS content | member-website/admin/pages/content/ContentPage.jsx; collection/, editor/, forms/, fields/, hooks/; content-model.js owns baselines, content-selectors.js derives records and anchors ordering/views to `savedEntry` until draft save, content-api.js owns requests |
+| Profile editing | member-website/admin/pages/content/forms/member/ owns form, creation dialog, template, slug and invitation rules; hooks/useMemberCreation.js owns save/invite retry; collection/MemberCollection.jsx and member-selectors.js group/sort by `savedEntry` (with alumni sections and collapsed Alumni state summary) |
+| Site settings | member-website/admin/pages/settings/SettingsPage.jsx; collection/, editor/, forms/, hooks/; settings-model.js owns section merges, settings-selectors.js anchors collection order to `savedEntry`; event/social/footer share one site-settings editor |
+| Shared CMS and uploads | admin/components/AdminEntryActions.jsx and AdminRevisionHistory.jsx; admin/lib/editor-state.js, entry-state.js (derives `"Saved draft (unpublished)"` and palette-scoped `data-entry-state` across collapsed/expanded/dashboard/history views) and revision-format.js; member-website/components/InlineMediaUpload.jsx -> hooks/useMediaUpload.js -> lib/media-upload.js; upload still requires admin API permissions |
 | Remaining CMS screens | member-website/admin/pages/{dashboard,inquiries,administrators,activity,jobs}/; URL keys for the last three are admins, audit, jobs |
 | Tasks | member-website/tasks/TasksApp.jsx, hooks/useTaskWorkspace.js, config/{navigation,routes}.js, utils/formatters.js |
 | Task screens | member-website/tasks/pages/{overview,my-tasks,reviews,manage,reports}/; private forms/cards/modals stay with their page |
@@ -132,6 +132,9 @@ User colour vocabulary (explicitly requested 2026-11-16): **cardinal red** means
 `#DC2626`, the underline colour (`--public-accent` / `--ap-accent`), rather than
 the darker action fill or lighter link ink. About Path's "doctors for businesses."
 caption uses this accent; its "Basically," prefix stays muted at the user's request.
+Home `CallToAction` accents "curiosity", `CasesPage` accents active
+scenario/node/client metadata labels, `MembersPage` accents "Team", and
+`ConnectPage` accents "KCF" with `--public-accent` (`text-public-accent`).
 
 Public text is scoped to `.public-site` via `public-website/styles/public-typography.css`
 (reviewed 2026-11-15): IBM Plex Sans headings, Source Sans 3 body/controls, neutral
@@ -140,24 +143,32 @@ neutral; Members uses a plain heading instead of per-letter colors. Home and
 Cases hero headings have local metallic platinum/cardinal treatments with
 pointer-driven reflection/tilt; touch and reduced-motion keep a static finish. Workspace themes retain separate font tokens.
 
-The home About journey uses isolated `home/about-path/` (reviewed 2026-11-16):
+The home About journey lives in `home/about-path/` (reviewed 2026-11-22):
 local copy, pure timeline/geometry/scramble, cached SVG samples and an imperative
-scroll engine. It pins a constellation-to-circuit story, with a full static SSR
-and reduced-motion layout, live preference cleanup and focus-aware final links.
+scroll engine, sharing `TitleUnderline` (on `"Consulting, decoded."`,
+`"So… what is consulting?"`, and `"How a consultant thinks"`) and
+`CatalystEmberCanvas` with `public-website`. It pins a constellation-to-circuit
+story, with a full static SSR and reduced-motion layout, live preference cleanup
+and focus-aware final link.
 The Method and How we do it stops share pure `reading-beat.js`, holding camera/
-pulse at measured card centres while all four headings underline before departure.
-Total budget705vh;
-all phases remain scroll-driven and reversible. `progress.js` shares the math.
+pulse at measured card centres while all four headings underline before departure
+(total budget 705vh; all phases remain scroll-driven and reversible; `progress.js`
+shares the math). On mobile (`< 768px`), Method centres on its heading and four
+cards (excluding trailing skills pills) and How we do it scales card spacing with
+`svh` to fit its heading and four cards within the mobile viewport.
 `branch-progress.js` gates KCF track strokes and pulse heads on actual signal
 arrival at each split/tap, preventing branches from powering early.
 The following stop's `illustrations/idea-bulb/` replaces the old nine input traces:
 an inverted Connect-style sketch bulb, continuous coiled wire and scroll-driven
-current/glass glow, placed right on desktop or below text on narrow screens.
-The shared useEventEnabled hook supplies the same live/HTTPS eligibility used by
-EventAction; offline or disabled shows Connect with KCF. Original About files
-are retained unmounted. The intro decode uses shrinking in-flow glyph cells and
-seeded 40–100% accent coverage, replacing only that word's underline (reviewed
-2026-11-16); the Follow the line cue/sentence was removed at user request.
+current with a prominent halo/drop-shadow edge glow when powered, placed right on
+desktop or below text on narrow screens, with `"Every branch fits"` in solid
+cardinal red without an underline (`ap-accent-text`).
+The final stop routes a single centred main trace with arc-length spark tracking
+on mobile (`< 768px`) and renders only the `"Meet the team"` `/members` link via
+`useEntries("page")`. Original About files are retained unmounted. The intro
+decode uses shrinking in-flow glyph cells and seeded 40–100% accent coverage,
+replacing only that word's underline (reviewed 2026-11-16); the Follow the line
+cue/sentence was removed at user request.
 See the folder README for rollback and tuning.
 
 The home domains section uses isolated `home/working-table/` HTML/CSS/SVG desk

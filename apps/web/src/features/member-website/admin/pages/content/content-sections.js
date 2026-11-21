@@ -1,3 +1,5 @@
+import { entryStatus as resolveSharedEntryStatus } from "../../lib/entry-state.js";
+
 export const editableCollections = [
   "member",
   "team",
@@ -34,15 +36,5 @@ export function entryTitle(entry) {
 }
 
 export function entryStatus(entry) {
-  if (!entry.id) return "Not saved";
-  if (entry.deleted_at) return "Deleted · History retained";
-  if (entry.archived_at) return "Archived";
-  return (
-    {
-      draft: "Saved draft",
-      published: "Published",
-      archived: "Unpublished",
-      unpublished: "Unpublished",
-    }[entry.status] || "Saved"
-  );
+  return resolveSharedEntryStatus(entry);
 }

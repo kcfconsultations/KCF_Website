@@ -4,6 +4,7 @@ import { ArrowUpRight, Mail, Send, ShieldCheck } from "lucide-react";
 import { useContent, useSite } from "../../content/ContentProvider.jsx";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 import { socialLinks } from "../../lib/social-links.js";
+import TitleUnderline from "../../components/TitleUnderline.jsx";
 
 export default function ConnectPage() {
   const content = useContent("connect-page");
@@ -52,30 +53,28 @@ export default function ConnectPage() {
   return (
     <div
       data-page="connect"
-      className="min-h-screen bg-[#070709] text-zinc-100 relative overflow-hidden px-4 sm:px-6 lg:px-8 pb-24 pt-28 sm:pt-28 lg:pt-28"
+      className="min-h-screen bg-[#070709] text-zinc-100 relative isolate overflow-x-clip px-4 sm:px-6 lg:px-8 pb-24 pt-[4.5rem]"
     >
       {/* Static Atmospheric Background matching website theme */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+      <div className="absolute inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-24 left-1/3 -translate-x-1/2 w-[600px] h-[350px] bg-red-600/[0.08] blur-[140px] rounded-full" />
         <div className="absolute top-1/2 -right-24 w-[450px] h-[450px] bg-amber-500/[0.04] blur-[130px] rounded-full" />
         <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-red-600/[0.05] blur-[140px] rounded-full" />
         <div className="absolute inset-0 bg-grid-pattern opacity-20" />
       </div>
 
-      <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
+      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
         {/* ===================================================================
             LEFT COLUMN: BRAND CUES, ILLUSTRATION, AND DIRECT CHANNELS
             =================================================================== */}
-        <section className="animate-connect-left space-y-5 lg:sticky lg:top-18">
+        <section className="animate-connect-left flex flex-col gap-6">
           {/* Heading with the shared neutral type and cardinal rule */}
           <div className="pt-0">
             <h1 className="font-heading font-semibold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.05]">
               Connect with{' '}
-              <span className="public-heading-continuation">
-                KCF.
-              </span>
+              <span className="text-public-accent">KCF</span>.
             </h1>
-            <div className="w-16 h-1 bg-red-600 rounded-full shadow-[0_0_14px_rgba(220,38,38,0.5)] mt-3" />
+            <TitleUnderline />
           </div>
 
           {/* Context Description */}
@@ -83,12 +82,12 @@ export default function ConnectPage() {
             {content.description || 'For corporate consulting engagements, student initiatives, or strategic partnerships, initiate contact directly with our practice leaders.'}
           </p>
 
-          {/* Minimalist Line-Art Outline Sketch (Hollow, Transparent Outline) */}
-          <div className="relative w-full max-w-[320px] sm:max-w-[350px] -my-1">
+          {/* Minimalist Line-Art Outline Sketch (blended transparently onto page background) */}
+          <div className="w-full max-w-[300px] sm:max-w-[330px] -my-5">
             <img
               src="/connect-illustration.png"
               alt="Consulting Desk Outline Sketch"
-              className="w-full h-auto aspect-square object-contain filter drop-shadow-[0_0_15px_rgba(239,68,68,0.15)]"
+              className="block w-full h-auto aspect-square object-contain mix-blend-screen"
               loading="eager"
             />
           </div>

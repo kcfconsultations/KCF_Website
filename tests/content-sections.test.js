@@ -4,6 +4,7 @@ import { test } from "node:test";
 import seed from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import { editableCollections, contentSections, entryStatus, entryTitle } from "../apps/web/src/features/member-website/admin/pages/content/content-sections.js";
 import { entryDirty, entryChanged } from "../apps/web/src/features/member-website/admin/lib/editor-state.js";
+import { resolveEntryState, resolveRevisionVisualState } from "../apps/web/src/features/member-website/admin/lib/entry-state.js";
 import { editableEntry } from "../apps/web/src/features/member-website/admin/pages/content/content-model.js";
 import { settingsSections } from "../apps/web/src/features/member-website/admin/pages/settings/settings-sections.js";
 import { entryDirty as settingsEntryDirty } from "../apps/web/src/features/member-website/admin/lib/editor-state.js";
@@ -97,7 +98,10 @@ test("editor baselines are independent and track new, changed and restored entri
   assert.equal(entryDirty(editor), true);
   assert.equal(entryChanged(editor), true);
   assert.equal(entryStatus(source), "Published");
-  assert.equal(entryStatus({ ...source, status: "draft" }), "Saved draft");
+  assert.equal(
+    entryStatus({ ...source, status: "draft" }),
+    "Saved draft (unpublished)",
+  );
   assert.equal(
     entryDirty({ ...editor, entry: { ...source, id: undefined } }),
     true,
@@ -228,4 +232,82 @@ test("fixed content ignores CMS edits while social, footer contacts and event st
       .eventCta.enabled,
     false,
   );
+});
+
+test("resolveEntryState and resolveRevisionVisualState differentiate published from non-published states", () => {
+  const published = {
+    id: "entry-1",
+    slug: "alex",
+    status: "published",
+    order: 1,
+    enabled: true,
+    payload: { name: "Alex" },
+  };
+  const draft = { ...published, status: "draft" };
+  const unpublished = { ...published, status: "unpublished" };
+  const archived = { ...published, archived_at: "2026-01-01T00:00:00Z" };
+  const deleted = { ...published, deleted_at: "2026-01-01T00:00:00Z" };
+
+  assert.deepEqual(
+    resolveEntryState(published, {
+      entry: editableEntry(published),
+      baseline: editableEntry(published),
+    }),
+    {
+      baseState: "published",
+      visualState: "published",
+      dirty: false,
+      isPublishedNormal: true,
+      baseLabel: "Published",
+      label: "Published",
+    },
+  );
+
+  assert.deepEqual(
+    resolveEntryState(draft, {
+      entry: editableEntry(draft),
+      baseline: editableEntry(draft),
+    }),
+    {
+      baseState: "saved-unpublished",
+      visualState: "saved-unpublished",
+      dirty: false,
+      isPublishedNormal: false,
+      baseLabel: "Saved draft (unpublished)",
+      label: "Saved draft (unpublished)",
+    },
+  );
+
+  const editedDraft = editableEntry(draft);
+  editedDraft.payload.name = "Alex Edited";
+  assert.deepEqual(
+    resolveEntryState(editedDraft, {
+      entry: editedDraft,
+      baseline: editableEntry(draft),
+    }),
+    {
+      baseState: "saved-unpublished",
+      visualState: "unsaved",
+      dirty: true,
+      isPublishedNormal: false,
+      baseLabel: "Saved draft (unpublished)",
+      label: "Saved draft (unpublished) · Unsaved changes",
+    },
+  );
+
+  assert.equal(resolveEntryState({ ...published, id: undefined }).visualState, "unsaved");
+  assert.equal(resolveEntryState({ ...published, id: undefined }).label, "Not saved");
+  assert.equal(resolveEntryState(unpublished).visualState, "unpublished");
+  assert.equal(resolveEntryState(archived).visualState, "archived");
+  assert.equal(resolveEntryState(deleted).visualState, "deleted");
+  assert.equal(
+    resolveEntryState(deleted, null, { compactDeleted: true }).label,
+    "Deleted",
+  );
+  assert.equal(resolveEntryState(deleted).label, "Deleted · History retained");
+
+  assert.equal(resolveRevisionVisualState("published"), "published");
+  assert.equal(resolveRevisionVisualState("draft"), "saved-unpublished");
+  assert.equal(resolveRevisionVisualState("unpublished"), "unpublished");
+  assert.equal(resolveRevisionVisualState("archived"), "unpublished");
 });

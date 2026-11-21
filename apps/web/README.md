@@ -149,7 +149,7 @@ HomePage
 ├── Hero (CatalystEmberCanvas + shared public typography + RadarVisual)
 ├── AboutPath (pinned constellation → circuit story; complete static reduced-motion mode)
 ├── WorkingTable (seven interactive desk artifacts + domain detail panel)
-└── CallToAction (Conviction Closing Card + SectionTitleUnderline)
+└── CallToAction (Conviction Closing Card + TitleUnderline)
 ```
 
 ### 1. Hero & Interactive Visuals (`Hero.jsx`)
@@ -158,9 +158,9 @@ HomePage
 - **Interactive 3D Radar (`RadarVisual.jsx`)**: Three.js globe calibrated to the physical globe stand (`globe-stand.png`), featuring orthographic camera alignment, drag/spin physics, and interactive marker hotspots.
 
 ### 2. About Path (`home/about-path/`)
-- Local copy, seven semantic stops, a pure timeline/geometry layer and a native scroll engine explain consulting through a constellation-to-circuit journey. Four method branches merge; four KCF tracks converge into the final ring.
-- React renders layout; cached SVG samples and imperative painting drive reversible scroll frames. SSR and reduced motion expose the complete static document. No animation dependencies or provider calls are added.
-- Event eligibility shares the existing fail-closed provider rule; offline or disabled events show Connect with KCF. Cases and Members links respect enabled pages.
+- Local copy, seven semantic stops, a pure timeline/geometry layer and a native scroll engine explain consulting through a constellation-to-circuit journey. Four method branches merge; four KCF tracks converge into the final ring (or route via the single main trace on mobile `< 768px`).
+- React renders layout; cached SVG samples and imperative painting drive reversible scroll frames. SSR and reduced motion expose the complete static document. Uses shared `TitleUnderline` on `"Consulting, decoded."`, `"So… what is consulting?"`, and `"How a consultant thinks"`, and `CatalystEmberCanvas` for background embers.
+- The final stop links to `Meet the team` (`/members`) using Navbar's enabled-page filter.
 - The original AboutSection, AboutCharterWindow and AboutMachineWindow are retained unmounted for rollback. See the folder README for wiring, tuning and the development-only `?apdebug=1` HUD.
 
 ### 3. Strategic Domains Working Table (`home/working-table/`)
@@ -170,11 +170,11 @@ HomePage
 - Motion starts when the desk enters view and respects reduced motion. No external assets, provider calls, or animation dependencies are required.
 - The previous `StrategicDomainsAccordion.jsx` remains available but is not mounted. Change the single import and component in `HomePage.jsx` to switch designs; see the isolated folder's README.
 
-### 4. Public Heading Underlines (`SectionTitleUnderline.jsx`)
-The about and closing section headings utilize a unified architectural underline system:
-- **Active Lead Bar**: A 32px solid cardinal red line.
-- **Accent Dot**: Hidden in the public shell.
-- **Guide Track**: A 96px neutral zinc hairline. Text remains neutral; color highlights actions and selection.
+### 4. Public Heading Underlines (`TitleUnderline.jsx`)
+Public section, page, and stop headings share the two-stage SVG signal underline (`TitleUnderline.jsx` + `title-underline.css`):
+- **Lead Signal**: Solid cardinal circular anchor (`#DC2626`) + tapered cardinal bar.
+- **Relay & Track**: Platinum-slate relay dot + continuous tapering slate rail.
+- `SectionTitleUnderline.jsx` remains retained in `public-website/components/` without active callers.
 
 ### 5. Smooth Viewport Scroll-Reveal Engine (`useScrollReveal.js`)
 - Viewport intersection tracking via native `IntersectionObserver` with an SSR/reduced-motion safe initial state to eliminate cascading re-render warnings.
@@ -196,14 +196,20 @@ sharing panel-level helpers from `admin/components/` (`AdminToolbar`,
 
 ```text
 features/member-website/admin/pages/
-  dashboard/       # DashboardPage + 7 DashboardPanel modules + DashboardStats
-  content/         # Collection browser, domain forms, draft/publish editor
-  settings/        # Site settings and ticker/radar editors
+  dashboard/       # DashboardPage + 7 DashboardPanel modules + DashboardStats (colored Saved draft list)
+  content/         # Collection browser, savedEntry-anchored sorting/grouping, draft/publish editor
+  settings/        # Site settings and ticker/radar editors (shared savedEntry + entry-state styling)
   inquiries/       # Search, status workflow, and CSV export
   administrators/  # Owner-only invitations and role management
   activity/        # Owner-only immutable audit log
   jobs/            # Owner-only durable outbox monitor & retry
 ```
+
+Shared CMS entry state formatting and `data-entry-state` styling derive from
+`admin/lib/entry-state.js`, labeling saved revisions `"Saved draft (unpublished)"`
+and coloring every non-published state across collapsed, expanded, direct,
+dashboard, and revision history views with tokens from `styles/palette.css`
+while keeping normal `Published` entries neutral.
 
 Media upload is an inline content field shared from `member-website/components/`,
 `hooks/`, and `lib/`. There is no standalone media administration page.

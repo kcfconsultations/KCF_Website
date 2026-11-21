@@ -10,8 +10,6 @@
   --ap-accent: var(--public-accent);
   --ap-accent-glow: rgba(220, 38, 38, 0.4);
   --ap-accent-tint: rgba(220, 38, 38, 0.14);
-  --ap-action: var(--public-action);
-  --ap-action-hover: var(--public-action-hover);
   --ap-link: var(--public-link);
   --ap-nav-offset: 80px;
   --t: 1;
@@ -28,8 +26,7 @@
 .ap-header {
   text-align: center;
 }
-.ap-header .section-title-underline {
-  justify-content: center;
+.ap-header .title-underline {
   margin: 20px auto;
 }
 .ap-label {
@@ -46,17 +43,6 @@
   margin-right: 10px;
   vertical-align: middle;
 }
-.about-path .ap-cue {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  align-items: center;
-  color: var(--ap-muted);
-  font-size: 15px;
-}
-.ap-cue svg {
-  width: 16px;
-}
 .ap-stop {
   position: relative;
   --t: 1;
@@ -72,6 +58,10 @@
   background-repeat: no-repeat;
   background-position: left bottom;
   background-size: calc(var(--t) * 100%) 2px;
+}
+.about-path strong.ap-accent-text {
+  background: none;
+  color: var(--ap-accent);
 }
 .about-path strong.ap-colour-sweep {
   background: none;
@@ -98,6 +88,19 @@
 .about-path h3 {
   font-size: clamp(24px, 2.2vw, 32px);
   margin: 0 0 20px;
+}
+.about-path h3:has(+ [data-part="title-underline"]) {
+  margin-bottom: 0;
+}
+.about-path [data-part="title-underline"] {
+  margin-bottom: 20px;
+}
+.ap-method [data-part="title-underline"] {
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+.ap-method .ap-method-cards {
+  margin-top: 20px;
 }
 .about-path h4 {
   font-size: 20px;
@@ -207,11 +210,6 @@
 .ap-chart figcaption {
   font-size: 17px;
   color: var(--ap-ink);
-}
-.ap-chart figcaption span {
-  display: block;
-  color: var(--ap-muted);
-  font-size: 15px;
 }
 .ap-chart svg {
   width: 100%;
@@ -326,31 +324,6 @@
   align-items: center;
   gap: 16px;
   margin-top: 28px;
-}
-.ap-button {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-.ap-primary {
-  background: var(--ap-action);
-  color: white;
-}
-.ap-primary:hover {
-  background: var(--ap-action-hover);
-}
-.ap-secondary {
-  border: 1px solid var(--ap-line-strong);
-  color: var(--ap-ink);
-}
-.ap-secondary:hover {
-  border-color: var(--ap-accent);
 }
 .ap-tertiary {
   display: inline-flex;
@@ -704,16 +677,23 @@
   }
 }
 @media (max-width: 767px) {
+  [data-mode="scrub"] .ap-final {
+    padding-top: 72px;
+  }
+  .public-site .about-path .ap-final .ap-narrator {
+    font-size: clamp(22px, 5.6vw, 28px);
+  }
   [data-mode="scrub"] .ap-flaps {
-    gap: 0;
-    letter-spacing: -0.06em;
+    gap: 2px;
+    font-size: clamp(28px, 7.8vw, 36px);
+    letter-spacing: -0.04em;
   }
   .ap-flap {
-    min-width: 0.5em;
-    padding: 0.04em 0;
+    min-width: 0.56em;
+    padding: 0.04em 0.02em;
   }
   .ap-flap-space {
-    width: 0.2em;
+    width: 0.22em;
   }
 }
 [data-mode="scrub"] .ap-final {
@@ -763,6 +743,33 @@
   .ap-pillar-cards {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  .ap-kcf .ap-label {
+    margin-bottom: clamp(4px, 0.8svh, 8px);
+  }
+  .ap-kcf h3 {
+    font-size: clamp(20px, 2.8svh, 24px);
+    margin-bottom: 0;
+  }
+  .ap-kcf .ap-pillar-cards {
+    margin: clamp(18px, 2.6svh, 24px) 0 0;
+    gap: clamp(9px, 1.75svh, 15px);
+  }
+  .ap-kcf .ap-card {
+    padding: clamp(10px, 1.95svh, 17px) 16px;
+  }
+  .ap-kcf .ap-pillar-icon {
+    width: clamp(18px, 2.8svh, 24px);
+    height: clamp(18px, 2.8svh, 24px);
+    margin-bottom: clamp(5px, 1.15svh, 10px);
+  }
+  .ap-kcf .ap-card h4 {
+    font-size: clamp(15.5px, 2.15svh, 18px);
+    margin-bottom: clamp(4px, 0.85svh, 8px);
+  }
+  .ap-kcf .ap-card p {
+    font-size: clamp(12.5px, 1.7svh, 14.5px);
+    line-height: 1.48;
   }
   .about-path[data-mode="static"] {
     padding: 80px 16px;

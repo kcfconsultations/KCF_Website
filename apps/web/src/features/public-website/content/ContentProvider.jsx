@@ -12,11 +12,13 @@ import { API_BASE } from "../../../shared/api/client.js";
 const ContentContext = createContext({
   entries: resolvePublicContent(seed),
   live: false,
+  status: "idle",
 });
 export function ContentProvider({ children, initialEntries }) {
   const [state, setState] = useState({
     entries: resolvePublicContent(initialEntries || seed),
     live: !!initialEntries,
+    status: initialEntries ? "ready" : "loading",
   });
   useEffect(() => {
     if (initialEntries) return;
@@ -57,10 +59,11 @@ export function ContentProvider({ children, initialEntries }) {
                 ? prev.entries
                 : entries,
             live: true,
+            status: "ready",
           }));
       } catch {
         if (!stopped && current === sequence)
-          setState((prev) => ({ ...prev, live: false }));
+          setState((prev) => ({ ...prev, live: false, status: "error" }));
       }
     }
     void refresh();
@@ -129,6 +132,9 @@ export function EventAction({ children, onClick, ...props }) {
       {children || event.label}
     </a>
   );
+}
+export function useContentStatus() {
+  return useContext(ContentContext).status;
 }
 export function useMediaAlt(url) {
   const { entries } = useContext(ContentContext);

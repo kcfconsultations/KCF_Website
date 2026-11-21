@@ -56,19 +56,21 @@ All workspace tokens live in `apps/web/src/features/member-website/styles/palett
 | **Failure Background** | `--member-danger-bg` | `#FDF0F2` | `rgba(220, 38, 38, 0.18)` | Critical error banners, failure toasts, danger fills |
 | **Failure Text (Ink)** | `--member-danger-ink` | `#991B1B` | `#F87171` | Harmonic Cardinal Wine (Light: #991B1B; Dark: #F87171) |
 | **Failure Border** | `--member-danger-border` | `#FECACA` | `rgba(248, 113, 113, 0.30)` | Error input borders, failure toast outlines |
-| **Warning Background** | `--member-warn-bg` | `#FEF7E8` | `rgba(180, 83, 9, 0.18)` | Institutional seat badges, caution alerts |
+| **Warning Background** | `--member-warn-bg` | `#FEF7E8` | `rgba(180, 83, 9, 0.18)` | Saved unpublished draft highlights (`saved-unpublished`), caution alerts |
 | **Warning Text (Ink)** | `--member-warn-ink` | `#845511` | `#FACC15` | Amber bronze (Light: #845511; Dark: #FACC15) |
-| **Warning Border** | `--member-warn-border` | `#EFDCB4` | `rgba(250, 204, 21, 0.30)` | FIC card perimeter, caution banner borders |
+| **Warning Border** | `--member-warn-border` | `#EFDCB4` | `rgba(250, 204, 21, 0.30)` | Saved draft row borders, caution banner borders |
 
-### Semantic Feedback Color Rationale (Success & Failure)
+### Semantic Feedback & CMS Entry State Rationale
 1. **Success (Emerald / Mint)**:
    - *Light Canvas (`#ECF8F2` / `#1D6348`)*: Uses a deep forest-emerald ink (`#1D6348`) exceeding WCAG AAA contrast ratio (> 7.8:1) against both its soft pastel tint and white surfaces. Avoids the washed-out low-contrast greens common in generic UI frameworks.
    - *Dark Canvas (`rgba(22, 101, 52, 0.18)` / `#4ADE80`)*: Uses calibrated luminescent mint (`#4ADE80`) against deep obsidian zinc, ensuring instant recognizability without optic glare or neon eye strain.
 2. **Failure & Critical Alerts (Cardinal Wine Family)**:
    - Strictly derived from KCF's primary Cardinal Wine brand identity (`#991B1B` in light mode, `#F87171` in dark mode) rather than an arbitrary foreign red.
-   - Creates absolute chromatic harmony across the system: danger actions, validation failures, delete operations, and toast error notifications belong to the same tonal family as brand accents.
-3. **Warning & Patron Governance (Amber / Gold)**:
-   - Warm bronze (`#845511`) in light mode and rich gold (`#FACC15`) in dark mode, reserved for Faculty in Charge governance seating and non-blocking cautionary notices.
+   - Creates absolute chromatic harmony across the system: danger actions, validation failures, delete operations, `unpublished` / `deleted` entry states, and toast error notifications belong to the same tonal family as brand accents.
+3. **Warning & Saved Drafts (Amber / Gold)**:
+   - Warm bronze (`#845511`) in light mode and rich gold (`#FACC15`) in dark mode highlight `Saved draft (unpublished)` CMS entries and non-blocking cautionary notices, while the Faculty in Charge dedicated container remains neutral (`--member-surface-elevated` / `--member-line`) so published and unpublished states stay unmistakable.
+4. **CMS Entry State Coloring (`data-entry-state` / `data-group-state`)**:
+   - Normal **`Published`** entries remain uncolored (`--member-surface` / `--member-line`) across collapsed, expanded, direct settings, dashboard, and history views; every non-published state uses existing palette tokens (`--member-warn-*` for `saved-unpublished`, `--member-tint` / `--member-accent` for `unsaved`, `--member-danger-*` for `unpublished` / `deleted`, and `--member-surface-elevated` / `--member-line-strong` for `archived`).
 
 ---
 

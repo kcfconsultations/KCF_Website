@@ -9,6 +9,7 @@ export default function useScrubEngine(sectionRef) {
   const [mode, setMode] = useState("static");
   const [layout, setLayout] = useState(null);
   const lastSize = useRef(null);
+  const repaintRef = useRef(null);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setMode(preference.matches ? "static" : "scrub");
@@ -124,9 +125,14 @@ export default function useScrubEngine(sectionRef) {
       stage.style.setProperty("--ap-cam", frame.camY);
       stage.style.setProperty("--ap-entry", entry);
       stage.style.setProperty("--ap-snap", frame.snap);
+      const svg = section.querySelector('[data-part="path-layer"]');
+      const circuitD = svg
+        ?.querySelector('[data-part="circuit-sampling"]')
+        ?.getAttribute("d");
       if (
         !scene ||
-        scene.svg !== section.querySelector('[data-part="path-layer"]')
+        scene.svg !== svg ||
+        (circuitD && scene.circuitD !== circuitD)
       )
         scene = createScene(section);
       const started = performance.now();
@@ -189,12 +195,10 @@ export default function useScrubEngine(sectionRef) {
               ? "past"
               : "upcoming";
       });
-      section
-        .querySelectorAll('[data-part="final-actions"]')
-        .forEach((actions) => {
-          const t = frame.index > 7 ? 1 : frame.index === 7 ? frame.t : 0;
-          actions.style.setProperty("--ap-actions", smoothstep(0.55, 0.85, t));
-        });
+      if (actions) {
+        const t = frame.index > 7 ? 1 : frame.index === 7 ? frame.t : 0;
+        actions.style.setProperty("--ap-actions", smoothstep(0.55, 0.85, t));
+      }
       const hud = section.querySelector('[data-part="debug"]');
       if (hud) {
         hud.textContent = `p ${p.toFixed(3)} · ${frame.segmentId} · t ${frame.t.toFixed(2)} · cam ${frame.camY.toFixed(0)} · spark ${(spark.screenY * 100).toFixed(1)}% · ${paintMs.toFixed(1)}ms${spark.screenY < 0.2 || spark.screenY > 0.8 ? " ⚠ OUT OF RANGE" : ""}`;
@@ -202,6 +206,10 @@ export default function useScrubEngine(sectionRef) {
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(paint);
+    };
+    repaintRef.current = () => {
+      scene = null;
+      schedule();
     };
     const resize = () => {
       measure();
@@ -241,6 +249,7 @@ export default function useScrubEngine(sectionRef) {
     });
     return () => {
       disposed = true;
+      repaintRef.current = null;
       cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
@@ -258,9 +267,6 @@ export default function useScrubEngine(sectionRef) {
         delete stop.dataset.state;
         delete stop.dataset.readingPhase;
       });
-      section
-        .querySelector("[data-decode-real]")
-        ?.style.removeProperty("opacity");
       section.querySelectorAll("[data-bar]").forEach((bar, i) => {
         const value = [60, 85, 70, 25, 15][i];
         bar.setAttribute("height", value);
@@ -270,5 +276,8 @@ export default function useScrubEngine(sectionRef) {
       actions?.style.removeProperty("--ap-actions");
     };
   }, [mode, sectionRef]);
+  useEffect(() => {
+    if (mode === "scrub" && layout) repaintRef.current?.();
+  }, [mode, layout]);
   return { mode, layout };
 }

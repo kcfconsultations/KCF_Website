@@ -114,37 +114,47 @@ cross-importing domain specifics:
   in both themes. When a data request fails before records load, keep a visible
   in-page error with retry guidance as well as the toast; do not show an empty
   list as if the request succeeded.
+- Public Members (`MembersPage.jsx`) renders an explicit Frame 1 skeleton while
+  loading and a static minimalist failure card across load errors without
+  shifting the `"Meet Our Team."` heading position.
+- CMS entries (`admin/lib/entry-state.js`) label saved drafts as
+  `Saved draft (unpublished)` and color every non-published state
+  (`data-entry-state` / `data-group-state` across collapsed rows, expanded and
+  direct editors, collapsed Alumni group summaries, Dashboard drafts, and
+  Revision History) using `palette.css` tokens while keeping normal `Published`
+  entries neutral; member/collection sorting and grouping stay anchored to
+  `savedEntry` (`baseline`) until draft save commits.
 - Preserve global focus-visible outlines and workspace skip links in
   `apps/web/src/styles/global.css` and `member-website/styles/shell.css`.
 
 ## Section typography and architectural underlines (public website)
 
 - Major section headings follow a standardized visual hierarchy: `.section-title` with neutral ink. Existing `.section-title-accent` spans inherit the heading color.
-- Pair major section headings with `<SectionTitleUnderline />`:
-  - 32px solid cardinal lead bar (`#DC2626`);
-  - no accent dot in the public shell;
-  - 96px neutral guide track (`#27272A`).
+- Pair major section and page headings with `<TitleUnderline />` (two-stage SVG signal rule: circular cardinal dot + tapered cardinal bar, platinum-slate dot + tapering slate rail; `align="center"` for centered headings), including `AboutPath`'s main heading (`"Consulting, decoded."`) and its `"So… what is consulting?"` and `"How a consultant thinks"` stop headings.
 - Headings must retain accessible semantic tags (`<h2>`, `<h3>`) with unique `id` attributes linked to containing sections via `aria-labelledby`.
 
 ## Viewport scroll reveals and motion policy
 
-The home About path (`pages/home/about-path/`) is a pinned, scroll-scrubbed
+The home About path (`pages/home/about-path/`) is a modular, pinned, scroll-scrubbed
 exception to ordinary reveals. Its camera, constellation-to-circuit transition,
 copy reveals and character effects derive from scroll position and reverse with
 scrolling. SSR and reduced motion expose a complete static document; runtime
 preference changes restore that layout. Only layout changes update React state;
 frame painting writes CSS variables/SVG attributes. Keyboard focus on its final
-links reveals the final frame before interaction. Its intro decode word is an
+link reveals the final frame before interaction. Its intro decode word is an
 explicit text-colour exception: seeded red letters rise from 40% to full accent
 coverage as it resolves. In-flow glyph cells contract to cached letter widths
 so the following text moves left without overlap; only that word loses its underline.
+In the canteen stop, `"They find out."` uses a scroll-driven cardinal-red sweep, and in
+the bulb stop, `"Every branch fits"` renders in solid cardinal red without an underline
+(`ap-accent-text`), followed by plain `" on this path."`.
 The Method and How we do it stops share a scroll-controlled reading hold: their
-camera/pulse pause at measured card centres while all four headings underline, then depart. The
+camera/pulse pause at measured card centres while all four headings underline, then depart. On mobile (`< 768px`), Method centres on its heading and four cards (excluding the trailing skills pills) and How we do it scales card spacing with `svh` to fit its heading and four cards cleanly in the viewport. The
 hold uses pure timeline phases, so reverse scrolling restores every prior frame.
-Its following stop uses an inverted, pale sketch bulb with a scroll-driven
-cardinal-red current through the coil and faint glass glow, replacing the old
+The bulb stop uses an inverted, pale sketch bulb with a scroll-driven
+cardinal-red current through the coil and a prominent halo/drop-shadow edge glow when powered, replacing the old
 right-side input traces. It remains decorative and shows a static completed
-illustration with reduced motion.
+illustration with reduced motion. On mobile (`< 768px`), the final segment routes the single main trace from the left rail into the centred final ring and keeps the `"Meet the team"` `/members` link.
 
 - Scroll-reveals use `useScrollReveal({ threshold })`:
   - Initialize state lazily with `useState(() => !window || matchMedia('prefers-reduced-motion').matches)` to guarantee SSR safety and eliminate cascading render warnings.

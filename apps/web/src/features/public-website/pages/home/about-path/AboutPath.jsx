@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import SectionTitleUnderline from "../../../components/SectionTitleUnderline.jsx";
+import TitleUnderline from "../../../components/TitleUnderline.jsx";
 import { content } from "./content.js";
 import Stop00Intro from "./stops/Stop00Intro.jsx";
 import Stop01Basics from "./stops/Stop01Basics.jsx";
@@ -56,7 +56,7 @@ export default function AboutPath() {
             <h2 id="about-path-title" className="public-headline">
               {content.title}
             </h2>
-            <SectionTitleUnderline />
+            <TitleUnderline align="center" />
           </header>
           <Stop00Intro />
           <Stop01Basics />

@@ -1,11 +1,12 @@
 # About Path
 
-Isolated home About journey. Local copy lives in `content.js`; `stops/` owns
-semantic markup. The section retains `#about-section` for Meet KCF.
+Modular home About journey. Local copy lives in `content.js`; `stops/` owns
+semantic markup, using shared `TitleUnderline` under `"Consulting, decoded."`,
+`"So… what is consulting?"`, and `"How a consultant thinks"`. The section retains
+`#about-section` for Meet KCF.
 
-SSR, initial hydration and reduced motion render the full document in static mode. Event eligibility
-uses the provider's shared fail-closed hook; offline/disabled shows Connect with
-KCF. Cases and Members links use Navbar's enabled-page filter.
+SSR, initial hydration and reduced motion render the full document in static mode. The
+final stop renders only the Meet the team link using Navbar's enabled-page filter.
 
 ## Rollback
 
@@ -32,8 +33,9 @@ Consult copy requires club confirmation before launch (see VERIFY in content.js)
 - `illustrations/idea-bulb/`: inverted sketch bulb in the Who it's for stop,
   matching Connect's pale desk-outline style. `bulb-model.js` supplies the
   continuous tungsten-coil path and pure feed/current/glow timing; `IdeaBulb.jsx`
-  renders the screw cap, glass sketch/reflections and winding; its CSS keeps the
-  cardinal-red glass glow faint. The old nine input traces/J1–J9 label are removed.
+  renders the screw cap, glass sketch/reflections and winding; its CSS gives the
+  glass edge a prominent cardinal-red halo and drop-shadow glow when powered.
+  The old nine input traces/J1–J9 label are removed.
   Desktop places it to the right, narrow screens reserve a measured slot below
   copy/tags, and static mode displays the completed illustration. The current
   follows cached path samples, reversing with scroll; no timer or dependency.
@@ -68,12 +70,23 @@ available height, its heading retains a 24px margin below the navbar instead of
 the camera overshooting towards the chart.
 Its chart is titled "Campus canteen" without a visible hypothetical caption.
 "They find out." uses a cardinal-red text sweep driven by the same local `--t`
-that previously drew its underline. Other narrator underlines stay unchanged.
+that previously drew its underline. In Who it's for, `"Every branch fits"` renders
+in solid cardinal red without an underline (`ap-accent-text`), followed by plain
+`" on this path."`. Other narrator underlines stay unchanged.
 The shared reading beat centres each complete Method / How we do it panel when it
 fits the stage, and anchors the pulse in the measured gap between the card rows.
+On mobile (`< 768px`), Method centres on its heading and four cards (excluding
+the trailing skills chips/caption) with a minimum 16px navbar margin so the
+heading stays visible, and How we do it scales card spacing with `svh` so its
+heading and four cards fill the mobile viewport cleanly without affecting
+tablet or laptop layouts.
 Only after the four underlines finish does the camera/pulse depart and the merge
 or convergence traces continue. The beat reverses exactly with scroll. Narrow screens keep the
-readable stacked layout and pan through it before/after the centre hold.
+readable stacked layout and pan through it before/after the centre hold. On mobile
+(`< 768px`), the final segment routes the single main trace from the left rail across
+to the centred final ring (omitting stacked card convergence bars), tracks the spark and
+its tail along that circuit path via arc-length interpolation, and centres the final
+split-flap heading, copy, and link inside the larger ring.
 
 Focus entering the final links reveals the completed final frame, keeping links
 visible while tabbing. Static mode exposes all copy in DOM order, with no canvas,

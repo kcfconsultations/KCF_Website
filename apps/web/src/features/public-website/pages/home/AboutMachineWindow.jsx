@@ -1,6 +1,6 @@
 import React from 'react';
 import { Briefcase, Layers, TrendingUp, Award, Users, CheckCircle2, ArrowRight } from 'lucide-react';
-import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import TitleUnderline from '../../components/TitleUnderline.jsx';
 import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const METRICS = [
@@ -77,7 +77,7 @@ export default function AboutMachineWindow({ onOpenJoin }) {
             The Advisory Machine <span className="text-zinc-600 font-light mx-2">•</span> <span className="section-title-accent whitespace-nowrap">Proof of Work</span>
           </h2>
           <h3 className="sr-only">KCF Advisory Model and Proof of Work</h3>
-          <SectionTitleUnderline />
+          <TitleUnderline />
         </div>
 
         {/* 4 Hard Metrics Banner */}

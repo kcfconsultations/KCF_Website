@@ -36,6 +36,8 @@ export default function DraftsPanel({ data, drafts, isOwner }) {
       )}
       <RecordList
         records={data.drafts}
+        entryState="saved-unpublished"
+        stateLabel="Saved draft (unpublished)"
         empty="No saved drafts waiting. Open Content to start an update."
       />
       {!isOwner && (

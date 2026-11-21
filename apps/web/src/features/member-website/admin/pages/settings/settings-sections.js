@@ -1,3 +1,5 @@
+import { entryStatus as resolveSharedEntryStatus } from "../../lib/entry-state.js";
+
 export const settingsSections = [
   {
     key: "event",
@@ -33,14 +35,5 @@ export function entryTitle(entry) {
 }
 
 export function entryStatus(entry) {
-  if (entry.deleted_at) return "Deleted";
-  if (entry.archived_at) return "Archived";
-  return (
-    {
-      published: "Published",
-      draft: "Saved draft",
-      unpublished: "Unpublished",
-      archived: "Unpublished",
-    }[entry.status] || "Saved draft"
-  );
+  return resolveSharedEntryStatus(entry, { compactDeleted: true });
 }

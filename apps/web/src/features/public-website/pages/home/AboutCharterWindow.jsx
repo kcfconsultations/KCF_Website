@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Zap, Award, ArrowUpRight } from 'lucide-react';
-import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import TitleUnderline from '../../components/TitleUnderline.jsx';
 import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 const TENETS = [
@@ -48,7 +48,7 @@ export default function AboutCharterWindow({ onOpenJoin }) {
           >
             About KCF <span className="text-zinc-600 font-light mx-2">•</span> <span className="section-title-accent whitespace-nowrap">Our Ethos</span>
           </h2>
-          <SectionTitleUnderline />
+          <TitleUnderline />
         </div>
 
         {/* 2-Column Split: The 4 Boxes (Left: Founding Thesis, Right: 3 Tenets) */}

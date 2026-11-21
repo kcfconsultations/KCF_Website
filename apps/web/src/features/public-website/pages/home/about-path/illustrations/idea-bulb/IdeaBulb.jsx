@@ -20,8 +20,8 @@ export default function IdeaBulb({ placement }) {
       <defs>
         <radialGradient id={washId} cx="50%" cy="58%" r="53%">
           <stop offset="0" stopColor="var(--ap-accent)" stopOpacity="0" />
-          <stop offset=".75" stopColor="var(--ap-accent)" stopOpacity=".025" />
-          <stop offset="1" stopColor="var(--ap-accent)" stopOpacity=".09" />
+          <stop offset=".7" stopColor="var(--ap-accent)" stopOpacity=".04" />
+          <stop offset="1" stopColor="var(--ap-accent)" stopOpacity=".16" />
         </radialGradient>
       </defs>
       <g className="ap-bulb-glass-glow">

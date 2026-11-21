@@ -1,4 +1,4 @@
-import { clamp, smoothstep, lerp } from "./timeline.js";
+import { clamp, smoothstep, lerp, travel } from "./timeline.js";
 import { sparkAt } from "./geometry.js";
 import { random, scramble, decodeFrame } from "./scramble.js";
 import { content } from "./content.js";
@@ -68,6 +68,7 @@ export function createScene(section) {
   const currentLength = current.getTotalLength();
   return {
     svg,
+    circuitD: b.getAttribute("d"),
     aLength,
     bLength,
     aSamples: samplePath(a, aLength),
@@ -121,10 +122,18 @@ function pointAtY(samples, y) {
 export function paintScene(scene, frame, layout, entry) {
   const spark = sparkAt(frame, layout);
   if (!scene) return spark;
-  const point = pointAtY(
+  let point = pointAtY(
     frame.index < 3 ? scene.aSamples : scene.bSamples,
     spark.y,
   );
+  if (layout.mobile && frame.index >= 7) {
+    const u = frame.index > 7 ? 1 : travel(7, frame.t);
+    const startLength = pointAtY(scene.bSamples, layout.nodes[7].y).length;
+    point = pointAtDistance(
+      scene.bSamples,
+      lerp(startLength, scene.bLength, u),
+    );
+  }
   const head = frame.index < 3 ? point.length : scene.aLength;
   const quantise = smoothstep(0, 0.4, frame.snap);
   const fuse = smoothstep(0.4, 0.7, frame.snap);
@@ -155,7 +164,7 @@ export function paintScene(scene, frame, layout, entry) {
     );
   });
   // During the final hold, the pulse sits exactly at the centre of the ring.
-  if (frame.index >= 7) {
+  if (frame.index >= (layout.mobile ? 8 : 7)) {
     point.x = spark.x;
     point.y = spark.y;
   }

@@ -76,7 +76,3 @@ export function getFrame(progress, layout) {
     snap: clamp(position - 3),
   };
 }
-export const entryFrame = (entry) => ({
-  opacity: smoothstep(0, 1, entry),
-  rise: lerp(32, 0, clamp(entry)),
-});

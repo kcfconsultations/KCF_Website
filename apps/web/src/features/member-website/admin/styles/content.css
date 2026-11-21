@@ -119,16 +119,62 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
+/* Non-published entry state variables scoped strictly to palette.css tokens */
+.kcf-admin [data-entry-state="saved-unpublished"],
+.kcf-admin [data-group-state="saved-unpublished"] {
+  --entry-state-bg: var(--member-warn-bg);
+  --entry-state-ink: var(--member-warn-ink);
+  --entry-state-border: var(--member-warn-border);
+  --entry-state-bar: var(--member-warn-ink);
+}
+
+.kcf-admin [data-entry-state="unsaved"],
+.kcf-admin [data-group-state="unsaved"] {
+  --entry-state-bg: var(--member-tint);
+  --entry-state-ink: var(--member-accent);
+  --entry-state-border: var(--member-accent-border);
+  --entry-state-bar: var(--member-accent);
+}
+
+.kcf-admin [data-entry-state="unpublished"],
+.kcf-admin [data-group-state="unpublished"],
+.kcf-admin [data-entry-state="deleted"],
+.kcf-admin [data-group-state="deleted"] {
+  --entry-state-bg: var(--member-danger-bg);
+  --entry-state-ink: var(--member-danger-ink);
+  --entry-state-border: var(--member-danger-border);
+  --entry-state-bar: var(--member-danger-ink);
+}
+
+.kcf-admin [data-entry-state="archived"],
+.kcf-admin [data-group-state="archived"] {
+  --entry-state-bg: var(--member-surface-elevated);
+  --entry-state-ink: var(--member-ink);
+  --entry-state-border: var(--member-line-strong);
+  --entry-state-bar: var(--member-muted);
+}
+
 .kcf-admin .content-entry {
   background: var(--member-surface);
   border: 1px solid var(--member-line);
   border-radius: 9px;
   margin: 12px 0;
-  transition: border-color 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .kcf-admin .content-entry:hover {
   border-color: var(--member-line-strong);
+}
+
+.kcf-admin .content-entry[data-entry-state]:not([data-entry-state="published"]) {
+  border-color: var(--entry-state-border);
+  border-left: 3px solid var(--entry-state-bar);
+}
+
+.kcf-admin .content-entry[data-entry-state]:not([data-entry-state="published"]):hover {
+  border-color: var(--entry-state-bar);
 }
 
 .kcf-admin .content-entry > summary {
@@ -139,7 +185,23 @@
   overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 600;
-  transition: color 0.18s ease;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.kcf-admin
+  .content-entry[data-entry-state]:not([data-entry-state="published"])
+  > summary {
+  background: var(--entry-state-bg);
+  border-radius: 7px;
+}
+
+.kcf-admin
+  .content-entry[open][data-entry-state]:not([data-entry-state="published"])
+  > summary {
+  border-radius: 7px 7px 0 0;
+  border-bottom-color: var(--entry-state-border);
 }
 
 .kcf-admin .content-entry > summary:hover {
@@ -166,10 +228,38 @@
 
 .kcf-admin .content-entry-status {
   display: block;
+  width: fit-content;
   font-size: 10px;
   color: var(--member-muted);
   font-weight: 450;
   margin-top: 4px;
+}
+
+.kcf-admin
+  .content-entry-status[data-entry-state]:not([data-entry-state="published"]) {
+  padding: 2px 8px;
+  margin-top: 6px;
+  border-radius: 5px;
+  background: var(--member-surface);
+  border: 1px solid var(--entry-state-border);
+  color: var(--entry-state-ink);
+  font-weight: 650;
+}
+
+.kcf-admin
+  .content-group-status[data-entry-state]:not([data-entry-state="published"]),
+.kcf-admin
+  .dashboard-record-state[data-entry-state]:not([data-entry-state="published"]) {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  background: var(--entry-state-bg);
+}
+
+.kcf-admin
+  .content-group-collapse[data-group-state]:not([data-group-state="published"]) {
+  border-color: var(--entry-state-border);
+  border-left: 3px solid var(--entry-state-bar);
 }
 
 .kcf-admin .content-entry-editor {
@@ -180,6 +270,21 @@
   min-width: 0;
 }
 
+.kcf-admin
+  .content-entry-editor:not(.content-entry > .content-entry-editor)[data-entry-state]:not(
+    [data-entry-state="published"]
+  ) {
+  border-color: var(--entry-state-border);
+  border-left: 3px solid var(--entry-state-bar);
+}
+
+.kcf-admin
+  .content-entry-editor[data-entry-state]:not([data-entry-state="published"])
+  > .member-editor-header {
+  background: var(--entry-state-bg);
+  border-color: var(--entry-state-border);
+}
+
 .kcf-admin .content-entry > .content-entry-editor {
   border: 0;
   border-radius: 0 0 9px 9px;
@@ -188,12 +293,20 @@
 .kcf-admin .content-editor-state {
   display: inline-block;
   font-size: 11px;
-  color: var(--member-warn-ink);
+  font-weight: 600;
+  color: var(--member-muted);
   padding: 5px 9px;
-  background: var(--member-warn-bg);
-  border: 1px solid var(--member-warn-border);
+  background: var(--member-surface);
+  border: 1px solid var(--member-line);
   border-radius: 5px;
   margin-top: 0;
+}
+
+.kcf-admin
+  .content-editor-state[data-entry-state]:not([data-entry-state="published"]) {
+  color: var(--entry-state-ink);
+  background: var(--entry-state-bg);
+  border-color: var(--entry-state-border);
 }
 
 .kcf-admin .content-entry-editor > .content-help {
@@ -202,6 +315,14 @@
   background: var(--member-surface-elevated);
   border-radius: 0 6px 6px 0;
   font-size: 11px;
+}
+
+.kcf-admin
+  .content-entry-editor
+  > .content-state-note[data-entry-state]:not([data-entry-state="published"]) {
+  border-left: 3px solid var(--entry-state-bar);
+  background: var(--entry-state-bg);
+  color: var(--entry-state-ink);
 }
 
 .kcf-admin .content-edit-fields {
@@ -355,6 +476,28 @@
   position: absolute;
   left: -23px;
   top: 6px;
+}
+
+.kcf-admin .content-history > details[data-entry-state]:not([data-entry-state="published"]) {
+  border-left-color: var(--entry-state-bar);
+}
+
+.kcf-admin .revision-status-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--member-line);
+  background: var(--member-surface-elevated);
+  color: var(--member-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.kcf-admin
+  .revision-status-pill[data-entry-state]:not([data-entry-state="published"]) {
+  border-color: var(--entry-state-border);
+  background: var(--entry-state-bg);
+  color: var(--entry-state-ink);
 }
 
 .kcf-admin .revision-attribution {

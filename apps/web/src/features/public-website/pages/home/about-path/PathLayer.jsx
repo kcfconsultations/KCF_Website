@@ -81,13 +81,12 @@ export default function PathLayer({ layout }) {
         )}
         <g data-part="problem-synapses">
           {layout.problems.map((node, i) => (
-            <g key={i}>
-              <path
-                d={`M${node.x},${node.y}L${nodes[2].x},${nodes[2].y}`}
-                pathLength="1"
-                className="ap-synapse ap-inbound"
-              />
-            </g>
+            <path
+              key={i}
+              d={`M${node.x},${node.y}L${nodes[2].x},${nodes[2].y}`}
+              pathLength="1"
+              className="ap-synapse ap-inbound"
+            />
           ))}
         </g>
         {nodes.slice(1, 4).map((node, i) => (

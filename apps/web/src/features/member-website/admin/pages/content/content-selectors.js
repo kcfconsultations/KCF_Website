@@ -16,7 +16,13 @@ export function selectRecords({
         Object.keys(editors).find(
           (key) => editors[key]?.entry?.id === entry.id,
         ) || entry.id;
-      return { key, entry: editors[key]?.entry || entry };
+      const editor = editors[key];
+      return {
+        key,
+        entry: editor?.entry || entry,
+        // Keep grouping/sorting anchored to the last saved revision until draft save commits changes.
+        savedEntry: editor?.baseline || entry,
+      };
     });
   records.push(
     ...Object.entries(editors)
@@ -26,16 +32,24 @@ export function selectRecords({
           !editor.entry.id &&
           editor.entry.type === section.type,
       )
-      .map(([key, editor]) => ({ key, entry: editor.entry })),
+      .map(([key, editor]) => ({
+        key,
+        entry: editor.entry,
+        savedEntry: editor.baseline || editor.entry,
+      })),
   );
-  records.sort(
-    (a, b) =>
-      a.entry.order - b.entry.order || a.entry.slug.localeCompare(b.entry.slug),
-  );
+  records.sort((a, b) => {
+    const sa = a.savedEntry || a.entry;
+    const sb = b.savedEntry || b.entry;
+    return (
+      Number(sa.order ?? 0) - Number(sb.order ?? 0) ||
+      String(sa.slug || "").localeCompare(String(sb.slug || ""))
+    );
+  });
   const visibleRecords = records.filter(
-    ({ key, entry }) =>
+    ({ key, entry, savedEntry }) =>
       key !== memberModalKey &&
-      recordView(entry) === view &&
+      recordView(savedEntry || entry) === view &&
       (expanded[key] ||
         `${entryTitle(entry)} ${entry.slug}`
           .toLowerCase()

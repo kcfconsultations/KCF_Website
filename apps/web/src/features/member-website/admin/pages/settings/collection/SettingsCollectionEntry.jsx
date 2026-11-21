@@ -1,6 +1,6 @@
 import React from "react";
-import { entryStatus, entryTitle } from "../settings-sections.js";
-import { entryDirty } from "../../../lib/editor-state.js";
+import { entryTitle } from "../settings-sections.js";
+import { resolveEntryState } from "../../../lib/entry-state.js";
 import SettingsEditorPanel from "../editor/SettingsEditorPanel.jsx";
 
 export default function SettingsCollectionEntry({
@@ -10,11 +10,15 @@ export default function SettingsCollectionEntry({
   isOwner,
 }) {
   const { expanded, editors, toggleEntry } = workspace;
+  const state = resolveEntryState(entry, editors[editorKey], {
+    compactDeleted: true,
+  });
 
   return (
     <details
       className="content-entry"
       data-entry-key={editorKey}
+      data-entry-state={state.visualState}
       open={!!expanded[editorKey]}
     >
       <summary
@@ -24,11 +28,11 @@ export default function SettingsCollectionEntry({
         }}
       >
         <span>{entryTitle(entry)}</span>
-        <span className="content-entry-status">
-          {entryStatus(entry)}
-          {editors[editorKey] && entryDirty(editors[editorKey])
-            ? " · Unsaved changes"
-            : ""}
+        <span
+          className="content-entry-status"
+          data-entry-state={state.visualState}
+        >
+          {state.label}
         </span>
       </summary>
       {expanded[editorKey] && (

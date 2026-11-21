@@ -1,16 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import {
-  EventAction,
-  useEntries,
-  useEventEnabled,
-} from "../../../../content/ContentProvider.jsx";
+import { useEntries } from "../../../../content/ContentProvider.jsx";
 import { content } from "../content.js";
 import { Narrator } from "./StopParts.jsx";
 export default function Stop06Final() {
   const c = content.final;
-  const enabled = useEventEnabled();
   const pages = useEntries("page").filter((page) => page.enabled);
   return (
     <div className="ap-stop ap-final" data-stop="s06-final">
@@ -30,22 +25,6 @@ export default function Stop06Final() {
       </h3>
       <Narrator parts={c.narrator} />
       <div className="ap-actions" data-part="final-actions">
-        {enabled ? (
-          <EventAction className="ap-button ap-primary">
-            {c.join}
-            <ArrowRight aria-hidden="true" />
-          </EventAction>
-        ) : (
-          <Link className="ap-button ap-primary" to="/connect">
-            {c.connect}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        )}
-        {pages.some((page) => page.path === "/cases") && (
-          <Link className="ap-button ap-secondary" to="/cases">
-            {c.cases}
-          </Link>
-        )}
         {pages.some((page) => page.path === "/members") && (
           <Link className="ap-tertiary" to="/members">
             {c.members}

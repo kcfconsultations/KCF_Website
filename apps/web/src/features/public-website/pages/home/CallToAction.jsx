@@ -1,8 +1,22 @@
 import { useContent } from '../../content/ContentProvider.jsx';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import TitleUnderline from '../../components/TitleUnderline.jsx';
 import { useScrollReveal } from '../../hooks/useScrollReveal.js';
+
+function renderAccentWord(text) {
+  const parts = String(text).split(/(\bcuriosity\b)/i);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) =>
+    /^curiosity$/i.test(part) ? (
+      <span key={idx} className="text-public-accent">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
 
 export default function CallToAction({ onOpenContact }) {
   const content = useContent('home');
@@ -38,18 +52,18 @@ export default function CallToAction({ onOpenContact }) {
               >
                 {titleLines.length > 1 ? (
                   <>
-                    <span className="block text-white">{titleLines[0]}</span>
+                    <span className="block text-white">{renderAccentWord(titleLines[0])}</span>
                     <span className="block section-title-accent mt-1">
                       {titleLines.slice(1).join(' ')}
                     </span>
                   </>
                 ) : (
                   <span className="whitespace-pre-line text-white">
-                    {content.ctaTitle}
+                    {renderAccentWord(content.ctaTitle)}
                   </span>
                 )}
               </h2>
-              <SectionTitleUnderline />
+              <TitleUnderline />
 
               <p className="text-sm sm:text-base text-zinc-400 max-w-xl font-normal leading-relaxed pt-1">
                 {content.ctaDescription}

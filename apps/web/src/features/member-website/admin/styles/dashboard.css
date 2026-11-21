@@ -127,6 +127,16 @@
   border-top: 1px solid var(--member-line);
 }
 
+.kcf-admin .dashboard-records li[data-entry-state]:not([data-entry-state="published"]) {
+  border-left: 3px solid var(--entry-state-bar);
+  padding-left: 12px;
+}
+
+.kcf-admin .dashboard-record-state {
+  margin-top: 5px !important;
+  margin-bottom: 2px;
+}
+
 .kcf-admin .dashboard-records .member-redirect-row {
   border-bottom: 0;
   padding: 14px 0;

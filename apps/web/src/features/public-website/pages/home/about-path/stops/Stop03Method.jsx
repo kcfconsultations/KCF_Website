@@ -5,7 +5,7 @@ export default function Stop03Method() {
   const c = content.method;
   return (
     <div className="ap-stop ap-method" data-stop="s03-method">
-      <StopHeading {...c} />
+      <StopHeading {...c} underline />
       <ol className="ap-method-cards">
         {c.steps.map((step, i) => (
           <li

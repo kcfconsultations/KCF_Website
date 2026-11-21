@@ -72,8 +72,8 @@ export const content = {
       "Not a business student? ",
       ["Perfect."],
       " Consulting needs clear thinkers, not one specific degree. ",
-      ["Every branch fits on this path."],
-      " And at KCF, we don't just read about it. ",
+      ["Every branch fits", "ap-accent-text"],
+      " on this path. And at KCF, we don't just read about it. ",
       ["We do it."],
     ],
     tags: [
@@ -122,9 +122,6 @@ export const content = {
       ["The next step is yours."],
       " Come walk it with us.",
     ],
-    join: "Join KCF",
-    connect: "Connect with KCF",
-    cases: "Explore cases",
     members: "Meet the team",
   },
 };

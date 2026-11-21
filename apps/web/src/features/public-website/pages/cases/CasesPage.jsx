@@ -17,7 +17,7 @@ import {
 import confetti from 'canvas-confetti';
 import StockTickerBanner from '../../components/StockTickerBanner.jsx';
 import CatalystEmberCanvas from '../../components/CatalystEmberCanvas.jsx';
-import SectionTitleUnderline from '../../components/SectionTitleUnderline.jsx';
+import TitleUnderline from '../../components/TitleUnderline.jsx';
 import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 import { useEntries, useContent, EventAction, EventLabel } from '../../content/ContentProvider.jsx';
 import './cases-hero.css';
@@ -369,7 +369,7 @@ function CasesContent() {
                     {content.copy?.simulatorTitle || 'Live Case Simulator'}
                   </span>
                 </h2>
-                <SectionTitleUnderline />
+                <TitleUnderline />
               </div>
 
               {/* Scenario Switcher Pills (Matches StrategicDomainsAccordion Pills) */}
@@ -418,7 +418,7 @@ function CasesContent() {
                 <div className="relative z-10 space-y-5">
                   {/* Mandate Metadata */}
                   <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-800/80">
-                    <span className="text-[11px] public-label font-bold uppercase tracking-wide text-public-muted">
+                    <span className="text-[11px] public-label font-bold uppercase tracking-wide text-public-accent">
                       SCENARIO // 0{selectedCaseIdx + 1}
                     </span>
                     <span className="px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] public-label text-zinc-300">
@@ -514,7 +514,7 @@ function CasesContent() {
                     {/* Question Header */}
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] public-label uppercase tracking-wide text-public-muted font-bold">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] public-label uppercase tracking-wide text-public-accent font-bold">
                           <BrainCircuit className="w-3.5 h-3.5" />
                           <span>
                             DECISION NODE 0{currentStep + 1} // 0{activeCase.steps.length}
@@ -733,7 +733,7 @@ function CasesContent() {
                   {content.copy?.archiveTitle || 'Verified Impact'}
                 </span>
               </h2>
-              <SectionTitleUnderline />
+              <TitleUnderline />
             </div>
 
             {/* Quick Dossier Selector Pills */}
@@ -810,7 +810,7 @@ function CasesContent() {
                               {proj.industry}
                             </span>
                           </div>
-                          <span className="text-xs public-label font-bold text-public-muted">
+                          <span className="text-xs public-label font-bold text-public-accent">
                             {proj.client}
                           </span>
                         </div>

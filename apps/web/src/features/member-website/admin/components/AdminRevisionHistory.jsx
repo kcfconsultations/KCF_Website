@@ -1,6 +1,14 @@
 import React from "react";
 
 import { revisionPerson, revisionAction } from "../lib/revision-format.js";
+import { resolveRevisionVisualState } from "../lib/entry-state.js";
+
+function revisionStatusLabel(status) {
+  if (status === "draft") return "Saved draft (unpublished)";
+  if (status === "published") return "Published";
+  if (status === "unpublished" || status === "archived") return "Unpublished";
+  return status;
+}
 
 export default function AdminRevisionHistory({
   editor,
@@ -32,67 +40,76 @@ export default function AdminRevisionHistory({
               </button>
             </div>
           )}
-          {revisions.map((revision) => (
-            <details key={revision.id}>
-              <summary>
-                Version {revision.version} · {revision.status} ·{" "}
-                {new Date(revision.created_at).toLocaleString()}
-                <span className="revision-attribution">
-                  Written by{" "}
-                  {revisionPerson(revision.author_email, revision.author)}
+          {revisions.map((revision) => {
+            const revisionState = resolveRevisionVisualState(revision.status);
+            return (
+              <details key={revision.id} data-entry-state={revisionState}>
+                <summary>
+                  Version {revision.version} ·{" "}
+                  <span
+                    className="revision-status-pill"
+                    data-entry-state={revisionState}
+                  >
+                    {revisionStatusLabel(revision.status)}
+                  </span>{" "}
+                  · {new Date(revision.created_at).toLocaleString()}
+                  <span className="revision-attribution">
+                    Written by{" "}
+                    {revisionPerson(revision.author_email, revision.author)}
+                    {revision.published_at && (
+                      <>
+                        {" "}
+                        · Published by{" "}
+                        {revisionPerson(
+                          revision.publisher_email,
+                          revision.publisher,
+                        )}
+                      </>
+                    )}
+                  </span>
+                </summary>
+                <p className="revision-attribution">
+                  {revisionAction(revision.action)} by{" "}
+                  {revisionPerson(revision.actor_email, revision.actor)}
+                  {revision.source_version && (
+                    <> · Based on version {revision.source_version}</>
+                  )}
                   {revision.published_at && (
                     <>
                       {" "}
-                      · Published by{" "}
-                      {revisionPerson(
-                        revision.publisher_email,
-                        revision.publisher,
-                      )}
+                      · Published{" "}
+                      {new Date(revision.published_at).toLocaleString()}
                     </>
                   )}
-                </span>
-              </summary>
-              <p className="revision-attribution">
-                {revisionAction(revision.action)} by{" "}
-                {revisionPerson(revision.actor_email, revision.actor)}
-                {revision.source_version && (
-                  <> · Based on version {revision.source_version}</>
-                )}
-                {revision.published_at && (
-                  <>
-                    {" "}
-                    · Published{" "}
-                    {new Date(revision.published_at).toLocaleString()}
-                  </>
-                )}
-              </p>
-              <details className="revision-data">
-                <summary>View saved content</summary>
-                <pre>{JSON.stringify(revision.payload, null, 2)}</pre>
-              </details>
-              <button
-                disabled={locked}
-                onClick={() =>
-                  onChange({
-                    ...entry,
-                    payload: structuredClone(revision.payload),
-                    order: revision.ordering,
-                    enabled: revision.enabled,
-                  })
-                }
-              >
-                Load into editor
-              </button>
-              {isOwner && !inactive && (
+                </p>
+                <details className="revision-data">
+                  <summary>View saved content</summary>
+                  <pre>{JSON.stringify(revision.payload, null, 2)}</pre>
+                </details>
                 <button
-                  disabled={busy}
-                  onClick={() => onAction("rollback", revision.id)}
+                  disabled={locked}
+                  onClick={() =>
+                    onChange({
+                      ...entry,
+                      payload: structuredClone(revision.payload),
+                      order: revision.ordering,
+                      enabled: revision.enabled,
+                    })
+                  }
                 >
-                  Restore and publish
+                  Load into editor
                 </button>
-              )}
-            </details>
-          ))}
+                {isOwner && !inactive && (
+                  <button
+                    disabled={busy}
+                    onClick={() => onAction("rollback", revision.id)}
+                  >
+                    Restore and publish
+                  </button>
+                )}
+              </details>
+            );
+          })}
         </>
       )}
     </details>
