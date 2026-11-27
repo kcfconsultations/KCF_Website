@@ -1,39 +1,38 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "../../../../../packages/db/src/schema.js";
-import {
-  type Database,
-  HttpError,
-  audit,
-} from "../../../../../packages/db/src/index.js";
+import { APIError } from "better-auth/api";
 import { config } from "../../config/env.js";
-export async function invitedRole(db: Database, email: string) {
-  return (
-    await db.query(
-      "SELECT role FROM admin_invites WHERE email=$1 AND expires_at>now() AND accepted_at IS NULL",
-      [email.toLowerCase()],
-    )
-  ).rows[0]?.role;
+import { forbidden, unauthorized } from "../../shared/errors.js";
+import {
+  resolveScope,
+  resolveUnitOfWork,
+  type ScopeInput,
+  type StoreInput,
+  type UnitOfWork,
+} from "../../uow.js";
+import {
+  authDbSchema,
+  createAuthDrizzlePool,
+} from "./auth.repository.js";
+import type { Actor, AuthAdapter } from "./auth.types.js";
+
+export async function invitedRole(store: ScopeInput, email: string) {
+  return resolveScope(store).auth.findActiveInvitedRole(email);
 }
-export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
-  const pool = new pg.Pool({
-    connectionString: databaseUrl,
-    // Hyperdrive is the shared pool. Keep a Worker request to one auth client.
-    max: config.KCF_RUNTIME === "worker" ? 1 : 5,
-    connectionTimeoutMillis: 5000,
-  });
-  pool.on("error", () =>
-    console.error("Idle authentication database connection failed"),
-  );
-  const auth = betterAuth({
-    appName: "KCF Admin",
+
+function createBetterAuthInstance(
+  authPool: ReturnType<typeof createAuthDrizzlePool>,
+  uow: UnitOfWork,
+) {
+  return betterAuth({
+    appName: "KCF Workspace",
     basePath: "/api/v1/auth",
     baseURL: config.BETTER_AUTH_URL,
     secret: config.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(drizzle(pool), { provider: "pg", schema }),
+    database: drizzleAdapter(authPool.db, {
+      provider: "pg",
+      schema: authDbSchema,
+    }),
     trustedOrigins: config.origins,
     account: { encryptOAuthTokens: true },
     emailAndPassword: { enabled: false },
@@ -48,7 +47,7 @@ export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
         role: {
           type: "string",
           required: true,
-          defaultValue: "editor",
+          defaultValue: "member",
           input: false,
         },
         disabled: { type: "boolean", defaultValue: false, input: false },
@@ -72,24 +71,25 @@ export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
       user: {
         create: {
           before: async (user) => {
-            if (!user.emailVerified)
+            if (!user.emailVerified) {
               throw new APIError("FORBIDDEN", {
                 message: "A verified Google email is required",
               });
-            const role = await invitedRole(db, user.email);
-            if (!role)
+            }
+            const role = await uow.auth.findActiveInvitedRole(user.email);
+            if (!role) {
               throw new APIError("FORBIDDEN", {
-                message: "An active administrator invitation is required",
+                message: "An active workspace invitation is required",
               });
-            return { data: { ...user, email: user.email.toLowerCase(), role } };
+            }
+            return {
+              data: { ...user, email: user.email.toLowerCase(), role },
+            };
           },
           after: async (user) => {
-            await db.transaction(async (c) => {
-              await c.query(
-                "UPDATE admin_invites SET accepted_at=now() WHERE email=$1",
-                [user.email.toLowerCase()],
-              );
-              await audit(c, user.id, "accept-invitation", user.id);
+            await uow.transaction(async (tx) => {
+              await tx.auth.markInvitationAccepted(user.email);
+              await tx.recordAudit(user.id, "accept-invitation", user.id);
             });
           },
         },
@@ -97,37 +97,70 @@ export function createAuth(db: Database, databaseUrl = config.DATABASE_URL) {
       session: {
         create: {
           before: async (session) => {
-            const user = (
-              await db.query('SELECT disabled FROM "user" WHERE id=$1', [
-                session.userId,
-              ])
-            ).rows[0];
-            if (!user || user.disabled)
-              throw new APIError("FORBIDDEN", { message: "Account disabled" });
-            return { data: { ...session, ipAddress: null, userAgent: null } };
+            const user = await uow.auth.findUserDisabled(session.userId);
+            if (!user || user.disabled) {
+              throw new APIError("FORBIDDEN", {
+                message: "Account disabled",
+              });
+            }
+            return {
+              data: { ...session, ipAddress: null, userAgent: null },
+            };
           },
         },
       },
     },
   });
+}
+
+export function createAuth(
+  store: StoreInput,
+  databaseUrl = config.DATABASE_URL,
+): AuthAdapter & { close: () => Promise<void> } {
+  const uow = resolveUnitOfWork(store);
+  let authPool: ReturnType<typeof createAuthDrizzlePool> | null = null;
+  let instance: ReturnType<typeof createBetterAuthInstance> | null = null;
+
+  function getAuth() {
+    if (instance) return instance;
+    authPool = createAuthDrizzlePool(
+      databaseUrl,
+      config.KCF_RUNTIME === "worker",
+    );
+    instance = createBetterAuthInstance(authPool, uow);
+    return instance;
+  }
+
   return {
-    handler: (request: Request) => auth.handler(request),
-    close: () => pool.end(),
-    async resolve(request: Request) {
-      const result = await auth.api.getSession({
+    handler: (request: Request) => getAuth().handler(request),
+    async close() {
+      if (authPool) {
+        await authPool.close();
+        authPool = null;
+        instance = null;
+      }
+    },
+    async resolve(request: Request): Promise<Actor> {
+      const result = await getAuth().api.getSession({
         headers: request.headers,
       });
-      if (!result)
-        throw new HttpError(401, "Sign in with an invited Google account");
-      const user = (
-        await db.query(
-          'SELECT id,email,name,role,disabled FROM "user" WHERE id=$1',
-          [result.user.id],
-        )
-      ).rows[0];
-      if (!user || user.disabled || !["owner", "editor"].includes(user.role))
-        throw new HttpError(403, "Administrator access is disabled");
-      return user;
+      if (!result) {
+        throw unauthorized("Sign in with an invited Google account");
+      }
+      const user = await uow.auth.findUserById(result.user.id);
+      if (
+        !user ||
+        user.disabled ||
+        !["owner", "editor", "member"].includes(user.role)
+      ) {
+        throw forbidden("Administrator access is disabled");
+      }
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role as Actor["role"],
+      };
     },
   };
 }

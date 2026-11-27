@@ -49,15 +49,14 @@ The Ubuntu runner provides Node.js 24 and PostgreSQL 17. The job:
 8. verifies generated build output and the web Worker's actual static-asset
    routing.
 
-Browser diagnostics under `test-results/` and `output/playwright/` are uploaded
-for seven days when verification fails.
+Browser diagnostics under `test-results/` are uploaded for seven days when
+verification fails.
 
 ## Path filters
 
 API deployment is considered when these areas change:
 
-- `apps/api`;
-- `packages/db`;
+- `apps/api` (including `src/db`, `db/migrations`, and `scripts`);
 - `packages/contracts`;
 - root npm manifests;
 - `tsconfig.json`; or
@@ -65,9 +64,8 @@ API deployment is considered when these areas change:
 
 Web deployment is considered when these areas change:
 
-- `apps/web`;
+- `apps/web` (including `apps/web/scripts` for public-content and static-route generation);
 - `packages/contracts`;
-- public-content and static-route scripts;
 - root npm manifests;
 - `tsconfig.json`; or
 - the workflow itself.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 const env = z
   .object({
     KCF_RUNTIME: z.enum(["node", "worker"]).default("node"),
@@ -40,21 +41,24 @@ const env = z
       .string()
       .default("1x0000000000000000000000000000000AA"),
     CLOUDFLARE_DEPLOY_HOOK: z.string().default(""),
+    FINNHUB_API_KEY: z.string().default(""),
     KCF_RELEASE_SHA: z
       .union([z.string().regex(/^[0-9a-f]{40}$/), z.literal("development")])
       .default("development"),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   })
   .parse(process.env);
+
 if (env.NODE_ENV === "production") {
   if (
     env.KCF_RUNTIME === "node" &&
     (!process.env.DATABASE_URL ||
       env.DATABASE_URL.includes("local-development-only"))
-  )
+  ) {
     throw new Error(
       "Production requires an explicitly configured managed database",
     );
+  }
   for (const name of [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
@@ -66,8 +70,9 @@ if (env.NODE_ENV === "production") {
     "GMAIL_REFRESH_TOKEN",
     "GMAIL_SENDER_EMAIL",
     "CLOUDFLARE_DEPLOY_HOOK",
-  ] as const)
+  ] as const) {
     if (!env[name]) throw new Error(`Missing ${name}`);
+  }
   if (
     !env.BETTER_AUTH_URL.startsWith("https:") ||
     !env.ADMIN_APP_URL.startsWith("https:") ||
@@ -77,11 +82,13 @@ if (env.NODE_ENV === "production") {
     env.BETTER_AUTH_SECRET.startsWith("local-only") ||
     env.IP_HASH_PEPPER.startsWith("local-only") ||
     env.TURNSTILE_SECRET_KEY.startsWith("1x000")
-  )
+  ) {
     throw new Error(
       "Production requires HTTPS origins and unique security secrets",
     );
+  }
 }
+
 const adminUrl = new URL(env.ADMIN_APP_URL);
 if (
   !["http:", "https:"].includes(adminUrl.protocol) ||
@@ -93,10 +100,12 @@ if (
   !env.ALLOWED_ORIGINS.split(",").some(
     (origin) => origin.trim() === adminUrl.origin,
   )
-)
+) {
   throw new Error(
     "ADMIN_APP_URL must be an allowed frontend origin followed by /admin",
   );
+}
+
 export const config = {
   ...env,
   origins: env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),

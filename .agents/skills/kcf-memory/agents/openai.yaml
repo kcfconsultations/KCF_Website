@@ -1,0 +1,4 @@
+interface:
+  display_name: "KCF Project Memory"
+  short_description: "Recall and maintain KCF architecture and requirements"
+  default_prompt: "Use $kcf-memory to verify project context against current source and update the affected memory references."

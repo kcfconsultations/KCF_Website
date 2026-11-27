@@ -1,1 +1,0 @@
-{"name":"@kcf/db","private":true,"type":"module","exports":"./src/index.ts","dependencies":{"@kcf/contracts":"*"}}

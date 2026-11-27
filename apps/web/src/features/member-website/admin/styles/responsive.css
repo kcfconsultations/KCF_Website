@@ -1,0 +1,171 @@
+/* Admin CMS-Specific Responsive Breakpoints (Shell & Shared Components live in member-website/styles) */
+@media (max-width: 1250px) {
+  .kcf-admin .admin-content {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .kcf-admin .dashboard-stat {
+    padding: 18px;
+  }
+  .kcf-admin .dashboard-refresh {
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+  }
+}
+
+@media (max-width: 1000px) {
+  .kcf-admin .dashboard-columns {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .kcf-admin .dashboard-panel {
+    padding: 19px;
+  }
+  .kcf-admin .admin-jobs-list {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 750px) {
+  .kcf-admin .admin-content {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .kcf-admin .content-workspace > aside {
+    position: static;
+    min-width: 0;
+    border-bottom: 1px solid var(--member-line);
+    padding-bottom: 10px;
+  }
+  .kcf-admin .content-workspace > aside nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 3px 3px 7px;
+    gap: 4px;
+  }
+  .kcf-admin .content-workspace > aside button {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .kcf-admin .content-nav-heading {
+    display: none;
+  }
+  .kcf-admin .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kcf-admin .dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+  .kcf-admin .admin-access-layout {
+    grid-template-columns: 1fr;
+  }
+  .kcf-admin .admin-invite-panel {
+    position: static;
+  }
+  .kcf-admin .admin-jobs-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .kcf-admin .dashboard-intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .kcf-admin .dashboard-refresh {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .kcf-admin .dashboard-stats {
+    gap: 11px;
+  }
+  .kcf-admin .dashboard-stat {
+    padding: 15px;
+  }
+  .kcf-admin .dashboard-stat-title {
+    align-items: flex-start;
+    font-size: 10px;
+  }
+  .kcf-admin .dashboard-stat-title svg {
+    width: 16px;
+  }
+  .kcf-admin .dashboard-stat strong {
+    font-size: 30px;
+  }
+  .kcf-admin .dashboard-panel {
+    padding: 18px;
+  }
+  .kcf-admin .dashboard-panel table {
+    font-size: 11px;
+  }
+  .kcf-admin .dashboard-panel th,
+  .kcf-admin .dashboard-panel td {
+    padding: 12px 5px;
+  }
+  .kcf-admin .dashboard-panel h2 {
+    font-size: 14px;
+  }
+  .kcf-admin .content-entry-editor {
+    padding: 19px 16px;
+  }
+  .kcf-admin .content-edit-fields .admin-field-object {
+    grid-template-columns: 1fr;
+  }
+  .kcf-admin .admin-array-item {
+    padding: 13px;
+  }
+  .kcf-admin .content-collection-toolbar {
+    gap: 14px;
+  }
+  .kcf-admin .content-view-switch button {
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+  .kcf-admin .admin-inquiry,
+  .kcf-admin .admin-inquiry.is-new {
+    padding: 19px 16px;
+  }
+  .kcf-admin .admin-inquiry-footer {
+    gap: 12px;
+  }
+  .kcf-admin .admin-inquiry-footer .admin-text-action {
+    width: 100%;
+    margin-bottom: 3px;
+  }
+  .kcf-admin .admin-inquiry-heading h2 {
+    font-size: 13px;
+  }
+  .kcf-admin .admin-inquiry-heading a {
+    font-size: 10px;
+  }
+  .kcf-admin .admin-member {
+    padding: 17px;
+  }
+  .kcf-admin .admin-member .member-panel-heading,
+  .kcf-admin .admin-member .admin-panel-heading {
+    align-items: flex-start;
+  }
+  .kcf-admin .admin-member-controls {
+    gap: 12px;
+  }
+  .kcf-admin .admin-member-controls button {
+    margin-left: 0;
+  }
+  .kcf-admin .admin-audit-event > summary {
+    flex-wrap: wrap;
+    padding: 16px;
+    gap: 10px;
+  }
+  .kcf-admin .admin-audit-event time {
+    order: 2;
+    flex-basis: 100%;
+    padding-left: 44px;
+  }
+  .kcf-admin .admin-event-details {
+    padding-inline: 16px;
+  }
+}

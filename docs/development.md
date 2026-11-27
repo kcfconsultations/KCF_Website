@@ -67,7 +67,7 @@ forwards them to `API_PROXY_TARGET`, which defaults to
 ## Database data sets
 
 `npm run db:seed` is the normal seed command. It is idempotent and inserts the
-checked-in content from `packages/db/src/seed-content.json`. It does not create
+checked-in content from `apps/api/src/db/seed-content.json`. It does not create
 fictional members, users, inquiries, or provider records.
 
 `npm run db:demo` is optional and strictly local. It adds fictional records for
@@ -154,9 +154,9 @@ migrations separately; the Worker never applies schema migrations.
 
 ### Schema changes
 
-1. Change `packages/db/src/schema.ts`.
+1. Change `apps/api/src/db/schema.ts`.
 2. Generate a migration with `npm run db:generate`.
-3. Review the generated SQL and metadata.
+3. Review the generated SQL and metadata under `apps/api/db/migrations/`.
 4. Apply it locally with `npm run db:migrate`.
 5. Update seed logic, contracts, tests, and documentation as required.
 

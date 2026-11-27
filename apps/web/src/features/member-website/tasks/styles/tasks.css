@@ -1,0 +1,790 @@
+@import "../../styles/member-base.css";
+
+/* Task Workspace Domain-Specific Layouts & Cards */
+.kcf-tasks .tasks-field-hint {
+  display: block;
+  color: var(--member-muted);
+  font-size: 11px;
+  font-weight: 400;
+  margin: 4px 0 8px;
+}
+
+/* Overview & Contribution Points Hero */
+.kcf-tasks .tasks-points-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 26px 28px;
+  border-radius: 12px;
+  border: 1px solid var(--member-accent-border);
+  background: linear-gradient(
+    135deg,
+    var(--member-surface) 0%,
+    var(--member-tint) 100%
+  );
+  margin-bottom: 20px;
+}
+
+.kcf-tasks .tasks-points-hero-main {
+  max-width: 680px;
+}
+
+.kcf-tasks .tasks-points-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 4px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcf-tasks .tasks-points-value strong {
+  font-size: clamp(34px, 4vw, 46px);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--member-accent);
+}
+
+.kcf-tasks .tasks-points-value span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--member-muted);
+}
+
+.kcf-tasks .tasks-points-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kcf-tasks .tasks-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--member-accent-border);
+  background: var(--member-tint);
+  margin-bottom: 20px;
+}
+
+.kcf-tasks .tasks-callout strong {
+  display: block;
+  font-size: 13px;
+}
+
+.kcf-tasks .tasks-callout p {
+  font-size: 12px;
+  color: var(--member-muted);
+  margin-top: 2px;
+}
+
+.kcf-tasks .tasks-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.kcf-tasks .tasks-stat-card {
+  padding: 18px 20px;
+}
+
+.kcf-tasks .tasks-stat-card > strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 8px 0 4px;
+}
+
+.kcf-tasks .tasks-urgent-list,
+.kcf-tasks .tasks-cards,
+.kcf-tasks .tasks-history-months,
+.kcf-tasks .tasks-ledger-list,
+.kcf-tasks .tasks-link-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kcf-tasks .tasks-urgent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kcf-tasks .tasks-urgent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--member-line);
+  border-radius: 9px;
+  background: var(--member-surface-elevated);
+}
+
+.kcf-tasks .tasks-urgent-main {
+  flex: 1;
+  min-width: 220px;
+}
+
+.kcf-tasks .tasks-urgent-main h3 {
+  font-size: 14px;
+  margin: 8px 0 3px;
+}
+
+.kcf-tasks .tasks-feedback-inline {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--member-danger-ink);
+}
+
+/* Task Receiver & Review Cards */
+.kcf-tasks .tasks-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kcf-tasks .tasks-card {
+  background: var(--member-surface);
+  border: 1px solid var(--member-line);
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+
+.kcf-tasks .tasks-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.kcf-tasks .tasks-points-box {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--member-tint);
+  color: var(--member-accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcf-tasks .tasks-card h2 {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+
+.kcf-tasks .tasks-card-meta {
+  font-size: 12px;
+  color: var(--member-muted);
+  margin-bottom: 12px;
+}
+
+.kcf-tasks .tasks-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--member-ink);
+  background: var(--member-surface-elevated);
+  border: 1px solid var(--member-line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.kcf-tasks .tasks-feedback-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--member-line-strong);
+  background: var(--member-surface-elevated);
+  font-size: 12px;
+}
+
+.kcf-tasks .tasks-feedback-box.is-revision {
+  border-color: var(--member-danger-border);
+  background: var(--member-danger-bg);
+  color: var(--member-danger-ink);
+}
+
+.kcf-tasks .tasks-feedback-box p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+
+.kcf-tasks .tasks-submission-preview {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--member-line);
+  font-size: 12px;
+}
+
+.kcf-tasks .tasks-submission-preview p {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kcf-tasks .tasks-link-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kcf-tasks .tasks-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--member-line);
+}
+
+/* Submission Mode Banner & Link Inputs */
+.kcf-tasks .tasks-mode-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--member-accent-border);
+  background: var(--member-tint);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.kcf-tasks .tasks-mode-banner.is-eval {
+  border-color: var(--member-line-strong);
+  background: var(--member-surface-elevated);
+}
+
+.kcf-tasks .tasks-mode-banner p {
+  color: var(--member-muted);
+  margin-top: 2px;
+}
+
+.kcf-tasks .tasks-link-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.9fr) minmax(0, 1.8fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.kcf-tasks .tasks-link-row input {
+  margin-top: 0;
+}
+
+.kcf-tasks .tasks-add-link {
+  font-size: 11px;
+  min-height: 34px;
+}
+
+/* History & Ledger Lists */
+.kcf-tasks .tasks-history-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.kcf-tasks .tasks-history-sections h3 {
+  margin-bottom: 10px;
+}
+
+.kcf-tasks .tasks-history-months,
+.kcf-tasks .tasks-ledger-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kcf-tasks .tasks-history-month,
+.kcf-tasks .tasks-ledger-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--member-line);
+  border-radius: 8px;
+  background: var(--member-surface-elevated);
+}
+
+.kcf-tasks .tasks-history-month small,
+.kcf-tasks .tasks-ledger-item small {
+  display: block;
+  margin-top: 2px;
+}
+
+.kcf-tasks .tasks-ledger-note {
+  font-size: 12px;
+  color: var(--member-ink);
+  opacity: 0.88;
+  margin-top: 4px;
+}
+
+.kcf-tasks .tasks-points-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--member-tint);
+  color: var(--member-accent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcf-tasks .tasks-points-pill.is-negative {
+  background: var(--member-danger-bg);
+  color: var(--member-danger-ink);
+}
+
+/* Assign & Manage Layout */
+.kcf-tasks .tasks-manage-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.kcf-tasks .tasks-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kcf-tasks .tasks-form-grid > label {
+  margin: 6px 0;
+}
+
+.kcf-tasks .tasks-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kcf-tasks .tasks-form-grid-3 > label {
+  margin: 6px 0;
+}
+
+.kcf-tasks .tasks-switch-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  margin: 14px 0;
+  border: 1px solid var(--member-accent-border);
+  border-radius: 9px;
+  background: var(--member-tint);
+  cursor: pointer;
+}
+
+.kcf-tasks .tasks-switch-card strong {
+  display: block;
+  font-size: 12px;
+  color: var(--member-ink);
+}
+
+.kcf-tasks .tasks-switch-card span {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--member-muted);
+  margin-top: 3px;
+}
+
+.kcf-tasks .tasks-checkbox-inline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+
+/* Assignee Selection Fieldset */
+.kcf-tasks .tasks-assignee-fieldset {
+  margin: 18px 0;
+  padding: 16px 18px;
+  background: var(--member-surface-elevated);
+  border: 1px solid var(--member-line);
+  border-radius: 10px;
+}
+
+.kcf-tasks .tasks-assignee-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.kcf-tasks .tasks-assignee-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--member-ink);
+  margin: 0;
+}
+
+.kcf-tasks .tasks-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--member-tint);
+  color: var(--member-accent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kcf-tasks .tasks-assignee-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kcf-tasks .tasks-assignee-search {
+  max-width: 100% !important;
+  margin-bottom: 10px !important;
+}
+
+.kcf-tasks .tasks-assignee-picker {
+  border: 1px solid var(--member-line);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--member-surface);
+  margin-top: 8px;
+}
+
+.kcf-tasks .tasks-assignee-list {
+  max-height: 250px;
+  overflow-y: auto;
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  padding: 2px;
+}
+
+.kcf-tasks .tasks-assignee-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--member-surface);
+  border: 1px solid var(--member-line);
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.kcf-tasks .tasks-assignee-option:hover {
+  background: var(--member-surface-elevated);
+  border-color: var(--member-accent-border);
+}
+
+.kcf-tasks .tasks-assignee-option.is-selected {
+  border-color: var(--member-accent);
+  background: var(--member-tint);
+}
+
+.kcf-tasks .tasks-assignee-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.kcf-tasks .tasks-assignee-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--member-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kcf-tasks .tasks-assignee-email {
+  font-size: 11px;
+  color: var(--member-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kcf-tasks .tasks-assignee-role {
+  flex-shrink: 0;
+  text-transform: capitalize;
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+.kcf-tasks .tasks-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.kcf-tasks .tasks-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--member-surface-elevated);
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+
+.kcf-tasks .tasks-progress-fill {
+  height: 100%;
+  background: var(--member-accent);
+  border-radius: 999px;
+}
+
+/* Evaluation Queue */
+.kcf-tasks .tasks-grade-box {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 9px;
+  border: 1px solid var(--member-line-strong);
+  background: var(--member-surface-elevated);
+}
+
+.kcf-tasks .tasks-grade-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.kcf-tasks .tasks-grade-controls > label {
+  margin: 0;
+  min-width: 140px;
+}
+
+.kcf-tasks .tasks-preset-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kcf-tasks .tasks-preset-pills button {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+/* Monthly Performance Reports & Responsive Container Table */
+.kcf-tasks .tasks-report-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.kcf-tasks .tasks-report-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.kcf-tasks .tasks-report-controls select,
+.kcf-tasks .tasks-report-controls input[type="month"] {
+  width: auto;
+  margin-top: 0;
+  min-height: 40px;
+}
+
+.kcf-tasks .tasks-report-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.kcf-tasks .tasks-alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.kcf-tasks .tasks-table-region {
+  overflow-x: auto;
+  container-type: inline-size;
+  border: 1px solid var(--member-line);
+  border-radius: 9px;
+  background: var(--member-surface);
+}
+
+.kcf-tasks .tasks-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  --col-role: "Role";
+  --col-points: "Month pts";
+  --col-completed: "Completed";
+  --col-ontime: "On-time %";
+  --col-late: "Late";
+  --col-overdue: "Overdue";
+  --col-quality: "Quality %";
+}
+
+.kcf-tasks .tasks-report-table caption {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 11px;
+  color: var(--member-muted);
+  border-bottom: 1px solid var(--member-line);
+}
+
+.kcf-tasks .tasks-report-table th,
+.kcf-tasks .tasks-report-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--member-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.kcf-tasks .tasks-report-table thead th {
+  background: var(--member-surface-elevated);
+  color: var(--member-muted);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.kcf-tasks .tasks-report-table tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  background: var(--member-surface);
+  font-weight: 600;
+  z-index: 1;
+}
+
+.kcf-tasks .tasks-report-table .num {
+  text-align: right;
+}
+
+@container (width < 680px) {
+  .kcf-tasks .tasks-report-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .kcf-tasks .tasks-report-table,
+  .kcf-tasks .tasks-report-table tbody,
+  .kcf-tasks .tasks-report-table tr,
+  .kcf-tasks .tasks-report-table th,
+  .kcf-tasks .tasks-report-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .kcf-tasks .tasks-report-table tbody tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--member-line);
+  }
+
+  .kcf-tasks .tasks-report-table tbody th[scope="row"] {
+    position: static;
+    padding: 0 0 8px;
+    border-bottom: 0;
+    font-size: 13px;
+  }
+
+  .kcf-tasks .tasks-report-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 0;
+    text-align: right;
+  }
+
+  .kcf-tasks .tasks-report-table tbody td::before {
+    font-weight: 600;
+    color: var(--member-muted);
+    text-align: left;
+  }
+
+  .kcf-tasks .tasks-report-table tbody td[data-col="role"]::before {
+    content: var(--col-role);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="points"]::before {
+    content: var(--col-points);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="completed"]::before {
+    content: var(--col-completed);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="ontime"]::before {
+    content: var(--col-ontime);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="late"]::before {
+    content: var(--col-late);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="overdue"]::before {
+    content: var(--col-overdue);
+  }
+  .kcf-tasks .tasks-report-table tbody td[data-col="quality"]::before {
+    content: var(--col-quality);
+  }
+}
+
+/* Task-Domain Responsive Grid Adjustments */
+@media (max-width: 1150px) {
+  .kcf-tasks .tasks-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kcf-tasks .tasks-report-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .kcf-tasks .tasks-alerts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kcf-tasks .tasks-stats-grid,
+  .kcf-tasks .tasks-report-kpis,
+  .kcf-tasks .tasks-form-grid,
+  .kcf-tasks .tasks-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .kcf-tasks .tasks-link-row {
+    grid-template-columns: 1fr;
+  }
+  .kcf-tasks .tasks-points-hero {
+    padding: 20px 18px;
+  }
+  .kcf-tasks .tasks-panel,
+  .kcf-tasks .tasks-card {
+    padding: 18px 16px;
+  }
+}

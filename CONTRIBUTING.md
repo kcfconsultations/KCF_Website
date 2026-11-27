@@ -21,7 +21,7 @@ Prefer a focused change with one clear owner:
 - trusted HTTP, authorization, provider, and scheduled behavior belongs in
   `apps/api`;
 - shared request and content schemas belong in `packages/contracts`;
-- PostgreSQL schema and migrations belong in `packages/db`;
+- PostgreSQL schema and migrations belong in `apps/api/src/db` and `apps/api/db/migrations`;
 - durable outbox work remains in `apps/api/src/modules/jobs`.
 
 Feature modules own business behavior. Cross-cutting folders should contain only
@@ -32,7 +32,7 @@ complete.
 
 ## Database changes
 
-1. Update `packages/db/src/schema.ts`.
+1. Update `apps/api/src/db/schema.ts`.
 2. Run `npm run db:generate`.
 3. Review generated SQL and migration metadata.
 4. Apply the migration to a local database.

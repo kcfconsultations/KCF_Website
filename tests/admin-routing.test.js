@@ -5,7 +5,7 @@ import {
   ADMIN_LOGIN_PATH,
   createLoginPath,
   safeAdminReturnTo,
-} from "../apps/web/src/features/admin/config/routes.js";
+} from "../apps/web/src/features/member-website/admin/config/routes.js";
 
 const origin = "https://kcfkiit.in";
 

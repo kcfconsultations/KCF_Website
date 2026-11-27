@@ -1,0 +1,37 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { useEntries } from "../../../../content/ContentProvider.jsx";
+import { content } from "../content.js";
+import { Narrator } from "./StopParts.jsx";
+export default function Stop06Final() {
+  const c = content.final;
+  const pages = useEntries("page").filter((page) => page.enabled);
+  return (
+    <div className="ap-stop ap-final" data-stop="s06-final">
+      <h3 className="ap-final-title">
+        <span className="ap-real-final">{c.title}</span>
+        <span className="ap-flaps" aria-hidden="true">
+          {c.title.split("").map((char, i) => (
+            <span
+              className={char === " " ? "ap-flap-space" : "ap-flap"}
+              data-flap={i}
+              key={i}
+            >
+              {char}
+            </span>
+          ))}
+        </span>
+      </h3>
+      <Narrator parts={c.narrator} />
+      <div className="ap-actions" data-part="final-actions">
+        {pages.some((page) => page.path === "/members") && (
+          <Link className="ap-tertiary" to="/members">
+            {c.members}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}

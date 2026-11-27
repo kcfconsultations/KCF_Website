@@ -1,0 +1,105 @@
+/* Public-site type and ink. Workspace themes keep their own font and color tokens. */
+.public-site {
+  --font-heading: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --public-ink: #fafafa;
+  --public-secondary: #cbd5e1;
+  --public-muted: #94a3b8;
+  --public-accent: #dc2626;
+  --public-action: #991b1b;
+  --public-action-hover: #7f1d1d;
+  --public-link: #f87171;
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--public-ink);
+  font-kerning: normal;
+}
+.public-site :where(button, input, textarea, select) { font-family: var(--font-body); }
+.public-site :where(h1, h2, h3, h4, h5, h6),
+.public-site .font-heading {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  color: var(--public-ink);
+  text-wrap: balance;
+}
+.public-site h1 { line-height: 1.12; }
+.public-site :where(h2, h3, h4) { line-height: 1.2; }
+.public-site .public-headline {
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+  color: var(--public-ink);
+}
+.public-site p { font-size: max(.9375rem, 1em); line-height: 1.65; text-wrap: pretty; }
+.public-site .font-sans { font-family: var(--font-body); }
+.public-site .public-label {
+  font-family: var(--font-body);
+  font-size: .875rem;
+  font-weight: 500;
+  letter-spacing: .015em;
+  text-transform: none;
+}
+.public-site :where(.text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: .8125rem; }
+.public-site .text-public-accent { color: var(--public-accent); }
+.public-site .text-public-secondary,
+.public-site .text-zinc-200,
+.public-site .text-zinc-300 { color: var(--public-secondary); }
+.public-site .text-public-muted,
+.public-site .text-zinc-400,
+.public-site .text-zinc-500,
+.public-site .text-zinc-600 { color: var(--public-muted); }
+.public-site .section-title { font-weight: 500; }
+.public-site .section-title-accent,
+.public-site .section-title:hover .section-title-accent,
+.public-site .public-heading-continuation {
+  color: inherit;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  text-shadow: none;
+}
+.public-site .section-title-underline-lead { background: var(--public-accent); box-shadow: none; width: 32px; }
+.public-site .section-title-underline-dot { display: none; }
+.public-site .section-title-underline-track { background: #27272a; width: 96px; }
+.public-site :where(h1, h2, h3, h4) :where(.whitespace-nowrap) { white-space: normal; }
+/* Color names carry meaning: action red, bright error/link ink, and semantic feedback. */
+.public-site .text-red-300, .public-site .text-red-400, .public-site .text-red-500 { color: var(--public-link); }
+.public-site :where(button, a).bg-red-600,
+.public-site :where(button, a).bg-gradient-to-r {
+  background: var(--public-action);
+  color: #fff;
+  box-shadow: none;
+}
+.public-site :where(button, a).bg-red-600:hover,
+.public-site :where(button, a).bg-gradient-to-r:hover { background: var(--public-action-hover); color: #fff; box-shadow: none; }
+.public-site :where(a, button):focus-visible { outline-color: var(--public-link); }
+.public-site [data-component="site-header"] nav a { font-size: .9375rem; letter-spacing: .01em; }
+.public-site [data-component="site-header"] nav [aria-hidden="true"] { box-shadow: none; }
+.public-site [data-component="site-footer"] { font-size: 1rem; }
+.public-site [data-component="member-card"] h3 { font-weight: 600; }
+.public-site [data-page="connect"] :where(input, textarea, select) { font-size: 1rem; }
+.public-site [data-page="connect"] label { font-size: .875rem; letter-spacing: .01em; }
+/* The desk's paper objects have their own printed type; surrounding content follows the site. */
+.public-site .working-table { color: var(--public-ink); --wt-accent: #991b1b; }
+.public-site .wt-heading h2 { font: 500 clamp(30px, 3.4vw, 48px)/1.06 var(--font-heading); letter-spacing: -.025em; }
+.public-site .wt-heading p { color: var(--public-muted); font-size: 15px; line-height: 1.35; }
+.public-site .wt-detail > p { color: var(--public-secondary); font-size: 16px; }
+.public-site .wt-detail h3 { font: 500 clamp(26px, 2.5vw, 38px)/1.14 var(--font-heading); letter-spacing: -.025em; max-inline-size: 18ch; }
+.public-site .wt-specialties li { font: 400 16px/1.4 var(--font-body); color: var(--public-secondary); border-color: #27272a; }
+.public-site .wt-counter, .public-site .wt-counter span, .public-site .wt-index-number { font-family: var(--font-body); color: var(--public-muted); letter-spacing: .02em; }
+.public-site .wt-explore { font: 600 16px/1.4 var(--font-body); background: var(--public-action); color: white; border-color: var(--public-action); text-decoration: none; }
+.public-site .wt-explore:hover { background: var(--public-action-hover); }
+.public-site .wt-index button { font: 500 14px/1.35 var(--font-body); color: var(--public-muted); }
+.public-site .wt-index button[aria-pressed="true"] { color: var(--public-ink); border-color: var(--public-accent); }
+.public-site .wt-index button:hover { color: var(--public-ink); }
+@media (max-width: 640px) {
+  .public-site .public-headline { font-size: clamp(2rem, 9vw, 2.75rem); }
+  .public-site .wt-heading p, .public-site .wt-detail > p { font-size: 16px; }
+}
+@media (min-width: 768px) and (max-width: 1000px) {
+  .public-site [data-part="brand-home"] > span:last-child > span:last-child { display: none; }
+}

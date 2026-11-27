@@ -7,12 +7,15 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
     "allowJs": true,
     "checkJs": false,
     "noEmit": true
   },
   "include": [
     "apps/api/src/**/*",
+    "apps/api/scripts/**/*",
+    "apps/api/drizzle.config.ts",
     "packages/**/*.ts",
     "tests/backend*.ts",
     "tests/e2e/**/*.ts",

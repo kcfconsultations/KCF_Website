@@ -10,8 +10,8 @@ import {
   createDatabase,
   HttpError,
   type Database,
-} from "../packages/db/src/index.js";
-import { seedDatabase } from "../packages/db/src/seed.js";
+} from "../apps/api/src/db/index.js";
+import { seedDatabase } from "../apps/api/scripts/seed.js";
 import { createApp } from "../apps/api/src/app.node.js";
 import {
   changeContentLifecycle,
@@ -20,9 +20,9 @@ import {
   published,
   publishContent,
   saveContent,
-} from "../apps/api/src/modules/content/content.service.js";
+} from "../apps/api/src/modules/content/services/content.service.js";
 import { dashboard } from "../apps/api/src/modules/dashboard/dashboard.service.js";
-import records from "../packages/db/src/seed-content.json" with { type: "json" };
+import records from "../apps/api/src/db/seed-content.json" with { type: "json" };
 
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
@@ -42,7 +42,7 @@ before(async () => {
   try {
     await migrate(drizzle(migrationPool), {
       migrationsFolder: fileURLToPath(
-        new URL("../packages/db/migrations", import.meta.url),
+        new URL("../apps/api/db/migrations", import.meta.url),
       ),
     });
   } finally {
@@ -160,7 +160,7 @@ test("revision history preserves writer and publisher emails independently throu
   );
 });
 
-test("all five collection types share an archive without changing website publication", async () => {
+test("all five collection types share an archive, unpublishing from live website", async () => {
   for (const type of [
     "member",
     "team",
@@ -175,9 +175,10 @@ test("all five collection types share an archive without changing website public
           ? {
               name: "Archive member",
               role: "Member",
-              memberType: "member",
-              cohort: "",
-              graduationYear: null,
+              memberType: "executive",
+              joiningYear: 2024,
+              leavingYear: null,
+              kiitEmail: "archive@kiit.ac.in",
               biography: "",
               skills: [],
               teamSlugs: [],
@@ -185,7 +186,6 @@ test("all five collection types share an archive without changing website public
               placements: [],
               photo: "",
               links: [],
-              featured: false,
             }
           : records.find((record) => record.type === type)!.payload;
     const entry = await saveContent(db, editor, {
@@ -198,7 +198,6 @@ test("all five collection types share an archive without changing website public
     const live = await publishContent(db, owner, entry.id, {
       expectedVersion: entry.version,
     });
-    const before = await published(db, type);
     const archived = await request(app)
       .post(`/api/v1/admin/content/${entry.id}/archive`)
       .set("x-test-role", "editor")
@@ -206,7 +205,9 @@ test("all five collection types share an archive without changing website public
       .send({ expectedVersion: live.version })
       .expect(200);
     assert.ok(archived.body.archived_at);
-    assert.deepEqual(await published(db, type), before);
+    assert.ok(
+      !(await published(db, type)).some((row: any) => row.id === entry.id),
+    );
     for (const role of ["owner", "editor"]) {
       const listed = await request(app)
         .get("/api/v1/admin/content")
@@ -254,7 +255,9 @@ test("all five collection types share an archive without changing website public
       .send({ expectedVersion: archived.body.version })
       .expect(200);
     assert.equal(restored.body.archived_at, null);
-    assert.deepEqual(await published(db, type), before);
+    assert.ok(
+      !(await published(db, type)).some((row: any) => row.id === entry.id),
+    );
     const jobsBefore = (
       await db.query(
         "SELECT count(*)::int AS count FROM outbox_jobs WHERE type='deploy'",
@@ -378,6 +381,18 @@ test("delete is owner-only, deleted history is retained, and no individual histo
       changeContentLifecycle(db, owner, entry.id, deleted.version, "unarchive"),
     { status: 404 },
   );
+  const permanentlyDeleted = await changeContentLifecycle(
+    db,
+    owner,
+    entry.id,
+    deleted.version,
+    "delete",
+  );
+  assert.equal(permanentlyDeleted.permanentlyDeleted, true);
+  await assert.rejects(
+    () => contentHistory(db, owner, entry.id),
+    { status: 404 },
+  );
 });
 
 test("singleton content cannot be archived/deleted and concurrent lifecycle mutations conflict", async () => {
@@ -432,4 +447,136 @@ test("singleton content cannot be archived/deleted and concurrent lifecycle muta
     ).rows[0].version,
     entry.version + 1,
   );
+});
+
+test("only one active FIC member can exist at a time", async () => {
+  const memberPayload = {
+    name: "Dr. Patron",
+    role: "Faculty in Charge",
+    memberType: "fic",
+    joiningYear: 2024,
+    leavingYear: null,
+    kiitEmail: "patron@kiit.ac.in",
+    biography: "FIC",
+    skills: [],
+    teamSlugs: [],
+    projectCredits: [],
+    placements: [],
+    photo: "",
+    links: [],
+  };
+
+  // First FIC
+  const first = await saveContent(db, owner, {
+    type: "member",
+    slug: "fic-primary",
+    order: 0,
+    enabled: true,
+    payload: memberPayload,
+  });
+  assert.ok(first.id);
+
+  // Attempt second FIC -> should reject with 409 Conflict
+  await assert.rejects(
+    () =>
+      saveContent(db, owner, {
+        type: "member",
+        slug: "fic-duplicate",
+        order: 1,
+        enabled: true,
+        payload: {
+          ...memberPayload,
+          name: "Dr. Second Patron",
+          kiitEmail: "second@kiit.ac.in",
+        },
+      }),
+    { status: 409 },
+  );
+
+  // Updating the existing first FIC should succeed without restriction across all fields
+  const updated = await saveContent(
+    db,
+    owner,
+    {
+      expectedVersion: first.version,
+      order: 5,
+      enabled: true,
+      payload: {
+        ...memberPayload,
+        name: "Dr. Patron Updated",
+        role: "Distinguished Patron & FIC",
+        biography: "Updated full biography with credentials.",
+        skills: ["Strategy", "Governance"],
+        projectCredits: ["Project Falcon"],
+        placements: ["Placement Mentor"],
+        links: [{ label: "LinkedIn", url: "https://linkedin.com/in/patron" }],
+      },
+    },
+    first.id,
+  );
+  assert.equal(updated.version, first.version + 1);
+  assert.equal(updated.revision.payload.name, "Dr. Patron Updated");
+  assert.equal(updated.revision.payload.role, "Distinguished Patron & FIC");
+  assert.equal(updated.revision.ordering, 5);
+
+  // Publishing FIC should succeed
+  const publishedFic = await publishContent(db, owner, first.id, {
+    expectedVersion: updated.version,
+    revisionId: updated.revision.id,
+  });
+  assert.ok(publishedFic);
+});
+
+test("members in the same bracket are ordered by their display order field", async () => {
+  const baseExecutive = {
+    role: "Analyst",
+    memberType: "executive",
+    joiningYear: 2024,
+    leavingYear: null,
+    kiitEmail: "",
+    biography: "Bio",
+    skills: [],
+    teamSlugs: ["demo-web"],
+    projectCredits: [],
+    placements: [],
+    photo: "",
+    links: [],
+  };
+
+  // Create member 1 with order 10
+  const m1 = await saveContent(db, owner, {
+    type: "member",
+    slug: "exec-bracket-ten",
+    order: 10,
+    enabled: true,
+    payload: { ...baseExecutive, name: "Executive Ten" },
+  });
+  await publishContent(db, owner, m1.id, {
+    expectedVersion: m1.version,
+    revisionId: m1.revision.id,
+  });
+
+  // Create member 2 with order 2
+  const m2 = await saveContent(db, owner, {
+    type: "member",
+    slug: "exec-bracket-two",
+    order: 2,
+    enabled: true,
+    payload: { ...baseExecutive, name: "Executive Two" },
+  });
+  await publishContent(db, owner, m2.id, {
+    expectedVersion: m2.version,
+    revisionId: m2.revision.id,
+  });
+
+  const list = await publicEntries(db, "member");
+  const execMembers = list
+    .filter((m) => m.payload.teamSlugs?.includes("demo-web"))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  assert.equal(execMembers.length, 2);
+  assert.equal(execMembers[0].slug, "exec-bracket-two");
+  assert.equal(execMembers[0].order, 2);
+  assert.equal(execMembers[1].slug, "exec-bracket-ten");
+  assert.equal(execMembers[1].order, 10);
 });

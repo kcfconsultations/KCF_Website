@@ -1,6 +1,6 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
-import { ContentProvider } from "../features/public-site/content/ContentProvider.jsx";
+import { ContentProvider } from "../features/public-website/content/ContentProvider.jsx";
 import { isAdminPath } from "./routes.js";
 
 export default function AppProviders({ children }) {

@@ -1,35 +1,55 @@
 import { randomUUID } from "node:crypto";
-import { cloudinary } from "../../integrations/cloudinary.js";
-import { mediaInput } from "../../../../../packages/contracts/src/index.js";
-import {
-  type Database,
-  HttpError,
-  audit,
-  enqueue,
-} from "../../../../../packages/db/src/index.js";
-import { mediaReferences } from "../content/content.service.js";
-import { requireOwner } from "../auth/authorization.js";
-import type { Actor } from "../auth/auth.types.js";
+import { z } from "zod";
+import { mediaInput } from "@kcf/contracts";
 import { config } from "../../config/env.js";
-export async function signUpload(db: Database, actor: Actor, body: unknown) {
+import { cloudinary } from "../../integrations/cloudinary.js";
+import {
+  conflict,
+  notFound,
+  serviceUnavailable,
+  unprocessable,
+} from "../../shared/errors.js";
+import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
+import type { Actor } from "../auth/auth.types.js";
+import { requireOwner } from "../auth/authorization.js";
+
+const updateMediaMetadataSchema = z.strictObject({
+  alt: z.string().trim().min(1).max(500),
+  caption: z.string().max(2000),
+});
+
+const CLOUDINARY_MIME_BY_FORMAT: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  avif: "image/avif",
+};
+
+export async function listMedia(store: StoreInput) {
+  return resolveUnitOfWork(store).media.listActive(500);
+}
+
+export async function signUpload(
+  store: StoreInput,
+  actor: Actor,
+  body: unknown,
+) {
   const input = mediaInput.parse(body);
-  if (!config.CLOUDINARY_API_SECRET)
-    throw new HttpError(503, "Media provider is not configured");
+  if (!config.CLOUDINARY_API_SECRET) {
+    throw serviceUnavailable("Media provider is not configured");
+  }
+  const uow = resolveUnitOfWork(store);
   const publicId = `kcf/${randomUUID()}`;
-  const row = (
-    await db.query(
-      "INSERT INTO media_assets(public_id,name,mime_type,bytes,alt,caption,uploader) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
-      [
-        publicId,
-        input.name,
-        input.mimeType,
-        input.bytes,
-        input.alt,
-        input.caption,
-        actor.id,
-      ],
-    )
-  ).rows[0];
+  const row = await uow.media.insertPending({
+    publicId,
+    name: input.name,
+    mimeType: input.mimeType,
+    bytes: input.bytes,
+    alt: input.alt,
+    caption: input.caption,
+    uploader: actor.id,
+  });
   const params = {
     timestamp: Math.floor(Date.now() / 1000),
     public_id: publicId,
@@ -47,52 +67,41 @@ export async function signUpload(db: Database, actor: Actor, body: unknown) {
     cloudName: config.CLOUDINARY_CLOUD_NAME,
   };
 }
-export async function completeUpload(db: Database, actor: Actor, id: string) {
-  const row = (
-    await db.query(
-      "SELECT * FROM media_assets WHERE id=$1 AND deleted_at IS NULL",
-      [id],
-    )
-  ).rows[0];
-  if (!row) throw new HttpError(404, "Upload not found");
+
+export async function completeUpload(
+  store: StoreInput,
+  actor: Actor,
+  id: string,
+) {
+  const uow = resolveUnitOfWork(store);
+  const row = await uow.media.findActiveById(id);
+  if (!row) throw notFound("Upload not found");
   if (row.uploader !== actor.id) requireOwner(actor);
+
   const resource = await cloudinary.api.resource(row.public_id, {
     resource_type: "image",
   });
-  const mime: Record<string, string> = {
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    webp: "image/webp",
-    avif: "image/avif",
-  };
+  const detectedMime = CLOUDINARY_MIME_BY_FORMAT[resource.format];
   if (
-    !mime[resource.format] ||
+    !detectedMime ||
     resource.bytes > 10485760 ||
-    mime[resource.format] !== row.mime_type
+    detectedMime !== row.mime_type
   ) {
     await cloudinary.uploader.destroy(row.public_id, { invalidate: true });
-    throw new HttpError(
-      422,
+    throw unprocessable(
       "Uploaded media does not match the allowed format or size",
     );
   }
-  return db.transaction(async (c) => {
-    const r = (
-      await c.query(
-        "UPDATE media_assets SET status='ready',url=$2,bytes=$3,width=$4,height=$5 WHERE id=$1 AND deleted_at IS NULL RETURNING *",
-        [
-          id,
-          resource.secure_url,
-          resource.bytes,
-          resource.width,
-          resource.height,
-        ],
-      )
-    ).rows[0];
-    if (!r) throw new HttpError(409, "Upload was removed");
-    await audit(
-      c,
+
+  return uow.transaction(async (tx) => {
+    const updated = await tx.media.markReady(id, {
+      url: resource.secure_url,
+      bytes: resource.bytes,
+      width: resource.width,
+      height: resource.height,
+    });
+    if (!updated) throw conflict("Upload was removed");
+    await tx.recordAudit(
       actor.id,
       "complete-media",
       id,
@@ -100,26 +109,57 @@ export async function completeUpload(db: Database, actor: Actor, id: string) {
       { url: resource.secure_url },
       actor.ipHash,
     );
-    return r;
+    return updated;
   });
 }
-export async function deleteMedia(db: Database, actor: Actor, id: string) {
+
+export async function getMediaReferences(store: StoreInput, id: string) {
+  const uow = resolveUnitOfWork(store);
+  const row = await uow.media.findUrlById(id);
+  if (!row) throw notFound("Media not found");
+  return row.url ? uow.content.findMediaReferences(row.url) : [];
+}
+
+export async function updateMediaMetadata(
+  store: StoreInput,
+  actor: Actor,
+  id: string,
+  rawInput: unknown,
+) {
+  const input = updateMediaMetadataSchema.parse(rawInput);
+  const uow = resolveUnitOfWork(store);
+  return uow.transaction(async (tx) => {
+    const before = await tx.media.findActiveForUpdate(id);
+    if (!before) throw notFound("Media not found");
+    const after = await tx.media.updateMetadata(id, input);
+    await tx.recordAudit(
+      actor.id,
+      "edit-media",
+      id,
+      before,
+      after,
+      actor.ipHash,
+    );
+    return after;
+  });
+}
+
+export async function deleteMedia(store: StoreInput, actor: Actor, id: string) {
   requireOwner(actor);
-  await db.transaction(async (c) => {
-    const row = (
-      await c.query("SELECT * FROM media_assets WHERE id=$1 FOR UPDATE", [id])
-    ).rows[0];
-    if (!row) throw new HttpError(404, "Media not found");
-    if (row.url && (await mediaReferences(c, row.url)).length)
-      throw new HttpError(
-        409,
+  const uow = resolveUnitOfWork(store);
+  await uow.transaction(async (tx) => {
+    const row = await tx.media.findForUpdate(id);
+    if (!row) throw notFound("Media not found");
+    if (
+      row.url &&
+      (await tx.content.findMediaReferences(row.url)).length > 0
+    ) {
+      throw conflict(
         "Media is referenced by content history; replace or retain it",
       );
-    await c.query(
-      "UPDATE media_assets SET deleted_at=now(),status='deleted' WHERE id=$1",
-      [id],
-    );
-    await enqueue(c, "media-delete", { publicId: row.public_id });
-    await audit(c, actor.id, "delete-media", id, row, null, actor.ipHash);
+    }
+    await tx.media.markDeleted(id);
+    await tx.enqueueJob("media-delete", { publicId: row.public_id });
+    await tx.recordAudit(actor.id, "delete-media", id, row, null, actor.ipHash);
   });
 }

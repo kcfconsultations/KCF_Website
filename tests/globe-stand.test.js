@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { GLOBE_STAND, getGlobeStandGeometry } from '../apps/web/src/features/public-site/lib/globeStandGeometry.js';
+import { GLOBE_STAND, getGlobeStandGeometry } from '../apps/web/src/features/public-website/lib/globeStandGeometry.js';
 
 test('stand calibration matches the shipped PNG dimensions', () => {
   const png = readFileSync(new URL('../apps/web/public/globe-stand.png', import.meta.url));

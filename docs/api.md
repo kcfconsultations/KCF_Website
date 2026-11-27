@@ -42,6 +42,7 @@ The `issues` field is present only for schema validation errors.
 | ------ | --------------- | -------------- | ---------------------------------------------- |
 | GET    | `/health/live`  | None           | Confirms that the HTTP runtime is responding   |
 | GET    | `/health/ready` | None           | Confirms that the runtime can query PostgreSQL |
+| GET    | `/health/release` | None         | Returns the configured release commit marker   |
 
 Readiness is the deployment and operational smoke-test endpoint.
 
@@ -55,11 +56,12 @@ Authentication routes are owned by Better Auth and may evolve with that library.
 Frontend code should use the configured auth client rather than hard-coding
 internal Better Auth endpoints beyond the supported sign-in flow.
 
-The browser starts social sign-in from `/admin/login`. Its callback URL may be a
-registered `/admin/<section>` deep link, including query and fragment data, but
-the frontend validates that target against the same browser origin before the
-request reaches Better Auth. The API remains authoritative for invitation,
-session, and role checks.
+The browser starts social sign-in from `/admin/login` or `/tasks/login` via the
+shared `MemberAuthGate`. Its callback URL may be a registered `/admin/<section>`
+or `/tasks/<section>` deep link, including query and fragment data, validated
+against the same browser origin (`safeAdminReturnTo` / `safeTasksReturnTo`)
+before the request reaches Better Auth. The API remains authoritative for
+invitation, session, and role checks.
 
 ## Public routes
 
@@ -106,6 +108,7 @@ database-backed administrator session.
 | GET    | `/dashboard`                   | Editor       | Workspace summary                |
 | GET    | `/templates`                   | Editor       | Maintained content templates     |
 | GET    | `/content`                     | Editor       | Active and archived content      |
+| GET    | `/content?scope=content`       | Editor       | CMS collection types only        |
 | GET    | `/content?includeDeleted=true` | Owner        | Include retained deleted entries |
 | POST   | `/content`                     | Editor       | Create an entry and draft        |
 | PUT    | `/content/:id`                 | Editor       | Save a version-checked draft     |
@@ -115,10 +118,40 @@ database-backed administrator session.
 | POST   | `/content/:id/rollback`        | Owner        | Publish from retained history    |
 | POST   | `/content/:id/archive`         | Editor       | Archive an active entry          |
 | POST   | `/content/:id/unarchive`       | Editor       | Restore an archived entry        |
-| DELETE | `/content/:id`                 | Owner        | Retained-history deletion        |
+| POST   | `/content/:id/restore`         | Owner        | Restore a deleted entry          |
+| DELETE | `/content/:id`                 | Owner        | Delete, then permanently delete  |
 
 Draft and lifecycle mutations use expected-version checks. A stale editor must
-resolve the conflict rather than overwrite another user's work.
+resolve the conflict rather than overwrite another user's work. Archive and
+first deletion remove live publication while retaining revisions; unarchive
+and restore do not republish. A second owner deletion permanently removes the
+entry and its revision history.
+
+### Settings
+
+Settings routes operate on `site-settings`, `ticker-config`, and
+`radar-hotspot` entries only. Site-settings writes require an owner; editors
+can manage ticker and radar entries. Required singleton settings must remain
+enabled. Rollback, delete, restore, and `includeDeleted=true` require an owner.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/settings/templates` | Settings templates |
+| GET | `/settings` | Settings entries; `includeDeleted=true` is owner-only |
+| POST | `/settings` | Create a settings draft |
+| PUT | `/settings/:id` | Save a version-checked draft |
+| GET | `/settings/:id/revisions` | Revision history |
+| POST | `/settings/:id/publish` | Publish a saved revision |
+| POST | `/settings/:id/unpublish` | Remove a live publication where allowed |
+| POST | `/settings/:id/rollback` | Owner-only historical publication |
+| POST | `/settings/:id/archive` | Archive a collection setting |
+| POST | `/settings/:id/unarchive` | Restore an archived collection setting |
+| POST | `/settings/:id/restore` | Owner-only restore of a deleted setting |
+| DELETE | `/settings/:id` | Owner-only deletion |
+
+Settings ID routes reject IDs belonging to non-settings content. Lifecycle
+actions follow the content rules above; required singleton entries cannot be
+archived or deleted.
 
 ### Media
 
@@ -130,6 +163,9 @@ resolve the conflict rather than overwrite another user's work.
 | GET    | `/media/:id/references` | Editor       | List retained content references                  |
 | PATCH  | `/media/:id`            | Editor       | Update allowed metadata                           |
 | DELETE | `/media/:id`            | Owner        | Delete an unreferenced asset                      |
+
+The current CMS embeds upload in content editing; these media endpoints remain
+available for signed upload, metadata, reference checks, and deletion.
 
 ### Inquiries
 
@@ -146,6 +182,7 @@ resolve the conflict rather than overwrite another user's work.
 | ------ | ----------------- | ------------ | ----------------------------------------------- |
 | GET    | `/invites`        | Owner        | List invitations and accounts                   |
 | POST   | `/invites`        | Owner        | Create or refresh an invitation and queue email |
+| POST   | `/invites/bulk`   | Owner        | Invite eligible member accounts in bulk          |
 | DELETE | `/invites/:id`    | Owner        | Revoke an invitation                            |
 | PATCH  | `/users/:id`      | Owner        | Change role or enabled state                    |
 | GET    | `/audit`          | Owner        | Read immutable audit events                     |
@@ -154,6 +191,30 @@ resolve the conflict rather than overwrite another user's work.
 
 The API prevents owners from accidentally removing their own required access
 where doing so would violate account invariants.
+
+## Task workspace routes
+
+Base path: `/api/v1/tasks`. Every route requires an active, database-backed
+workspace session (`member`, `editor`, or `owner`) and uses `Cache-Control: no-store`.
+Period months (`YYYY-MM`) are computed in `Asia/Kolkata` (`UTC+05:30`).
+
+| Method | Route | Minimum role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/me` | Member | Current actor, IST month/lifetime points, sidebar counts, and urgent deliverables |
+| GET | `/me/points-history` | Member | Personal monthly breakdowns and recent `point_ledger` entries |
+| GET | `/my-assignments` | Member | Personal task assignments (`filter`: `all`, `action`, `waiting`, `completed`) |
+| POST | `/my-assignments/:id/submit` | Member | Submit completion notes and HTTPS proof links (instant award if on time, else review queue) |
+| GET | `/assignees` | Editor | Active workspace members eligible for task assignment |
+| GET | `/managed` | Editor | Created/managed tasks with completion rollups (`?archived=true` optional) |
+| GET | `/managed/:id` | Editor | Per-assignee status, submissions, and proof links for a managed task |
+| POST | `/` | Editor | Create a task and assign selected workspace members |
+| PATCH | `/:id` | Editor | Update task details, archive/restore status, or sync assignees (creator or owner) |
+| GET | `/evaluations` | Editor | Pending deliverable evaluations (scoped to own tasks for editors; club-wide for owners) |
+| POST | `/evaluations/:id` | Editor | Approve & allocate points (`0..maxPoints`) or request revisions (creator or owner) |
+| GET | `/reports/monthly` | Owner | Club-wide monthly KPIs, operational alerts, and member reliability breakdown |
+| GET | `/reports/monthly/export` | Owner | Monthly member performance CSV export |
+| GET | `/reports/members/:userId` | Owner | Individual member monthly assignment and ledger audit drill-down |
+| POST | `/points/adjust` | Owner | Record an audited manual bonus or deduction in `point_ledger` |
 
 ## Cache and resilience behavior
 

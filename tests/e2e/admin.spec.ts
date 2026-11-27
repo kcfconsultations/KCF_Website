@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { createDatabase, type Database } from "../../packages/db/src/index.js";
-import { seedDatabase } from "../../packages/db/src/seed.js";
+import { createDatabase, type Database } from "../../apps/api/src/db/index.js";
+import { seedDatabase } from "../../apps/api/scripts/seed.js";
 import { createApp } from "../../apps/api/src/app.node.js";
 import { createAuth } from "../../apps/api/src/modules/auth/auth.service.js";
 import { config } from "../../apps/api/src/config/env.js";
@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   const connection = new pg.Pool({ connectionString: url.href });
   await migrate(drizzle(connection), {
     migrationsFolder: fileURLToPath(
-      new URL("../../packages/db/migrations", import.meta.url),
+      new URL("../../apps/api/db/migrations", import.meta.url),
     ),
   });
   await connection.end();
@@ -95,9 +95,9 @@ test("admin login preserves protected destinations and OAuth callback URLs", asy
     page.getByRole("button", { name: "Continue with Google" }),
   ).toBeEnabled();
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect.poll(() => callbackURL).toBe(
-    "http://127.0.0.1:5175/admin/content?section=teams",
-  );
+  await expect
+    .poll(() => callbackURL)
+    .toBe("http://127.0.0.1:5175/admin/content?section=teams");
 });
 
 test("authenticated login redirects only to safe registered admin routes", async ({
@@ -191,7 +191,7 @@ test("Content tabs share social links and limit footer and page editors", async 
       .getByLabel("enabled", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: "output/playwright/content-settings-desktop.png",
+    path: "test-results/screenshots/content-settings-desktop.png",
     fullPage: true,
   });
   for (const label of [
@@ -347,12 +347,17 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Close navigation menu" }).click();
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.locator('[data-part="open-details"]').first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
-    page.getByRole("dialog").locator('a[target="_blank"]'),
+    page.locator('[data-component="strategic-domains"]'),
+  ).toBeVisible();
+  await page.getByRole("group", { name: "Domain index", exact: true })
+    .getByRole("button", { name: "Finance" }).click();
+  await expect(
+    page.locator('[data-domain-card="project-finance"]'),
+  ).toHaveAttribute("data-active", "true");
+  await expect(
+    page.locator('[data-component="strategic-domains"] a[target="_blank"]'),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Close pillar details" }).click();
   await page.goto("/admin/content");
   await page
     .getByRole("button", { name: "Join the event", exact: true })
@@ -379,16 +384,20 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/admin/content");
   await page.getByRole("button", { name: "Members", exact: true }).click();
   await page.getByRole("button", { name: "Add member", exact: true }).click();
-  await page.getByLabel("Slug", { exact: true }).fill("qa-browser-member");
   await page.getByLabel("name", { exact: true }).fill("Browser Fixture");
   await page.getByLabel("role", { exact: true }).fill("Research Lead");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Create member", exact: true })
+    .click();
+  await page.locator("summary").filter({ hasText: "Browser Fixture" }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   await page.goto("/cases");
   await page.locator('[data-part="answer-option"]').first().click();
   await expect(
@@ -431,7 +440,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -440,7 +451,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.locator('[data-component="rupee-loader"]')).toHaveCount(0);
   await expect(page.locator('[data-component="logo-intro"]')).toHaveCount(0);
   await page.screenshot({
-    path: "output/playwright/members-coming-soon-mobile.png",
+    path: "test-results/screenshots/members-coming-soon-mobile.png",
     fullPage: true,
   });
   await page.route("**/api/v1/public/site", (route) => route.abort());
@@ -448,7 +459,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Coming soon." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Meet Our Team." }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 async function openContent(page: Page, context: BrowserContext) {
@@ -564,13 +577,17 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Second unsaved overview must remain intact.",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Second unsaved overview must remain intact.",
   );
-  page.once("dialog", (dialog) => dialog.accept());
   await second.getByRole("button", { name: "Reload saved entry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
     "Saved by another editor.",
   );
@@ -615,7 +632,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     .click();
   await expect(
     page
-      .getByText("Saved draft · Unsaved changes", { exact: true })
+      .getByText("Saved draft (unpublished) · Unsaved changes", { exact: true })
       .or(page.getByText("Published · Unsaved changes", { exact: true })),
   ).toBeVisible();
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -648,17 +665,23 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   await expect(second.getByLabel("name", { exact: true })).toHaveValue(
     "QA Team B",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Overview", exact: true })
     .click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("link", { name: "Public website", exact: true }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.evaluate(() => window.history.back());
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
   await expect(second.getByLabel("name", { exact: true })).toHaveValue(
     "QA Team B",
@@ -679,7 +702,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "output/playwright/content-settings-mobile.png",
+    path: "test-results/screenshots/content-settings-mobile.png",
     fullPage: true,
   });
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -694,10 +717,12 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   await page
     .getByLabel("disclosure", { exact: true })
     .fill("Unsaved exit confirmation test");
-  page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Overview", exact: true })
+    .click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
     .click();
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
 });
@@ -832,14 +857,18 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await neighbor
       .getByLabel("description", { exact: true })
       .fill("Keep this unsaved neighboring work");
-    page.once("dialog", (dialog) => dialog.dismiss());
     await panel
       .getByRole("button", { name: "Archive entry", exact: true })
       .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+      .click();
     await expect(panel).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await panel
       .getByRole("button", { name: "Archive entry", exact: true })
+      .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
       .click();
     await expect(panel).toHaveCount(0);
     await expect(
@@ -884,14 +913,18 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await page.reload();
     await page.getByRole("button", { name: "Teams", exact: true }).click();
     await panel.locator(":scope > summary").click();
-    page.once("dialog", (dialog) => dialog.dismiss());
     await panel
       .getByRole("button", { name: "Delete entry", exact: true })
       .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+      .click();
     await expect(panel).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await panel
       .getByRole("button", { name: "Delete entry", exact: true })
+      .click();
+    await page
+      .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
       .click();
     await expect(panel).toHaveCount(0);
     await page.getByRole("button", { name: /^Deleted \(/ }).click();
@@ -935,7 +968,7 @@ test("shared collection archive, owner-only deletion and revision attribution", 
       ),
     ).toBe(true);
     await page.screenshot({
-      path: "output/playwright/content-history-lifecycle.png",
+      path: "test-results/screenshots/content-history-lifecycle.png",
       fullPage: true,
     });
   } finally {
@@ -956,9 +989,6 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await page.keyboard.press("Enter");
   await expect(page.locator("#admin-main")).toBeFocused();
   await db.query(
-    "INSERT INTO media_assets(public_id,url,mime_type,bytes,name,alt,uploader,status) VALUES('kcf/design-fixture','/kcf-logo.png','image/png',100,'KCF brand mark','KCF brand mark','qa-owner','ready')",
-  );
-  await db.query(
     "INSERT INTO inquiries(request_id,name,email,organization,audience,message,consent,source,ip_hash) VALUES($1,'Design Partner','partner@example.com','Research Collective','Partners',$2,true,'browser-test','fixture')",
     [
       randomUUID(),
@@ -975,7 +1005,6 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   const sections = [
     ["dashboard", "Overview"],
     ["content", "Content"],
-    ["media", "Media library"],
     ["inquiries", "Inquiries"],
     ["admins", "Team access"],
     ["audit", "Activity log"],
@@ -991,7 +1020,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     if (route === "content")
       await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
     await page.screenshot({
-      path: `output/playwright/admin-${route}-desktop.png`,
+      path: `test-results/screenshots/admin-${route}-desktop.png`,
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1002,47 +1031,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
       route + " must fit mobile",
     ).toBe(true);
     await page.screenshot({
-      path: `output/playwright/admin-${route}-mobile.png`,
+      path: `test-results/screenshots/admin-${route}-mobile.png`,
       fullPage: true,
     });
   }
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/admin/media");
-  const asset = page
-    .locator(".admin-media-card")
-    .filter({ has: page.getByRole("heading", { name: "KCF brand mark" }) });
-  await page.getByLabel("Search loaded media").fill("no-match");
-  await expect(
-    page.getByRole("heading", { name: "No matching images" }),
-  ).toBeVisible();
-  await page.getByLabel("Search loaded media").fill("brand");
-  await asset.getByRole("button", { name: "Show references" }).click();
-  await expect(
-    asset.getByRole("heading", { name: "Content references" }),
-  ).toBeVisible();
-  await expect(asset.locator(".admin-reference-list")).toContainText(
-    "Site settings",
-  );
-  const imageBounds = await asset
-    .locator(".admin-media-preview img")
-    .boundingBox();
-  const previewBounds = await asset
-    .locator(".admin-media-preview")
-    .boundingBox();
-  expect(imageBounds!.y + imageBounds!.height).toBeLessThanOrEqual(
-    previewBounds!.y + previewBounds!.height,
-  );
-  await asset.getByLabel("Alt text").fill("KCF identity mark");
-  await asset.getByRole("button", { name: "Save metadata" }).click();
-  await expect(page.getByRole("status")).toContainText("Image details saved");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await asset
-    .getByRole("button", { name: "Delete unreferenced image" })
-    .click();
-  await expect(asset).toBeVisible();
-  await page.locator(".admin-upload > summary").click();
-  await expect(page.getByLabel("Image", { exact: true })).toBeVisible();
-
   await page.goto("/admin/inquiries");
   await page.getByLabel("Search this inquiry page").fill("Design Partner");
   const inquiry = page.locator(".admin-inquiry");
@@ -1056,8 +1048,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await expect(page.getByRole("status")).toContainText(
     "Inquiry status updated",
   );
-  page.once("dialog", (dialog) => dialog.dismiss());
   await inquiry.getByRole("button", { name: "Delete inquiry" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(inquiry).toHaveCount(1);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
@@ -1071,11 +1065,15 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     .locator(".admin-invitation")
     .filter({ hasText: "design-editor@example.com" });
   await expect(invitation).toBeVisible();
-  page.once("dialog", (dialog) => dialog.dismiss());
   await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
+    .click();
   await expect(invitation).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await invitation.getByRole("button", { name: "Revoke invitation" }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(invitation).toHaveCount(0);
   await expect(
     page
@@ -1106,8 +1104,10 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await expect(page.getByLabel("name", { exact: true })).toHaveValue(
     "Keep this draft open",
   );
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page
+    .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
+    .click();
   await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
     "/admin/content?section=teams",
@@ -1132,7 +1132,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
         .digest("base64"),
   );
   await page.screenshot({
-    path: "output/playwright/admin-login-desktop.png",
+    path: "test-results/screenshots/admin-login-desktop.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1142,7 +1142,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "output/playwright/admin-login-mobile.png",
+    path: "test-results/screenshots/admin-login-mobile.png",
     fullPage: true,
   });
   expect(errors).toEqual([]);

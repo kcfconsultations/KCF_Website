@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
-import { adminPages } from "../../apps/web/src/features/admin/config/navigation.js";
-import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/admin/config/routes.js";
+import { adminPages } from "../../apps/web/src/features/member-website/admin/config/navigation.js";
+import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/member-website/admin/config/routes.js";
+import { taskPages } from "../../apps/web/src/features/member-website/tasks/config/navigation.js";
+import { TASKS_LOGIN_PATH } from "../../apps/web/src/features/member-website/tasks/config/routes.js";
 const read = (name) =>
   readFile(new URL("../../apps/web/dist/" + name, import.meta.url), "utf8");
 test("built routes contain canonical metadata, sitemap entries and safe JSON-LD", async () => {
@@ -47,7 +49,7 @@ test("built routes contain canonical metadata, sitemap entries and safe JSON-LD"
     assert.ok(data["@graph"].some((node) => node.url === url));
   }
 });
-test("admin-only static fallback preserves public 404 and security headers", async () => {
+test("admin and task workspace static fallbacks preserve public 404 and security headers", async () => {
   assert.match(await read("admin.html"), /noindex, nofollow/);
   assert.match(
     await read(`${ADMIN_LOGIN_PATH.slice(1)}.html`),
@@ -55,6 +57,19 @@ test("admin-only static fallback preserves public 404 and security headers", asy
   );
   for (const route of Object.keys(adminPages))
     assert.match(await read(`admin/${route}.html`), /noindex, nofollow/);
+
+  assert.match(await read("tasks.html"), /noindex, nofollow/);
+  assert.match(
+    await read(`${TASKS_LOGIN_PATH.slice(1)}.html`),
+    /noindex, nofollow/,
+  );
+  for (const route of Object.keys(taskPages))
+    assert.match(await read(`tasks/${route}.html`), /noindex, nofollow/);
+
+  const robots = await read("robots.txt");
+  assert.match(robots, /Disallow: \/admin/);
+  assert.match(robots, /Disallow: \/tasks/);
+
   assert.match(await read("404.html"), /noindex, follow/);
   await assert.rejects(() => read("_redirects"), { code: "ENOENT" });
   const headers = await read("_headers");
@@ -81,7 +96,7 @@ test("public bundle and snapshot exclude private simulator answers and recipient
   }
   const seed = JSON.parse(
     await readFile(
-      new URL("../../packages/db/src/seed-content.json", import.meta.url),
+      new URL("../../apps/api/src/db/seed-content.json", import.meta.url),
       "utf8",
     ),
   );

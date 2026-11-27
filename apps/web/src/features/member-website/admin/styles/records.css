@@ -1,0 +1,362 @@
+/* Inquiries, Team Access, Activity & Background Jobs */
+.kcf-admin .admin-inquiry {
+  background: var(--member-surface);
+  border: 1px solid var(--member-line);
+  border-radius: 10px;
+  padding: 23px 26px;
+}
+
+.kcf-admin .admin-inquiry.is-new {
+  border-left: 3px solid var(--member-accent);
+  padding-left: 24px;
+}
+
+.kcf-admin .admin-inquiry-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kcf-admin .admin-inquiry-heading h2 {
+  font-size: 14px;
+}
+
+.kcf-admin .admin-inquiry-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.kcf-admin .admin-inquiry-heading a {
+  color: var(--member-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  transition: color 0.18s ease;
+}
+
+.kcf-admin .admin-inquiry-heading a:hover {
+  color: var(--member-link-hover);
+}
+
+.kcf-admin .admin-inquiry-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--member-muted);
+  font-size: 10px;
+  margin: 17px 0;
+}
+
+.kcf-admin .admin-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--member-ink);
+  opacity: 0.9;
+  font-size: 13px;
+  line-height: 1.9;
+  margin: 20px 0;
+}
+
+.kcf-admin .admin-inquiry-footer {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--member-line);
+  padding-top: 16px;
+}
+
+.kcf-admin .admin-text-action {
+  margin-right: auto;
+}
+
+.kcf-admin .admin-inquiry-footer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 10px;
+}
+
+.kcf-admin .admin-inquiry-footer select {
+  min-height: 36px;
+  margin: 0;
+  font-size: 11px;
+  padding-block: 7px;
+}
+
+.kcf-admin .admin-inquiry-footer button {
+  font-size: 10px;
+  min-height: 36px;
+}
+
+.kcf-admin .admin-access-layout {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.8fr) minmax(0, 1.6fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.kcf-admin .admin-invite-panel {
+  position: sticky;
+  top: 24px;
+}
+
+.kcf-admin .admin-invite-panel .member-btn-primary,
+.kcf-admin .admin-invite-panel .admin-primary {
+  width: 100%;
+  margin-top: 7px;
+}
+
+.kcf-admin .admin-role-guide {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--member-line);
+}
+
+.kcf-admin .admin-role-guide > div {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  margin: 12px 0;
+  color: var(--member-muted);
+}
+
+.kcf-admin .admin-role-guide p {
+  margin: -3px 0 0;
+  font-size: 11px;
+}
+
+.kcf-admin .admin-role-guide strong {
+  display: block;
+  color: var(--member-ink);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.kcf-admin .admin-access-records > section + section {
+  margin-top: 30px;
+}
+
+.kcf-admin .admin-access-records > section > .member-panel-heading,
+.kcf-admin .admin-access-records > section > .admin-panel-heading {
+  margin-bottom: 16px;
+}
+
+.kcf-admin .admin-member {
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+.kcf-admin .admin-member-identity {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  min-width: 0;
+}
+
+.kcf-admin .admin-member-identity h3 {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.kcf-admin .admin-member-identity small {
+  color: var(--member-muted);
+  font-size: 10px;
+}
+
+.kcf-admin .admin-member-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.kcf-admin .admin-member-controls label {
+  margin: 0;
+  font-size: 11px;
+}
+
+.kcf-admin .admin-member-controls .admin-checkbox {
+  align-self: center;
+  margin-top: 20px;
+}
+
+.kcf-admin .admin-member-controls button {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.kcf-admin .admin-invitation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.kcf-admin .admin-invitation > div {
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+
+.kcf-admin .admin-invitation h3 {
+  font-size: 12px;
+}
+
+.kcf-admin .admin-invitation p {
+  font-size: 10px;
+  margin-bottom: 0;
+}
+
+.kcf-admin .admin-invitation button {
+  font-size: 10px;
+}
+
+.kcf-admin .admin-audit-event {
+  border: 1px solid var(--member-line);
+  background: var(--member-surface);
+  border-radius: 8px;
+  margin-bottom: 9px;
+  transition: border-color 0.18s ease;
+}
+
+.kcf-admin .admin-audit-event:hover {
+  border-color: var(--member-line-strong);
+}
+
+.kcf-admin .admin-audit-event > summary {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 22px;
+  list-style: none;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.kcf-admin .admin-audit-event > summary:hover strong {
+  color: var(--member-link-hover);
+}
+
+.kcf-admin .admin-event-icon {
+  display: grid;
+  place-items: center;
+  background: var(--member-surface-elevated);
+  border-radius: 7px;
+  width: 34px;
+  height: 34px;
+  color: var(--member-muted);
+  flex-shrink: 0;
+}
+
+.kcf-admin .admin-event-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.kcf-admin .admin-event-text strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 0.18s ease;
+}
+
+.kcf-admin .admin-event-text small {
+  display: block;
+  color: var(--member-muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.kcf-admin .admin-audit-event time {
+  font-size: 10px;
+  color: var(--member-muted);
+}
+
+.kcf-admin .admin-audit-event > summary::after {
+  content: "+";
+  color: var(--member-muted);
+}
+
+.kcf-admin .admin-audit-event[open] > summary::after {
+  content: "−";
+}
+
+.kcf-admin .admin-event-details {
+  border-top: 1px solid var(--member-line);
+  padding: 4px 22px 20px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.kcf-admin .admin-jobs-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kcf-admin .admin-job h2 {
+  font-size: 13px;
+}
+
+.kcf-admin .admin-job .member-panel-heading p,
+.kcf-admin .admin-job .admin-panel-heading p {
+  font-size: 10px;
+}
+
+.kcf-admin .admin-job-error {
+  background: var(--member-danger-bg);
+  color: var(--member-danger-ink);
+  border: 1px solid var(--member-danger-border);
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.kcf-admin .admin-job button {
+  font-size: 11px;
+}
+
+.kcf-admin .admin-job-details {
+  border-top: 1px solid var(--member-line);
+  padding-top: 12px;
+  margin-top: 16px;
+  font-size: 10px;
+  color: var(--member-muted);
+  overflow-wrap: anywhere;
+}
+
+.kcf-admin .admin-job-details summary {
+  cursor: pointer;
+}
+
+.kcf-admin .admin-bulk-invite {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--member-line);
+}
+
+.kcf-admin .admin-bulk-toggle {
+  width: 100%;
+  font-size: 11px;
+}
+
+.kcf-admin .admin-bulk-form {
+  margin-top: 14px;
+}
+
+.kcf-admin .admin-field-hint {
+  display: block;
+  color: var(--member-muted);
+  font-size: 11px;
+  margin: -4px 0 8px;
+}
+
+.kcf-admin .admin-role-filters {
+  margin-bottom: 16px;
+}

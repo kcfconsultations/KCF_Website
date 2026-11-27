@@ -1,0 +1,85 @@
+/* Shared two-stage architectural underline for public-website section and page titles.
+ * Uses KCF's 3-Hue Chromatic Discipline: Cardinal (#DC2626 / #991B1B / #F87171)
+ * and Foundation Slate (#FAFAFA / #CBD5E1 / #94A3B8 / #3F3F46 / #27272A).
+ */
+
+.title-underline {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.7rem;
+  user-select: none;
+  pointer-events: none;
+  line-height: 0;
+}
+
+.title-underline--center {
+  display: flex;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.title-underline-svg {
+  display: block;
+  width: 152px;
+  height: 8px;
+  overflow: visible;
+}
+
+.title-underline-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 4.5px rgba(220, 38, 38, 0.42));
+}
+
+.title-underline-beam {
+  transform-box: fill-box;
+  transform-origin: left center;
+  filter: drop-shadow(0 0 5.5px rgba(220, 38, 38, 0.32));
+}
+
+.title-underline-tail {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+/* Opt in to reveal motion only when the user permits motion; static final state is default. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal:not(.is-revealed) .title-underline-core,
+  .scroll-reveal-scale:not(.is-revealed) .title-underline-core {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+
+  .scroll-reveal:not(.is-revealed) .title-underline-beam,
+  .scroll-reveal-scale:not(.is-revealed) .title-underline-beam {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .scroll-reveal:not(.is-revealed) .title-underline-tail,
+  .scroll-reveal-scale:not(.is-revealed) .title-underline-tail {
+    opacity: 0;
+    transform: translateX(-6px) scaleX(0.5);
+  }
+
+  .scroll-reveal .title-underline-core,
+  .scroll-reveal-scale .title-underline-core {
+    transition:
+      opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s,
+      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.06s;
+  }
+
+  .scroll-reveal .title-underline-beam,
+  .scroll-reveal-scale .title-underline-beam {
+    transition:
+      opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.12s,
+      transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.12s;
+  }
+
+  .scroll-reveal .title-underline-tail,
+  .scroll-reveal-scale .title-underline-tail {
+    transition:
+      opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.22s,
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.22s;
+  }
+}

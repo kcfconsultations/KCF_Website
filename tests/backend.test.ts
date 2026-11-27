@@ -12,36 +12,36 @@ import {
   createDatabase,
   HttpError,
   type Database,
-} from "../packages/db/src/index.js";
-import { seedDatabase } from "../packages/db/src/seed.js";
-import records from "../packages/db/src/seed-content.json" with { type: "json" };
+} from "../apps/api/src/db/index.js";
+import { seedDatabase } from "../apps/api/scripts/seed.js";
+import records from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import {
   contentSchemas,
   validateContent,
   publicPayload,
   mediaInput,
-} from "../packages/contracts/src/index.js";
+} from "@kcf/contracts";
 import { createApp } from "../apps/api/src/app.node.js";
 import {
   saveContent,
   publishContent,
   published,
   checkMedia,
-} from "../apps/api/src/modules/content/content.service.js";
+} from "../apps/api/src/modules/content/services/content.service.js";
 import {
   deleteMedia,
   signUpload,
   completeUpload,
 } from "../apps/api/src/modules/media/media.service.js";
 import { invitedRole } from "../apps/api/src/modules/auth/auth.service.js";
-import { runOutboxOnce } from "../apps/api/src/modules/jobs/outbox.processor.js";
-import { cleanup } from "../apps/api/src/modules/jobs/retention.js";
+import { cleanup, runOutboxOnce } from "../apps/api/src/modules/jobs/jobs.service.js";
+
 import { rateLimit, hashIp } from "../apps/api/src/shared/security.js";
 import { createTicker, validateSymbols } from "../apps/api/src/modules/ticker/ticker.service.js";
 import { config } from "../apps/api/src/config/env.js";
-import { seedDemo } from "../packages/db/src/demo.js";
-import { deliverJob } from "../apps/api/src/modules/jobs/outbox.handlers.js";
-import { createInvitation } from "../packages/db/src/invitations.js";
+import { seedDemo } from "../apps/api/scripts/demo.js";
+import { deliverJob } from "../apps/api/src/modules/jobs/jobs.handlers.js";
+import { createInvitation } from "../apps/api/src/modules/administrators/administrators.repository.js";
 import { MailDeliveryError, type MailMessage } from "../apps/api/src/integrations/gmail.js";
 const dbName = "kcf_test_" + randomUUID().replaceAll("-", "");
 const baseUrl =
@@ -60,7 +60,7 @@ before(async () => {
   const pool = new pg.Pool({ connectionString: url.href });
   await migrate(drizzle(pool), {
     migrationsFolder: fileURLToPath(
-      new URL("../packages/db/migrations", import.meta.url),
+      new URL("../apps/api/db/migrations", import.meta.url),
     ),
   });
   await pool.end();
@@ -349,7 +349,7 @@ test("event settings are owner-only and publication changes the public value", a
   const entry = (await published(db, "site-settings"))[0];
   const payload = {
     ...entry.payload,
-    eventCta: { enabled: false, label: "Join", url: "" },
+    socialLinks: [{ name: "Updated Social", url: "https://example.com/updated" }],
   };
   await assert.rejects(
     () =>
@@ -368,15 +368,15 @@ test("event settings are owner-only and publication changes the public value", a
     entry.id,
   );
   assert.equal(
-    (await published(db, "site-settings"))[0].payload.eventCta.enabled,
-    true,
+    (await published(db, "site-settings"))[0].payload.socialLinks[0].name,
+    "LinkedIn",
   );
   await publishContent(db, owner, entry.id, { expectedVersion: saved.version });
   assert.equal(
     (await request(app).get("/api/v1/public/site")).body.entries.find(
       (e: any) => e.type === "site-settings",
-    ).payload.eventCta.enabled,
-    false,
+    ).payload.socialLinks[0].name,
+    "Updated Social",
   );
 });
 test("duplicate slugs fail and invalid media cannot be published", async () => {
@@ -403,16 +403,16 @@ test("members remain private until published and are searchable", async () => {
     payload: {
       name: "QA Fixture",
       role: "Tester",
-      memberType: "member",
-      cohort: "2026",
-      graduationYear: 2027,
+      memberType: "executive",
+      joiningYear: 2024,
+      leavingYear: 2026,
+      kiitEmail: "qa@kiit.ac.in",
       biography: "Test only",
       skills: ["Research"],
       teamSlugs: [],
       projectCredits: [],
       placements: [],
       links: [],
-      featured: false,
     },
   });
   assert.equal(
@@ -569,9 +569,10 @@ test("media with alt text can publish; referenced media and editor deletion are 
     payload: {
       name: "Image Fixture",
       role: "Tester",
-      memberType: "member",
-      cohort: "",
-      graduationYear: null,
+      memberType: "executive",
+      joiningYear: 2024,
+      leavingYear: null,
+      kiitEmail: "image@kiit.ac.in",
       biography: "",
       skills: [],
       teamSlugs: [],
@@ -579,7 +580,6 @@ test("media with alt text can publish; referenced media and editor deletion are 
       placements: [],
       links: [],
       photo: image.url,
-      featured: false,
     },
   });
   await publishContent(db, editor, m.id, { expectedVersion: m.version });
@@ -790,6 +790,7 @@ test("concurrent saves serialize and invalid publication leaves the prior revisi
     1,
   );
   const page = (await published(db, "page")).find((p) => p.slug === "members");
+  assert.ok(page);
   await assert.rejects(
     () =>
       saveContent(

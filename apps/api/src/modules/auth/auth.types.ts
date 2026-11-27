@@ -1,6 +1,10 @@
+import type { WorkspaceRole } from "@kcf/contracts";
+
 export type Actor = {
   id: string;
-  role: "owner" | "editor";
+  role: WorkspaceRole;
+  name?: string;
+  email?: string;
   ipHash?: string;
   [key: string]: unknown;
 };
