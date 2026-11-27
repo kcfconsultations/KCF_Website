@@ -117,8 +117,8 @@ test("application routes render unique pages and crawlable navigation", async ()
 
   assert.match(casesMarkup, /data-page="cases"/);
   assert.doesNotMatch(casesMarkup, /data-page="home"/);
-  assert.match(membersMarkup, /data-page="members"/);
-  assert.match(membersMarkup, /Members/);
+  assert.match(membersMarkup, /data-page="coming-soon"/);
+  assert.match(membersMarkup, /Coming soon/);
   assert.match(missingMarkup, /data-page="not-found"/);
 
   for (const markup of [casesMarkup, membersMarkup]) {

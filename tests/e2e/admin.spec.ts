@@ -396,7 +396,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
   await expect(
-    page.getByRole("heading", { name: "Meet Our Team." }),
+    page.getByRole("heading", { name: "Coming soon." }),
   ).toBeVisible();
   await page.goto("/cases");
   await page.locator('[data-part="answer-option"]').first().click();
@@ -441,7 +441,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
   await expect(
-    page.getByRole("heading", { name: "Meet Our Team." }),
+    page.getByRole("heading", { name: "Coming soon." }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -460,7 +460,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Meet Our Team." }),
+    page.getByRole("heading", { name: "Coming soon." }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import HomePage from '../pages/home/HomePage.jsx';
 import CasesPage from '../pages/cases/CasesPage.jsx';
-import MembersPage from '../pages/members/MembersPage.jsx';
+import ComingSoonPage from '../pages/coming-soon/ComingSoonPage.jsx';
 import ConnectPage from '../pages/connect/ConnectPage.jsx';
 import NotFoundPage from '../pages/not-found/NotFoundPage.jsx';
 
@@ -39,11 +39,7 @@ export default function PublicRoutes({ siteState }) {
       <Route
         path="/members"
         element={
-          canView('/members') ? (
-            <MembersPage onOpenJoin={openJoinEventForm} onOpenContact={openContact} />
-          ) : (
-            <NotFoundPage />
-          )
+          canView('/members') ? <ComingSoonPage /> : <NotFoundPage />
         }
       />
       <Route
