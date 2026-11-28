@@ -421,7 +421,7 @@ test("members remain private until published and are searchable", async () => {
   );
   await publishContent(db, editor, m.id, { expectedVersion: m.version });
   const r = await request(app)
-    .get("/api/v1/public/members?q=research&type=member")
+    .get("/api/v1/public/members?q=research&type=executive")
     .expect(200);
   assert.equal(r.body.total, 1);
   assert.equal(
@@ -872,7 +872,7 @@ test("local demo fixtures cover collections without duplicate data or real deliv
   assert.equal(
     (await published(db, "member")).filter((e) => e.slug.startsWith("demo-"))
       .length,
-    4,
+    5,
   );
   assert.equal(
     (await published(db, "site-settings"))[0].revision_id,
