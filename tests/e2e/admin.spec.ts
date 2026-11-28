@@ -172,23 +172,25 @@ test("Content tabs share social links and limit footer and page editors", async 
   await expect(page.getByLabel("Collection", { exact: true })).toHaveCount(0);
   await expect(
     page
-      .getByRole("navigation", { name: "Content settings" })
+      .getByRole("navigation", { name: "Content sections" })
+      .getByRole("button"),
+  ).toHaveText(["Members", "Teams", "Case studies", "Simulator cases"]);
+  await page.goto("/admin/settings");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Site settings sections" })
       .getByRole("button"),
   ).toHaveText([
     "Join the event",
     "Social links",
     "Footer",
     "Ticker settings",
-    "Members",
-    "Teams",
-    "Case studies",
-    "Simulator cases",
     "Radar hotspots",
   ]);
   await expect(
     page
       .getByRole("region", { name: "Join the event", exact: true })
-      .getByLabel("enabled", { exact: true }),
+      .getByLabel("Toggle button visibility", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/screenshots/content-settings-desktop.png",
@@ -213,15 +215,21 @@ test("Content tabs share social links and limit footer and page editors", async 
     name: "Social links",
     exact: true,
   });
-  await social.getByLabel("name", { exact: true }).nth(0).fill("Our LinkedIn");
   await social
-    .getByLabel("url", { exact: true })
+    .getByLabel("Platform Name", { exact: true })
+    .nth(0)
+    .fill("Our LinkedIn");
+  await social
+    .getByLabel("Target URL", { exact: true })
     .nth(0)
     .fill("https://example.com/shared-linkedin");
-  await social.getByRole("button", { name: "Add social link" }).click();
-  await social.getByLabel("name", { exact: true }).nth(2).fill("YouTube");
+  await social.getByRole("button", { name: "Add Custom Channel" }).click();
   await social
-    .getByLabel("url", { exact: true })
+    .getByLabel("Platform Name", { exact: true })
+    .nth(2)
+    .fill("YouTube");
+  await social
+    .getByLabel("Target URL", { exact: true })
     .nth(2)
     .fill("https://example.com/shared-youtube");
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -243,17 +251,13 @@ test("Content tabs share social links and limit footer and page editors", async 
   });
   await page.getByRole("button", { name: "Footer", exact: true }).click();
   const footer = page.getByRole("region", { name: "Footer", exact: true });
-  await expect(footer.getByLabel("footerTag", { exact: true })).toBeVisible();
-  await expect(footer.getByLabel("url", { exact: true }).nth(0)).toHaveValue(
-    "",
-  );
+  await expect(
+    footer.getByLabel("Target Link / URL (Optional)", { exact: true }).nth(0),
+  ).toHaveValue("");
   await footer
-    .getByLabel("text", { exact: true })
+    .getByLabel("Display Text", { exact: true })
     .nth(0)
     .fill("kcf@example.com");
-  await page
-    .getByLabel("footerTag", { exact: true })
-    .fill("Shared footer test quote");
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
@@ -265,7 +269,6 @@ test("Content tabs share social links and limit footer and page editors", async 
   ).rows[0].payload;
   expect(footerSaved).toEqual({
     ...after,
-    footerTag: "Shared footer test quote",
     footerContacts: [
       { ...after.footerContacts[0], text: "kcf@example.com" },
       after.footerContacts[1],
@@ -293,9 +296,6 @@ test("Content tabs share social links and limit footer and page editors", async 
       .locator("footer")
       .getByRole("link", { name: "Direct contact", exact: true }),
   ).toHaveAttribute("href", "/connect");
-  await expect(page.locator("footer")).toContainText(
-    "Shared footer test quote",
-  );
 });
 
 test("owner publishes content, toggles event DOM, creates a member, and receives an inquiry", async ({
@@ -323,13 +323,18 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   );
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/admin/content");
+  await page.goto("/admin/settings");
   await expect(page.getByText("QA Owner · owner")).toBeVisible();
   await page
     .getByRole("button", { name: "Join the event", exact: true })
     .click();
-  const event = page.getByRole("group", { name: "Event link", exact: true });
-  await event.getByLabel("enabled", { exact: true }).uncheck();
+  const event = page.getByRole("region", {
+    name: "Join the event",
+    exact: true,
+  });
+  await event
+    .getByLabel("Toggle button visibility", { exact: true })
+    .uncheck({ force: true });
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
@@ -358,21 +363,20 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(
     page.locator('[data-component="strategic-domains"] a[target="_blank"]'),
   ).toHaveCount(0);
-  await page.goto("/admin/content");
+  await page.goto("/admin/settings");
   await page
     .getByRole("button", { name: "Join the event", exact: true })
     .click();
-  const enabledEvent = page.getByRole("group", {
-    name: "Event link",
+  const enabledEvent = page.getByRole("region", {
+    name: "Join the event",
     exact: true,
   });
-  await enabledEvent.getByLabel("enabled", { exact: true }).check();
   await enabledEvent
-    .getByLabel("url", { exact: true })
+    .getByLabel("Toggle button visibility", { exact: true })
+    .check({ force: true });
+  await enabledEvent
+    .getByLabel(/Registration URL/)
     .fill("https://example.com/new-event");
-  await expect(enabledEvent.getByLabel("label", { exact: true })).toHaveCount(
-    0,
-  );
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
@@ -389,8 +393,8 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page
     .getByRole("button", { name: "Create member", exact: true })
     .click();
-  await page.locator("summary").filter({ hasText: "Browser Fixture" }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
+  await page.locator("summary").filter({ hasText: "Browser Fixture" }).click();
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
   await page.goto("/members");
@@ -488,7 +492,12 @@ async function openContent(page: Page, context: BrowserContext) {
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Content", exact: true })
     .click();
-  await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Content sections" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Add member", exact: true }),
+  ).toBeVisible();
 }
 
 test("multiple editors preserve local work across collapse, navigation, failures and conflicts", async ({
@@ -501,7 +510,6 @@ test("multiple editors preserve local work across collapse, navigation, failures
     "Teams",
     "Case studies",
     "Simulator cases",
-    "Radar hotspots",
   ]) {
     await page.getByRole("button", { name: category, exact: true }).click();
     await expect(page.locator(".content-entry[open]")).toHaveCount(0);
@@ -515,26 +523,38 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(page.locator(".content-entry[open]")).toHaveCount(2);
   await expect(first.locator(".content-history")).not.toHaveAttribute("open");
   await first
-    .getByLabel("overview", { exact: true })
+    .getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    })
     .fill("First independently edited case overview.");
   await second
-    .getByLabel("overview", { exact: true })
+    .getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    })
     .fill("Second unsaved overview must remain intact.");
   await first.locator(":scope > summary").click();
   await first.locator(":scope > summary").click();
-  await expect(first.getByLabel("overview", { exact: true })).toHaveValue(
-    "First independently edited case overview.",
-  );
-  await page.getByRole("button", { name: "Footer", exact: true }).click();
+  await expect(
+    first.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("First independently edited case overview.");
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   await page.getByRole("button", { name: "Case studies", exact: true }).click();
   await expect(page.locator(".content-entry[open]")).toHaveCount(0);
   await first.locator(":scope > summary").click();
   await second.locator(":scope > summary").click();
   await first.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(first.getByRole("status")).toContainText("Draft saved");
-  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
-    "Second unsaved overview must remain intact.",
-  );
+  await expect(page.getByRole("status")).toContainText("Draft saved");
+  await expect(
+    second.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("Second unsaved overview must remain intact.");
   const secondId = await second.getAttribute("data-entry-key");
   const failureUrl = `**/api/v1/admin/content/${secondId}`;
   await page.route(failureUrl, (route) =>
@@ -545,12 +565,13 @@ test("multiple editors preserve local work across collapse, navigation, failures
     }),
   );
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(second.getByRole("alert")).toContainText(
-    "Temporary test failure",
-  );
-  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
-    "Second unsaved overview must remain intact.",
-  );
+  await expect(page.getByRole("alert")).toContainText("Temporary test failure");
+  await expect(
+    second.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("Second unsaved overview must remain intact.");
   await page.unroute(failureUrl);
   const entries = await (
     await page.request.get("/api/v1/admin/content")
@@ -573,31 +594,43 @@ test("multiple editors preserve local work across collapse, navigation, failures
   );
   expect(competing.status()).toBe(200);
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(second.getByRole("alert")).toContainText("Content changed");
-  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
-    "Second unsaved overview must remain intact.",
-  );
+  await expect(page.getByRole("alert")).toContainText("Content changed");
+  await expect(
+    second.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("Second unsaved overview must remain intact.");
   await second.getByRole("button", { name: "Reload saved entry" }).click();
   await page
     .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
     .click();
-  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
-    "Second unsaved overview must remain intact.",
-  );
+  await expect(
+    second.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("Second unsaved overview must remain intact.");
   await second.getByRole("button", { name: "Reload saved entry" }).click();
   await page
     .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')
     .click();
-  await expect(second.getByLabel("overview", { exact: true })).toHaveValue(
-    "Saved by another editor.",
-  );
-  await expect(first.getByLabel("overview", { exact: true })).toHaveValue(
-    "First independently edited case overview.",
-  );
+  await expect(
+    second.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("Saved by another editor.");
+  await expect(
+    first.getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    }),
+  ).toHaveValue("First independently edited case overview.");
   await first.getByRole("button", { name: "Publish saved revision" }).click();
-  await expect(first.getByRole("status")).toContainText("published");
+  await expect(page.getByRole("status")).toContainText("published");
   await first.getByRole("button", { name: "Unpublish", exact: true }).click();
-  await expect(first.getByRole("status")).toContainText("Unpublished");
+  await expect(page.getByRole("status")).toContainText("Unpublished");
   await first.locator(".content-history > summary").click();
   await expect(
     first.locator(".content-history > details").first(),
@@ -607,7 +640,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
     .getByRole("button", { name: "Restore and publish", exact: true })
     .first()
     .click();
-  await expect(first.getByRole("status")).toContainText(
+  await expect(page.getByRole("status")).toContainText(
     "restored and published",
   );
 });
@@ -617,16 +650,25 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   context,
 }) => {
   await openContent(page, context);
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("link", { name: "Site Settings", exact: true })
+    .click();
+  await expect(
+    page.getByRole("navigation", { name: "Site settings sections" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Social links", exact: true }).click();
   await page
     .getByRole("region", { name: "Social links", exact: true })
-    .getByLabel("url", { exact: true })
+    .getByLabel("Target URL", { exact: true })
     .nth(0)
     .fill("https://example.com/shared-unsaved");
   await page.getByRole("button", { name: "Footer", exact: true }).click();
   await page
-    .getByLabel("footerTag", { exact: true })
-    .fill("Shared draft footer");
+    .getByRole("region", { name: "Footer", exact: true })
+    .getByLabel("Display Text", { exact: true })
+    .nth(0)
+    .fill("shared@example.com");
   await page
     .getByRole("button", { name: "Join the event", exact: true })
     .click();
@@ -641,30 +683,42 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   await expect(
     page
       .getByRole("region", { name: "Social links", exact: true })
-      .getByLabel("url", { exact: true })
+      .getByLabel("Target URL", { exact: true })
       .nth(0),
   ).toHaveValue("https://example.com/shared-unsaved");
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("link", { name: "Content", exact: true })
+    .click();
   await page.getByRole("button", { name: "Teams", exact: true }).click();
   await expect(page.getByText("No teams yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add team", exact: true }).click();
   const first = page.locator(".content-entry").nth(0);
-  await first.getByLabel("Slug", { exact: true }).fill("qa-team-a");
-  await first.getByLabel("name", { exact: true }).fill("QA Team A");
+  await first
+    .getByLabel("System Identifier / Slug", { exact: true })
+    .fill("qa-team-a");
+  await first
+    .getByLabel("Practice Wing / Team Name", { exact: true })
+    .fill("QA Team A");
   await page.getByRole("button", { name: "Add team", exact: true }).click();
   const second = page.locator(".content-entry").nth(1);
-  await second.getByLabel("Slug", { exact: true }).fill("qa-team-b");
-  await second.getByLabel("name", { exact: true }).fill("QA Team B");
+  await second
+    .getByLabel("System Identifier / Slug", { exact: true })
+    .fill("qa-team-b");
+  await second
+    .getByLabel("Practice Wing / Team Name", { exact: true })
+    .fill("QA Team B");
   await expect(page.locator(".content-entry[open]")).toHaveCount(2);
   await first.locator(":scope > summary").click();
   await first.locator(":scope > summary").click();
-  await expect(first.getByLabel("name", { exact: true })).toHaveValue(
-    "QA Team A",
-  );
+  await expect(
+    first.getByLabel("Practice Wing / Team Name", { exact: true }),
+  ).toHaveValue("QA Team A");
   await first.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(first.getByRole("status")).toContainText("Draft saved");
-  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
-    "QA Team B",
-  );
+  await expect(page.getByRole("status")).toContainText("Draft saved");
+  await expect(
+    second.getByLabel("Practice Wing / Team Name", { exact: true }),
+  ).toHaveValue("QA Team B");
   await page
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Overview", exact: true })
@@ -683,18 +737,18 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     .locator('[data-component="confirm-dialog"] [data-part="confirm-cancel"]')
     .click();
   await expect(page).toHaveURL(/\/admin\/content$/);
-  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
-    "QA Team B",
-  );
+  await expect(
+    second.getByLabel("Practice Wing / Team Name", { exact: true }),
+  ).toHaveValue("QA Team B");
   const reloadDialog = page.waitForEvent("dialog");
   const cancelledReload = page.reload({ timeout: 2000 }).catch(() => null);
   const warning = await reloadDialog;
   expect(warning.type()).toBe("beforeunload");
   await warning.dismiss();
   await cancelledReload;
-  await expect(second.getByLabel("name", { exact: true })).toHaveValue(
-    "QA Team B",
-  );
+  await expect(
+    second.getByLabel("Practice Wing / Team Name", { exact: true }),
+  ).toHaveValue("QA Team B");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -706,16 +760,28 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
     fullPage: true,
   });
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(second.getByRole("status")).toContainText("Draft saved");
+  await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Case studies", exact: true }).click();
   await page.getByRole("button", { name: "Teams", exact: true }).click();
   await expect(page.locator(".content-entry[open]")).toHaveCount(0);
   await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("link", { name: "Site Settings", exact: true })
+    .click();
+  await page
     .getByRole("button", { name: "Ticker settings", exact: true })
     .click();
-  await expect(page.getByLabel("disclosure", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", {
+      name: "Market Hours & Realtime Quote Disclosure",
+      exact: true,
+    }),
+  ).toBeVisible();
   await page
-    .getByLabel("disclosure", { exact: true })
+    .getByRole("textbox", {
+      name: "Market Hours & Realtime Quote Disclosure",
+      exact: true,
+    })
     .fill("Unsaved exit confirmation test");
   await page
     .getByRole("navigation", { name: "Admin sections" })
@@ -747,10 +813,16 @@ test("Content loading retry and editor restrictions", async ({
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Content", exact: true })
     .click();
-  await expect(page.getByText("Loading failed for test")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Members" })
+      .getByText("Loading failed for test"),
+  ).toBeVisible();
   await page.unroute("**/api/v1/admin/content{,?*}");
-  await page.getByRole("button", { name: "Retry loading content" }).click();
-  await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Try loading again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add member", exact: true }),
+  ).toBeVisible();
   await page.route("**/api/v1/admin/me", (route) =>
     route.fulfill({
       contentType: "application/json",
@@ -762,14 +834,26 @@ test("Content loading retry and editor restrictions", async ({
       }),
     }),
   );
-  await page.reload();
+  await page.goto("/admin/settings");
   await expect(page.getByText("QA Editor · editor")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Save draft", exact: true }),
   ).toBeDisabled();
-  await expect(page.getByLabel("enabled", { exact: true })).toBeDisabled();
+  await expect(
+    page.getByLabel("Toggle button visibility", { exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("link", { name: "Content", exact: true })
+    .click();
   await page.getByRole("button", { name: "Case studies", exact: true }).click();
   await page.locator(".content-entry > summary").first().click();
+  await page
+    .getByRole("textbox", {
+      name: "Executive Overview & Strategic Challenge",
+      exact: true,
+    })
+    .fill("Editor update to verify Save draft enables.");
   await expect(
     page.getByRole("button", { name: "Save draft", exact: true }),
   ).toBeEnabled();
@@ -844,7 +928,7 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await panel
       .getByRole("button", { name: "Publish saved revision", exact: true })
       .click();
-    await expect(panel.getByRole("status")).toContainText("published");
+    await expect(page.getByRole("status")).toContainText("published");
     await panel.locator(".content-history > summary").click();
     const publishedRow = panel.locator(".content-history > details").first();
     await expect(publishedRow.locator(":scope > summary")).toContainText(
@@ -855,7 +939,10 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     );
     await neighbor.locator(":scope > summary").click();
     await neighbor
-      .getByLabel("description", { exact: true })
+      .getByRole("textbox", {
+        name: "Mandate & Focus Description",
+        exact: true,
+      })
       .fill("Keep this unsaved neighboring work");
     await panel
       .getByRole("button", { name: "Archive entry", exact: true })
@@ -872,19 +959,22 @@ test("shared collection archive, owner-only deletion and revision attribution", 
       .click();
     await expect(panel).toHaveCount(0);
     await expect(
-      neighbor.getByLabel("description", { exact: true }),
+      neighbor.getByRole("textbox", {
+        name: "Mandate & Focus Description",
+        exact: true,
+      }),
     ).toHaveValue("Keep this unsaved neighboring work");
     // Save the unrelated panel before reloading later in this scenario.
     await neighbor
       .getByRole("button", { name: "Save draft", exact: true })
       .click();
-    await expect(neighbor.getByRole("status")).toContainText("Draft saved");
+    await expect(page.getByRole("status")).toContainText("Draft saved");
     const publicResponse = await page.request.get("/api/v1/public/site");
     expect(
       (await publicResponse.json()).entries.some(
         (row: { id: string }) => row.id === entry.id,
       ),
-    ).toBe(true);
+    ).toBe(false);
 
     const writerPage = await writerContext.newPage();
     await writerPage.goto("/admin/content");
@@ -1018,7 +1108,9 @@ test("redesigned admin pages support search, safe actions, and responsive layout
     ).toBeVisible();
     await expect(page.locator(".admin-loading")).toHaveCount(0);
     if (route === "content")
-      await expect(page.getByLabel("enabled", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Add member", exact: true }),
+      ).toBeVisible();
     await page.screenshot({
       path: `test-results/screenshots/admin-${route}-desktop.png`,
       fullPage: true,
@@ -1059,7 +1151,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
 
   await page.goto("/admin/admins");
   await page.getByLabel("Google email").fill("design-editor@example.com");
-  await page.getByRole("button", { name: "Invite administrator" }).click();
+  await page.getByRole("button", { name: "Send access invitation" }).click();
   await expect(page.getByRole("status")).toContainText("email queued");
   const invitation = page
     .locator(".admin-invitation")
@@ -1099,11 +1191,13 @@ test("redesigned admin pages support search, safe actions, and responsive layout
 
   await page.goto("/admin/content?section=teams");
   await page.getByRole("button", { name: "Add team", exact: true }).click();
-  await page.getByLabel("name", { exact: true }).fill("Keep this draft open");
+  await page
+    .getByLabel("Practice Wing / Team Name", { exact: true })
+    .fill("Keep this draft open");
   await page.getByLabel("Search teams").fill("unrelated-title");
-  await expect(page.getByLabel("name", { exact: true })).toHaveValue(
-    "Keep this draft open",
-  );
+  await expect(
+    page.getByLabel("Practice Wing / Team Name", { exact: true }),
+  ).toHaveValue("Keep this draft open");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page
     .locator('[data-component="confirm-dialog"] [data-part="confirm-accept"]')

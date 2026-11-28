@@ -97,7 +97,7 @@ test.afterAll(async () => {
   await pool.end();
 });
 
-test("member isolation: redirected from /admin to /tasks/overview and blocked from coordinator sections", async ({
+test("member isolation: denied on /admin with link to /tasks/overview and blocked from coordinator sections", async ({
   page,
   context,
 }) => {
@@ -106,6 +106,10 @@ test("member isolation: redirected from /admin to /tasks/overview and blocked fr
 
   await loginAs(context, memberCookie);
   await page.goto("/admin/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Administrator access required" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Open task workspace" }).click();
   await expect(page).toHaveURL(/\/tasks\/overview$/);
 
   await page.goto("/tasks/reports");

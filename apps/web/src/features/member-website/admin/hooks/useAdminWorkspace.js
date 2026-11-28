@@ -138,7 +138,7 @@ export default function useAdminWorkspace() {
   const guardNavigation = (event) => {
     const link = event.target.closest("a[href]");
     if (
-      tab === "content" &&
+      (tab === "content" || tab === "settings") &&
       link &&
       !event.ctrlKey &&
       !event.metaKey &&
