@@ -44,7 +44,15 @@ export const taskPages = {
 };
 
 export function buildTaskTopbarSwitchLink(user) {
-  if (!user || (user.role !== "owner" && user.role !== "editor")) {
+  if (!user) {
+    return {
+      to: "/admin/login",
+      label: "CMS admin",
+      icon: Shield,
+      className: "tasks-nav-link-cms",
+    };
+  }
+  if (user.role !== "owner" && user.role !== "editor") {
     return null;
   }
   return {

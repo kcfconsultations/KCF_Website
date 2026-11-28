@@ -66,6 +66,9 @@ try {
   for (const path of [
     "/",
     "/cases",
+    "/connect",
+    "/privacy",
+    "/terms",
     "/admin",
     "/admin/login",
     "/admin/dashboard",
@@ -82,6 +85,16 @@ try {
     assert.equal(response.status, 200, `${path} returned ${response.status}`);
     if (path.startsWith("/admin") || path.startsWith("/tasks"))
       assert.match(await response.text(), /noindex, nofollow/);
+    if (path === "/privacy") {
+      const body = await response.text();
+      assert.match(body, /Privacy Policy \| KCF KIIT/);
+      assert.match(body, /Google User Data/);
+    }
+    if (path === "/terms") {
+      const body = await response.text();
+      assert.match(body, /Terms of Service \| KCF KIIT/);
+      assert.match(body, /Acceptance of Terms/);
+    }
   }
 
   const htmlAliases = [

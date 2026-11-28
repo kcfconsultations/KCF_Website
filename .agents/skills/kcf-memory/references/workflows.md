@@ -56,7 +56,8 @@ Do not add runtime/application tests merely to assert memory prose.
 
 The committed topology targets kcf-website at kcfkiit.in and kcf-api at
 api.kcfkiit.in. These are configured targets, not evidence that a release is live.
-The API uses Hyperdrive to Neon; migrations run outside Workers.
+The API uses Hyperdrive to Neon with query caching disabled
+(`--caching-disabled=true`); migrations run outside Workers.
 
 .github/workflows/ci.yml always verifies PRs, supported pushes and manual
 workflow_dispatch. Production deployment requires a push to main and relevant

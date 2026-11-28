@@ -607,6 +607,32 @@
   margin-top: 16px;
 }
 
+.kcf-member .member-denied-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 22px;
+  border-radius: 10px;
+  border: 1px solid var(--member-danger-border, rgba(220, 38, 38, 0.35));
+  background: var(--member-danger-soft, rgba(220, 38, 38, 0.1));
+  color: var(--member-danger, #dc2626);
+}
+
+.kcf-member .member-login-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.kcf-member .member-login-actions > .member-btn,
+.kcf-member .member-login-actions > button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+
 .kcf-member .member-login-note {
   display: flex;
   align-items: center;

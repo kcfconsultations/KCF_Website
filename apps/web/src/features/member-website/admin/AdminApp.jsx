@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { CheckSquare, ShieldAlert } from "lucide-react";
 import Pagination from "../components/Pagination.jsx";
 import MemberSignInCard, {
+  MemberAccessDeniedCard,
   MemberCheckingCard,
   MemberSessionErrorCard,
 } from "../layout/MemberAuthGate.jsx";
@@ -43,10 +44,6 @@ export default function AdminApp() {
     return <Navigate replace to={ADMIN_DASHBOARD_PATH} />;
   }
 
-  if (workspace.memberRedirect) {
-    return <Navigate replace to="/tasks/overview" />;
-  }
-
   const shellProps = {
     panelClass: "kcf-admin",
     dataComponent: "admin-workspace",
@@ -71,7 +68,10 @@ export default function AdminApp() {
       breadcrumbRoot: "KCF workspace",
       breadcrumbCurrent: workspace.page?.label || "Workspace",
       switchLink: {
-        to: "/tasks/overview",
+        to:
+          workspace.user || workspace.deniedMember
+            ? "/tasks/overview"
+            : "/tasks/login",
         label: "Task workspace",
         icon: CheckSquare,
         className: "admin-nav-link-tasks",
@@ -85,6 +85,21 @@ export default function AdminApp() {
     return (
       <MemberShell {...shellProps}>
         <MemberCheckingCard mainId="admin-main" label="Checking session…" />
+      </MemberShell>
+    );
+  }
+
+  if (workspace.deniedMember) {
+    return (
+      <MemberShell {...shellProps}>
+        <MemberAccessDeniedCard
+          mainId="admin-main"
+          email={workspace.deniedMember.email}
+          busy={workspace.busy}
+          workspaceTo="/tasks/overview"
+          workspaceLabel="Open task workspace"
+          onSignOut={workspace.signOut}
+        />
       </MemberShell>
     );
   }

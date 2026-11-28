@@ -114,7 +114,9 @@ traffic and provider limits rather than inventing them in application code.
 
 1. Check Cloudflare Worker errors.
 2. Confirm the Hyperdrive binding exists on the deployed Worker.
-3. Confirm Hyperdrive targets the intended Neon host and role.
+3. Confirm Hyperdrive targets the intended Neon host and role, and has query
+   caching disabled (`caching.disabled = true`) so admin mutations, optimistic
+   locking, and session checks never read stale cached rows.
 4. Check Neon availability and connection limits.
 5. Compare the deployed Worker version with the last known-good version.
 6. Roll back application code only if the database schema is compatible.

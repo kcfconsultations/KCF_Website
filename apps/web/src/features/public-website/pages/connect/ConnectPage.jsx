@@ -1,5 +1,6 @@
 import { api } from "../../../../shared/api/client.js";
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, Mail, Send, ShieldCheck } from "lucide-react";
 import { useContent, useSite } from "../../content/ContentProvider.jsx";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
@@ -221,11 +222,34 @@ export default function ConnectPage() {
             <span>{content.copy?.consent || 'I agree that KCF may use these details to respond to my inquiry.'}</span>
           </label>
 
-          {site.privacyUrl && (
-            <a className="text-xs text-red-400 hover:text-red-300 transition-colors public-label -mt-2 inline-block" href={site.privacyUrl}>
-              {content.copy?.privacy || 'Privacy policy'}
-            </a>
-          )}
+          {(() => {
+            const privacyUrl = site.privacyUrl?.trim();
+            const isInternalPrivacy =
+              !privacyUrl ||
+              privacyUrl === "/privacy" ||
+              privacyUrl === `${site.url}/privacy`;
+            const label = content.copy?.privacy || "Privacy policy";
+            if (isInternalPrivacy) {
+              return (
+                <Link
+                  className="text-xs text-red-400 hover:text-red-300 transition-colors public-label -mt-2 inline-block"
+                  to="/privacy"
+                >
+                  {label}
+                </Link>
+              );
+            }
+            return (
+              <a
+                className="text-xs text-red-400 hover:text-red-300 transition-colors public-label -mt-2 inline-block"
+                href={privacyUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {label}
+              </a>
+            );
+          })()}
 
           <div className="pt-1">
             <Turnstile onToken={setToken} resetKey={reset} />

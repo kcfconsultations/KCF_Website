@@ -85,6 +85,10 @@ test("revision history preserves writer and publisher emails independently throu
   const live = await publishContent(db, owner, entry.id, {
     expectedVersion: entry.version,
   });
+  assert.equal(live.entry?.id, entry.id);
+  assert.equal(live.entry?.version, live.version);
+  assert.equal(live.entry?.status, "published");
+  assert.equal(live.entry?.payload?.name, "attribution");
   let history = await contentHistory(db, editor, entry.id);
   assert.equal(history[1].author_email, "writer@example.com");
   assert.equal(history[1].publisher_email, null);
@@ -124,13 +128,15 @@ test("revision history preserves writer and publisher emails independently throu
   assert.equal(history[0].author_email, "writer@example.com");
   assert.equal(history[0].publisher_email, "publisher@example.com");
   assert.equal(history[0].source_version, 1);
-  await publishContent(
+  const unpublished = await publishContent(
     db,
     editor,
     entry.id,
     { expectedVersion: rollback.version },
     "unpublish",
   );
+  assert.equal(unpublished.entry?.version, unpublished.version);
+  assert.equal(unpublished.entry?.status, "unpublished");
   history = await contentHistory(db, owner, entry.id);
   assert.equal(history[0].action, "unpublish");
   assert.equal(history[0].status, "unpublished");
@@ -205,6 +211,8 @@ test("all five collection types share an archive, unpublishing from live website
       .send({ expectedVersion: live.version })
       .expect(200);
     assert.ok(archived.body.archived_at);
+    assert.equal(archived.body.entry?.version, archived.body.version);
+    assert.ok(archived.body.entry?.archived_at);
     assert.ok(
       !(await published(db, type)).some((row: any) => row.id === entry.id),
     );

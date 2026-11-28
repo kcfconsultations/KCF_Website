@@ -46,6 +46,9 @@ export async function performContentAction(
     if (res?.permanentlyDeleted) {
       return { id: entry.id, permanentlyDeleted: true };
     }
+    if (res?.entry) {
+      return res.entry;
+    }
     const entries = await api(entriesUrl);
     saved = entries.find((row) => row.id === entry.id);
     if (!saved) {

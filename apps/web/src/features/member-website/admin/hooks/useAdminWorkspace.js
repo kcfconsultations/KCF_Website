@@ -13,7 +13,7 @@ export default function useAdminWorkspace() {
   const page = adminPages[tab];
 
   const [user, setUser] = useState(null);
-  const [memberRedirect, setMemberRedirect] = useState(false);
+  const [deniedMember, setDeniedMember] = useState(null);
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState("");
   const [response, setResponse] = useState(null);
@@ -33,7 +33,7 @@ export default function useAdminWorkspace() {
   const checkSession = useCallback(async () => {
     setChecking(true);
     setSessionError("");
-    setMemberRedirect(false);
+    setDeniedMember(null);
     try {
       setUser(await api("/admin/me"));
     } catch (e) {
@@ -42,7 +42,7 @@ export default function useAdminWorkspace() {
           const taskMe = await api("/tasks/me");
           if (taskMe?.user?.role === "member") {
             setUser(null);
-            setMemberRedirect(true);
+            setDeniedMember(taskMe.user);
             return;
           }
         } catch {
@@ -96,7 +96,10 @@ export default function useAdminWorkspace() {
     createLoginUrl: createLoginPath,
     onAfterRefresh: () => refresh(),
     canLeave: () => !contentLeaveGuard.current || contentLeaveGuard.current(),
-    onClearUser: () => setUser(null),
+    onClearUser: () => {
+      setUser(null);
+      setDeniedMember(null);
+    },
   });
 
   const { clearFeedback, reportLoadError } = auth;
@@ -169,7 +172,7 @@ export default function useAdminWorkspace() {
 
   return {
     user,
-    memberRedirect,
+    deniedMember,
     checking,
     sessionError,
     checkSession,

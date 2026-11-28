@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEntries } from '../content/ContentProvider.jsx';
-import { MEMBERS_COMING_SOON_META, NOT_FOUND_META } from '../config/site.js';
+import {
+  MEMBERS_COMING_SOON_META,
+  NOT_FOUND_META,
+  PRIVACY_POLICY_META,
+  TERMS_OF_SERVICE_META,
+} from '../config/site.js';
 
 /**
  * Custom hook providing public site state, routing metadata, and navigation handlers.
@@ -26,7 +31,11 @@ export function usePublicSite() {
   const activeRoute =
     location.pathname === MEMBERS_COMING_SOON_META.path
       ? MEMBERS_COMING_SOON_META
-      : pages.find((p) => p.path === location.pathname && p.enabled) ?? NOT_FOUND_META;
+      : location.pathname === PRIVACY_POLICY_META.path
+        ? PRIVACY_POLICY_META
+        : location.pathname === TERMS_OF_SERVICE_META.path
+          ? TERMS_OF_SERVICE_META
+          : pages.find((p) => p.path === location.pathname && p.enabled) ?? NOT_FOUND_META;
 
   useEffect(() => {
     const routeChanged = previousPath.current !== location.pathname;

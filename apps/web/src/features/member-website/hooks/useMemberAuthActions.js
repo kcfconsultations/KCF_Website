@@ -78,7 +78,7 @@ export default function useMemberAuthActions({
     return run(
       async () => {
         const target = safeReturnTo(returnTo, window.location.origin);
-        const token = loginToken || (isLocalDevHost() ? "local-dev-bypass" : "");
+        const token = isLocalDevHost() ? "local-dev-bypass" : loginToken;
         const result = await api("/auth/sign-in/social", {
           method: "POST",
           headers: token ? { "X-Turnstile-Token": token } : {},

@@ -278,10 +278,22 @@ test("task workspace renders isolated shell without public navigation or intro s
   assert.doesNotMatch(markup, /data-component="tasks-workspace"/);
 });
 
-test("MemberTopbar hides CMS admin button from members and exposes it to owners/editors", async () => {
+test("MemberTopbar hides CMS admin button from members and exposes it when signed out or for owners/editors", async () => {
   const { buildTaskTopbarSwitchLink } = await vite.ssrLoadModule(
     "/src/features/member-website/tasks/config/navigation.js",
   );
+  const signedOutLink = buildTaskTopbarSwitchLink(null);
+  assert.equal(signedOutLink?.to, "/admin/login");
+  const signedOutMarkup = await render(
+    "features/member-website/layout/MemberTopbar",
+    {
+      user: null,
+      switchLink: signedOutLink,
+    },
+  );
+  assert.equal(signedOutMarkup.includes("CMS admin"), true);
+  assert.equal(signedOutMarkup.includes('href="/admin/login"'), true);
+
   const memberUser = {
     id: "u1",
     name: "Member",
@@ -327,6 +339,30 @@ test("MemberTopbar hides CMS admin button from members and exposes it to owners/
     },
   );
   assert.equal(ownerMarkup.includes("CMS admin"), true);
+});
+
+test("MemberAccessDeniedCard renders member denial message and recovery actions", async () => {
+  const { MemberAccessDeniedCard } = await vite.ssrLoadModule(
+    "/src/features/member-website/layout/MemberAuthGate.jsx",
+  );
+  const markup = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ["/admin/dashboard"] },
+      createElement(MemberAccessDeniedCard, {
+        mainId: "admin-main",
+        email: "member@kiit.ac.in",
+        workspaceTo: "/tasks/overview",
+        workspaceLabel: "Open task workspace",
+        onSignOut: () => {},
+      }),
+    ),
+  );
+  assert.match(markup, /role="alert"/);
+  assert.match(markup, /Administrator access required/);
+  assert.match(markup, /member@kiit\.ac\.in/);
+  assert.match(markup, /href="\/tasks\/overview"/);
+  assert.match(markup, /Sign out &amp; switch account/);
 });
 
 test("shared MemberSidebar renders official KCF logo for both admin and task configurations", async () => {

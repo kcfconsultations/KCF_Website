@@ -79,7 +79,18 @@ Example provisioning command:
 ```sh
 npx wrangler hyperdrive create kcf-neon \
   --connection-string="postgresql://APP_ROLE:PASSWORD@DIRECT_NEON_HOST/DATABASE?sslmode=require" \
-  --binding=HYPERDRIVE
+  --binding=HYPERDRIVE \
+  --caching-disabled=true
+```
+
+Keep Hyperdrive query caching disabled (`--caching-disabled=true`). Cloudflare
+enables a 60-second SQL query cache by default, which serves stale versions to
+CMS reads after publish/save mutations (causing `409` optimistic-locking
+conflicts and stale admin/session reads). If an existing Hyperdrive
+configuration has caching enabled, disable it via:
+
+```sh
+npx wrangler hyperdrive update <HYPERDRIVE_ID> --caching-disabled=true
 ```
 
 The connection string can remain in terminal history. Use a secure terminal and

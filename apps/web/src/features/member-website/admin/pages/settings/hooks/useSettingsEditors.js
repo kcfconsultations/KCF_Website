@@ -13,13 +13,18 @@ export default function useSettingsEditors({
   setRows,
   onLifecycle,
 }) {
-  const [editors, updateEditors] = useState({});
-  const editorRef = useRef(editors);
-  editorRef.current = editors;
+  const [editors, setEditors] = useState({});
+  const editorRef = useRef({});
+  const updateEditors = useCallback(
+    (fn) => {
+      editorRef.current = fn(editorRef.current);
+      if (mounted.current) setEditors(editorRef.current);
+    },
+    [mounted],
+  );
 
   const patch = useCallback(
-    (key, partial) => {
-      if (!mounted.current) return;
+    (key, partial) =>
       updateEditors((state) =>
         state[key]
           ? {
@@ -27,9 +32,8 @@ export default function useSettingsEditors({
               [key]: { ...state[key], ...partial },
             }
           : state,
-      );
-    },
-    [mounted],
+      ),
+    [updateEditors],
   );
 
   const history = useCallback(
@@ -72,7 +76,7 @@ export default function useSettingsEditors({
       void history(key);
       return key;
     },
-    [history],
+    [history, updateEditors],
   );
 
   async function reload(key) {

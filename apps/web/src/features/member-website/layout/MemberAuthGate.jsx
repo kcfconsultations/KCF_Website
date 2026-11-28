@@ -1,5 +1,6 @@
 import React from "react";
-import { ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 import Turnstile from "../../../shared/components/Turnstile.jsx";
 import Button from "../components/Button.jsx";
 
@@ -35,6 +36,55 @@ export function MemberSessionErrorCard({
   );
 }
 
+export function MemberAccessDeniedCard({
+  mainId,
+  eyebrow = "ACCESS DENIED",
+  title = "Administrator access required",
+  email,
+  busy = false,
+  workspaceTo = "/tasks/overview",
+  workspaceLabel = "Open task workspace",
+  onSignOut,
+}) {
+  return (
+    <main id={mainId} className="member-login" tabIndex={-1}>
+      <div className="member-login-card" role="alert">
+        <span className="member-denied-icon" aria-hidden="true">
+          <ShieldAlert size={22} />
+        </span>
+        <p className="member-eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        <p className="member-muted">
+          {email ? (
+            <>
+              <strong>{email}</strong> is signed in with member access only and
+              does not have permission to open the KCF administration panel.
+            </>
+          ) : (
+            "Your Google account is signed in with member access only and does not have permission to open the KCF administration panel."
+          )}
+        </p>
+
+        <div className="member-login-actions">
+          <Link to={workspaceTo} className="member-btn member-btn-primary">
+            {workspaceLabel}
+          </Link>
+          {onSignOut && (
+            <Button variant="secondary" disabled={busy} onClick={onSignOut}>
+              {busy ? "Signing out…" : "Sign out & switch account"}
+            </Button>
+          )}
+        </div>
+
+        <p className="member-login-note">
+          <ShieldCheck size={15} aria-hidden="true" />
+          Only invited editors and owners can access KCF Administration.
+        </p>
+      </div>
+    </main>
+  );
+}
+
 export default function MemberSignInCard({
   mainId,
   eyebrow,
@@ -65,7 +115,7 @@ export default function MemberSignInCard({
         <h1>{title}</h1>
         <p className="member-muted">{description}</p>
 
-        <Turnstile onToken={onToken} />
+        {!isLocalHost && <Turnstile onToken={onToken} />}
 
         <Button
           variant="primary"

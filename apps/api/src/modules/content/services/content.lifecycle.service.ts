@@ -138,7 +138,8 @@ export async function publishContent(
     );
     // Every build embeds a public fallback snapshot; refresh it on any publication.
     await tx.enqueueJob("deploy", {});
-    return { id, version };
+    const updated = await tx.content.findAdminEntryById(id);
+    return { id, version, entry: updated };
   });
 }
 
@@ -238,12 +239,14 @@ export async function changeContentLifecycle(
       },
       actor.ipHash,
     );
+    const updated = await tx.content.findAdminEntryById(id);
     return {
       id,
       version,
       archived_at: changed.archived_at,
       deleted_at: changed.deleted_at,
       permanentlyDeleted: false,
+      entry: updated,
     };
   });
 }

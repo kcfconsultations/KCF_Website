@@ -90,14 +90,41 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-            {site.privacyUrl && (
-              <a
-                className="block mt-3 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
-                href={site.privacyUrl}
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-400">
+              {(() => {
+                const privacyUrl = site.privacyUrl?.trim();
+                const isInternalPrivacy =
+                  !privacyUrl ||
+                  privacyUrl === '/privacy' ||
+                  privacyUrl === `${site.url}/privacy`;
+                if (isInternalPrivacy) {
+                  return (
+                    <Link
+                      className="hover:text-zinc-200 transition-colors"
+                      to="/privacy"
+                    >
+                      Privacy policy
+                    </Link>
+                  );
+                }
+                return (
+                  <a
+                    className="hover:text-zinc-200 transition-colors"
+                    href={privacyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Privacy policy
+                  </a>
+                );
+              })()}
+              <Link
+                className="hover:text-zinc-200 transition-colors"
+                to="/terms"
               >
-                Privacy policy
-              </a>
-            )}
+                Terms of service
+              </Link>
+            </div>
           </section>
         </div>
       </div>

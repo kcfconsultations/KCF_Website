@@ -33,6 +33,26 @@ export const MEMBERS_COMING_SOON_META = {
     robots:'noindex, follow',
     schemaType:'WebPage'
 };
+export const PRIVACY_POLICY_META = {
+    id:'privacy',
+    path:'/privacy',
+    label:'Privacy Policy',
+    mainLabel:'Privacy Policy',
+    title:'Privacy Policy | KCF KIIT',
+    description:'Privacy Policy for Katalyst Consulting Forum (KCF KIIT) and KCF Workspace, detailing how we collect, use, store, and protect visitor inquiry data and Google Sign-In account information.',
+    robots:'index, follow, max-image-preview:large',
+    schemaType:'WebPage'
+};
+export const TERMS_OF_SERVICE_META = {
+    id:'terms',
+    path:'/terms',
+    label:'Terms of Service',
+    mainLabel:'Terms of Service',
+    title:'Terms of Service | KCF KIIT',
+    description:'Terms of Service governing access to the Katalyst Consulting Forum (KCF KIIT) public website and invitation-only KCF Workspace.',
+    robots:'index, follow, max-image-preview:large',
+    schemaType:'WebPage'
+};
 export function absoluteUrl(path='/'){
     return new URL(path,SITE.url+'/').href;
 }

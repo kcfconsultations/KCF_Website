@@ -4,6 +4,8 @@ import HomePage from '../pages/home/HomePage.jsx';
 import CasesPage from '../pages/cases/CasesPage.jsx';
 import ComingSoonPage from '../pages/coming-soon/ComingSoonPage.jsx';
 import ConnectPage from '../pages/connect/ConnectPage.jsx';
+import PrivacyPolicyPage from '../pages/privacy/PrivacyPolicyPage.jsx';
+import TermsOfServicePage from '../pages/terms/TermsOfServicePage.jsx';
 import NotFoundPage from '../pages/not-found/NotFoundPage.jsx';
 
 /**
@@ -48,6 +50,8 @@ export default function PublicRoutes({ siteState }) {
           canView('/connect') ? <ConnectPage /> : <NotFoundPage />
         }
       />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

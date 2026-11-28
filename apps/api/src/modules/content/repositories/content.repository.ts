@@ -83,6 +83,7 @@ export interface ContentRepository {
     includeDeleted: boolean,
     types?: string[],
   ): Promise<AdminContentListItem[]>;
+  findAdminEntryById(id: string): Promise<AdminContentListItem | undefined>;
   findEntryTypeById(id: string): Promise<string | undefined>;
   findEntryDeletedState(
     id: string,
@@ -268,6 +269,45 @@ export function createDrizzleContentRepository(
           asc(contentEntries.slug),
         );
       return rows;
+    },
+
+    async findAdminEntryById(id) {
+      const latestVersions = orm
+        .select({
+          entryId: contentRevisions.entryId,
+          maxVersion: sql<number>`max(${contentRevisions.version})`.as(
+            "max_version",
+          ),
+        })
+        .from(contentRevisions)
+        .where(eq(contentRevisions.entryId, id))
+        .groupBy(contentRevisions.entryId)
+        .as("latest_versions");
+
+      const [row] = await orm
+        .select({
+          ...selectEntryColumns,
+          payload: contentRevisions.payload,
+          order: contentRevisions.ordering,
+          enabled: contentRevisions.enabled,
+          status: contentRevisions.status,
+          revision_id: contentRevisions.id,
+        })
+        .from(contentEntries)
+        .leftJoin(
+          latestVersions,
+          eq(latestVersions.entryId, contentEntries.id),
+        )
+        .leftJoin(
+          contentRevisions,
+          and(
+            eq(contentRevisions.entryId, latestVersions.entryId),
+            eq(contentRevisions.version, latestVersions.maxVersion),
+          ),
+        )
+        .where(eq(contentEntries.id, id))
+        .limit(1);
+      return row;
     },
 
     async findEntryTypeById(id) {

@@ -2,7 +2,21 @@ import "dotenv/config";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { adminPages } from "../src/features/member-website/admin/config/navigation.js";
 import { ADMIN_LOGIN_PATH } from "../src/features/member-website/admin/config/routes.js";
-import { MEMBERS_COMING_SOON_META } from "../src/features/public-website/config/site.js";
+import {
+  MEMBERS_COMING_SOON_META,
+  PRIVACY_POLICY_META,
+  TERMS_OF_SERVICE_META,
+} from "../src/features/public-website/config/site.js";
+import {
+  PRIVACY_POLICY_INTRO,
+  PRIVACY_POLICY_SECTIONS,
+  PRIVACY_POLICY_UPDATED,
+} from "../src/features/public-website/pages/privacy/privacy-content.js";
+import {
+  TERMS_INTRO,
+  TERMS_SECTIONS,
+  TERMS_UPDATED,
+} from "../src/features/public-website/pages/terms/terms-content.js";
 import { renderStaticSeo } from "../src/features/public-website/lib/seo.js";
 import { taskPages } from "../src/features/member-website/tasks/config/navigation.js";
 import { TASKS_LOGIN_PATH } from "../src/features/member-website/tasks/config/routes.js";
@@ -22,19 +36,12 @@ const routes = [
   ...contentRoutes.map((route) =>
     route.path === "/members" ? MEMBERS_COMING_SOON_META : route,
   ),
+  PRIVACY_POLICY_META,
+  TERMS_OF_SERVICE_META,
 ];
 const baseHtml = await readFile(new URL("index.html", dist), "utf8");
 const seoBlock = /<!-- route-seo:start -->[\s\S]*?<!-- route-seo:end -->/;
 if (!seoBlock.test(baseHtml)) throw new Error("Route SEO markers missing");
-
-for (const route of routes) {
-  const name =
-    route.path === "/" ? "index.html" : route.path.slice(1) + ".html";
-  await writeFile(
-    new URL(name, dist),
-    baseHtml.replace(seoBlock, renderStaticSeo(route, site)),
-  );
-}
 
 const escape = (value) =>
   String(value)
@@ -43,11 +50,53 @@ const escape = (value) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
+function renderStaticLegalFallback(title, updated, intro, sections) {
+  const sectionsHtml = sections
+    .map((section) => {
+      const paragraphs = (section.paragraphs || [])
+        .map((p) => `<p>${escape(p)}</p>`)
+        .join("");
+      const bullets = section.bullets
+        ? `<ul>${section.bullets
+            .map(
+              (b) =>
+                `<li><strong>${escape(b.label)}:</strong> ${escape(b.text)}</li>`,
+            )
+            .join("")}</ul>`
+        : "";
+      return `<section id="${escape(section.id)}"><h2>${escape(section.title)}</h2>${paragraphs}${bullets}</section>`;
+    })
+    .join("");
+
+  return `<main><article><header><h1>${escape(title)}</h1><p>Last updated: ${escape(updated)}</p><p>${escape(intro)}</p></header>${sectionsHtml}</article></main>`;
+}
+
+for (const route of routes) {
+  const name =
+    route.path === "/" ? "index.html" : route.path.slice(1) + ".html";
+  let html = baseHtml.replace(seoBlock, renderStaticSeo(route, site));
+  if (route.path === PRIVACY_POLICY_META.path) {
+    html = html.replace(
+      '<div id="root"></div>',
+      `<div id="root">${renderStaticLegalFallback("Privacy Policy", PRIVACY_POLICY_UPDATED, PRIVACY_POLICY_INTRO, PRIVACY_POLICY_SECTIONS)}</div>`,
+    );
+  } else if (route.path === TERMS_OF_SERVICE_META.path) {
+    html = html.replace(
+      '<div id="root"></div>',
+      `<div id="root">${renderStaticLegalFallback("Terms of Service", TERMS_UPDATED, TERMS_INTRO, TERMS_SECTIONS)}</div>`,
+    );
+  }
+  await writeFile(new URL(name, dist), html);
+}
+
 await writeFile(
   new URL("sitemap.xml", dist),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    contentRoutes
-      .filter((route) => route.path !== "/members")
+    [
+      ...contentRoutes.filter((route) => route.path !== "/members"),
+      PRIVACY_POLICY_META,
+      TERMS_OF_SERVICE_META,
+    ]
       .map(
         (r) =>
           "<url><loc>" +

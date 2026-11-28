@@ -9,9 +9,17 @@ const uow = createUnitOfWork(db);
 const auth = createAuth(uow);
 const app = createApp(uow, auth);
 
-const server = app.listen(config.PORT, "0.0.0.0", () =>
-  console.log(`KCF API listening on ${config.PORT}`),
-);
+const server = app.listen(config.PORT, "0.0.0.0", () => {
+  console.log(`KCF API listening on ${config.PORT}`);
+  if (
+    config.NODE_ENV !== "production" &&
+    !/^[123]x0000/.test(config.TURNSTILE_SECRET_KEY)
+  ) {
+    console.warn(
+      "Warning: TURNSTILE_SECRET_KEY in local .env is not a Cloudflare test key (1x0000...AA). Use test keys locally so localhost widgets are not rejected.",
+    );
+  }
+});
 
 async function stop() {
   server.close(async () => {
