@@ -234,10 +234,44 @@ test("invitations queue atomically and only the current active invitation is mai
   const sender = async (message: MailMessage) => { sent.push(message); return "gmail-test-id"; };
   assert.equal(await deliverJob(db, firstJobs[0], sender), "gmail-test-id");
   assert.deepEqual(sent[0].to, [email]);
-  assert.match(sent[0].text, /as an editor/);
+  assert.match(sent[0].text, /with Editor access/);
   assert.ok(sent[0].text.includes(config.ADMIN_APP_URL));
   assert.ok(sent[0].text.includes(email));
   assert.ok(sent[0].text.includes(new Date(first.expires_at).toUTCString()));
+  assert.ok(sent[0].html, "admin invitation must include an HTML part");
+  assert.ok(sent[0].html.includes(config.ADMIN_APP_URL));
+  assert.ok(sent[0].html.includes(email));
+
+  // Verify member-role invitation emits HTML + text fallback with Task Workspace only
+  const memberInviteEmail = "member-mail-invite@example.com";
+  await request(app)
+    .post("/api/v1/admin/invites")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ email: memberInviteEmail, role: "member" })
+    .expect(201);
+  const memberInviteRow = (
+    await db.query("SELECT * FROM admin_invites WHERE email=$1", [
+      memberInviteEmail,
+    ])
+  ).rows[0];
+  const memberJobs = await jobsFor(memberInviteRow.id);
+  assert.equal(memberJobs.length, 1);
+  const memberSent: MailMessage[] = [];
+  await deliverJob(db, memberJobs[0], async (message) => {
+    memberSent.push(message);
+    return "gmail-member-invite-id";
+  });
+  assert.equal(memberSent.length, 1);
+  assert.equal(
+    memberSent[0].subject,
+    "You are invited to the KCF Task Workspace",
+  );
+  assert.match(memberSent[0].text, /^Dear KCF Member,/);
+  assert.ok(memberSent[0].text.includes(memberInviteEmail));
+  assert.ok(memberSent[0].html, "member invitation must include an HTML part");
+  assert.ok(memberSent[0].html.includes("Open Task Workspace"));
+  assert.ok(memberSent[0].html.includes(memberInviteEmail));
 
   await invite("owner").expect(201);
   const current = (await db.query("SELECT * FROM admin_invites WHERE email=$1", [email])).rows[0];
@@ -501,7 +535,14 @@ test("inquiries persist before delivery, retries deduplicate, and invalid consen
       assert.ok(notification.text.includes(inquiry.name));
       assert.ok(notification.text.includes(config.ADMIN_APP_URL.replace(/\/$/, "") + "/inquiries"));
       assert.deepEqual(acknowledgment.to, [inquiry.email]);
-      assert.equal(acknowledgment.text, connect.confirmation);
+      assert.equal(acknowledgment.subject, "KCF has received your message");
+      assert.match(acknowledgment.text, /^Dear Visitor,/);
+      assert.match(
+        acknowledgment.text,
+        /Thank you for reaching out to KCF \(Katalyst Consulting Forum\)\./,
+      );
+      assert.equal(acknowledgment.html, undefined);
+      assert.equal(notification.html, undefined);
     }
   } finally {
     config.INQUIRY_NOTIFICATION_EMAIL = previousInbox;

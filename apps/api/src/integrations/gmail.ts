@@ -7,6 +7,7 @@ export type MailMessage = {
   replyTo?: string;
   subject: string;
   text: string;
+  html?: string;
 };
 type GmailSettings = {
   GMAIL_CLIENT_ID: string;
@@ -32,6 +33,13 @@ const address = z
   .email()
   .max(254)
   .regex(/^[\x21-\x7e]+$/);
+function encodeBase64Lines(content: string) {
+  const encoded = Buffer.from(
+    content.replace(/\r\n|\r|\n/g, "\r\n"),
+  ).toString("base64");
+  return encoded.match(/.{1,76}/g)?.join("\r\n") ?? "";
+}
+
 export function encodeMessage(sender: string, mail: MailMessage) {
   if (
     !address.safeParse(sender).success ||
@@ -54,10 +62,7 @@ export function encodeMessage(sender: string, mail: MailMessage) {
     words.push(
       `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
     );
-  const body = Buffer.from(mail.text.replace(/\r\n|\r|\n/g, "\r\n")).toString(
-    "base64",
-  );
-  const headers = [
+  const baseHeaders = [
     `From: KCF Consulting <${sender}>`,
     `To: ${mail.to.join(",\r\n ")}`,
     ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
@@ -65,11 +70,45 @@ export function encodeMessage(sender: string, mail: MailMessage) {
     `Date: ${mail.date.toUTCString()}`,
     `Message-ID: <kcf-${mail.id}@${sender.split("@")[1]}>`,
     "MIME-Version: 1.0",
+  ];
+
+  const textBody = encodeBase64Lines(mail.text);
+
+  if (mail.html) {
+    // Deterministic boundary keeps encodeMessage idempotent for retries and tests.
+    // Hyphens cannot appear in base64 bodies, preventing any boundary collision.
+    const boundary = `kcf-alt-${mail.id}`;
+    const htmlBody = encodeBase64Lines(mail.html);
+    const headers = [
+      ...baseHeaders,
+      `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    ];
+    const parts = [
+      `--${boundary}`,
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      textBody,
+      `--${boundary}`,
+      "Content-Type: text/html; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      htmlBody,
+      `--${boundary}--`,
+      "",
+    ];
+    return Buffer.from(
+      `${headers.join("\r\n")}\r\n\r\n${parts.join("\r\n")}`,
+    ).toString("base64url");
+  }
+
+  const headers = [
+    ...baseHeaders,
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
   ];
   return Buffer.from(
-    `${headers.join("\r\n")}\r\n\r\n${body.match(/.{1,76}/g)?.join("\r\n") ?? ""}\r\n`,
+    `${headers.join("\r\n")}\r\n\r\n${textBody}\r\n`,
   ).toString("base64url");
 }
 

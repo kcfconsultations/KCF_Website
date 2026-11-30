@@ -189,6 +189,28 @@ test("PostgreSQL task lifecycle, private point ledger, IST monthly report, and e
     new Date("2026-11-02T09:00:00Z"),
   );
 
+  // Verify outbox email handler for task-reviewed-email (approved)
+  const reviewedJob = (
+    await db.query(
+      "SELECT * FROM outbox_jobs WHERE type = 'task-reviewed-email' AND payload->>'assignmentId' = $1 LIMIT 1",
+      [octAssignment.id],
+    )
+  ).rows[0];
+  assert.ok(reviewedJob);
+  const reviewedEmails: MailMessage[] = [];
+  await deliverJob(db, reviewedJob, async (msg) => {
+    reviewedEmails.push(msg);
+    return "mock-reviewed-id";
+  });
+  assert.equal(reviewedEmails.length, 1);
+  assert.equal(
+    reviewedEmails[0].subject,
+    "Task evaluated: October Case Deck (90/100 pts)",
+  );
+  assert.match(reviewedEmails[0].text, /Points awarded: 90 \/ 100/);
+  assert.match(reviewedEmails[0].text, /FEEDBACK\nCrisp storytelling/);
+  assert.equal(reviewedEmails[0].html, undefined);
+
   // Partial unique index prevents duplicate task ledger insertion for same assignment
   await assert.rejects(() =>
     db.query(
