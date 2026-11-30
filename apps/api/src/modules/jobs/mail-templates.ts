@@ -48,7 +48,6 @@ function formatRoleLabel(role: string): string {
 }
 
 type InviteHtmlOptions = {
-  preheader: string;
   badge: string;
   heading: string;
   greeting: string;
@@ -66,7 +65,6 @@ type InviteHtmlOptions = {
 };
 
 function renderInviteHtmlLayout(options: InviteHtmlOptions): string {
-  const preheader = escapeHtml(options.preheader);
   const badge = escapeHtml(options.badge);
   const heading = escapeHtml(options.heading);
   const greeting = escapeHtml(options.greeting);
@@ -121,7 +119,6 @@ function renderInviteHtmlLayout(options: InviteHtmlOptions): string {
   <title>${heading}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18181b;-webkit-font-smoothing:antialiased;">
-  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#f4f4f6;">${preheader}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f6;padding:28px 14px;">
     <tr>
       <td align="center">
@@ -287,8 +284,6 @@ export function buildMemberInviteEmail(input: {
   ].join("\n");
 
   const html = renderInviteHtmlLayout({
-    preheader:
-      "You have been invited to join the official KCF Task Workspace as a member.",
     badge: "Member Workspace Invitation",
     heading: "Welcome to the KCF Task Workspace",
     greeting: "Dear KCF Member,",
@@ -359,7 +354,6 @@ export function buildAdminInviteEmail(input: {
   ].join("\n");
 
   const html = renderInviteHtmlLayout({
-    preheader: `You have been invited to KCF Consulting with ${roleLabel} access.`,
     badge: `${roleLabel} Administration Invitation`,
     heading: `You're invited with ${roleLabel} access`,
     greeting: `Dear ${roleLabel},`,

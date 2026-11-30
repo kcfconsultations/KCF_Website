@@ -40,6 +40,56 @@ function encodeBase64Lines(content: string) {
   return encoded.match(/.{1,76}/g)?.join("\r\n") ?? "";
 }
 
+// RFC 2045 §6.7 Quoted-Printable encoding (max 76 chars per line, CRLF line endings).
+// Keeps HTML & text parts transparent to spam filters instead of base64-obfuscated.
+function encodeQuotedPrintable(content: string): string {
+  const normalized = content.replace(/\r\n|\r|\n/g, "\r\n");
+  const lines = normalized.split("\r\n");
+  const encodedLines: string[] = [];
+
+  for (const line of lines) {
+    const bytes = Buffer.from(line, "utf8");
+    let current = "";
+    for (let i = 0; i < bytes.length; i++) {
+      const byte = bytes[i];
+      const isLast = i === bytes.length - 1;
+      const isSafeLiteral =
+        (byte >= 33 && byte <= 60) ||
+        (byte >= 62 && byte <= 126) ||
+        (!isLast && (byte === 9 || byte === 32));
+      const token = isSafeLiteral
+        ? String.fromCharCode(byte)
+        : `=${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+
+      if (current.length + token.length > 75) {
+        encodedLines.push(`${current}=`);
+        current = token;
+      } else {
+        current += token;
+      }
+    }
+    encodedLines.push(current);
+  }
+
+  return encodedLines.join("\r\n");
+}
+
+function encodeSubjectHeader(subject: string): string {
+  // Keep pure printable ASCII subjects unencoded (RFC 5322) to avoid
+  // unnecessary base64-subject spam penalties; fold UTF-8 words only when needed.
+  if (/^[\x20-\x7e]+$/.test(subject)) {
+    return subject;
+  }
+  const chars = Array.from(subject);
+  const words: string[] = [];
+  for (let i = 0; i < chars.length; i += 10) {
+    words.push(
+      `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
+    );
+  }
+  return words.join("\r\n ");
+}
+
 export function encodeMessage(sender: string, mail: MailMessage) {
   if (
     !address.safeParse(sender).success ||
@@ -55,30 +105,21 @@ export function encodeMessage(sender: string, mail: MailMessage) {
   )
     throw new MailDeliveryError("Email message has invalid headers", false);
 
-  // Fold encoded words and base64 body lines to MIME line-length limits.
-  const chars = Array.from(mail.subject);
-  const words: string[] = [];
-  for (let i = 0; i < chars.length; i += 10)
-    words.push(
-      `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
-    );
   const baseHeaders = [
     `From: KCF Consulting <${sender}>`,
     `To: ${mail.to.join(",\r\n ")}`,
     ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
-    `Subject: ${words.join("\r\n ")}`,
+    `Subject: ${encodeSubjectHeader(mail.subject)}`,
     `Date: ${mail.date.toUTCString()}`,
     `Message-ID: <kcf-${mail.id}@${sender.split("@")[1]}>`,
     "MIME-Version: 1.0",
   ];
 
-  const textBody = encodeBase64Lines(mail.text);
-
   if (mail.html) {
     // Deterministic boundary keeps encodeMessage idempotent for retries and tests.
-    // Hyphens cannot appear in base64 bodies, preventing any boundary collision.
     const boundary = `kcf-alt-${mail.id}`;
-    const htmlBody = encodeBase64Lines(mail.html);
+    const textPart = encodeQuotedPrintable(mail.text);
+    const htmlPart = encodeQuotedPrintable(mail.html);
     const headers = [
       ...baseHeaders,
       `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -86,14 +127,16 @@ export function encodeMessage(sender: string, mail: MailMessage) {
     const parts = [
       `--${boundary}`,
       "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
+      "Content-Transfer-Encoding: quoted-printable",
       "",
-      textBody,
+      textPart,
+      "",
       `--${boundary}`,
       "Content-Type: text/html; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
+      "Content-Transfer-Encoding: quoted-printable",
       "",
-      htmlBody,
+      htmlPart,
+      "",
       `--${boundary}--`,
       "",
     ];
@@ -102,6 +145,7 @@ export function encodeMessage(sender: string, mail: MailMessage) {
     ).toString("base64url");
   }
 
+  const textBody = encodeBase64Lines(mail.text);
   const headers = [
     ...baseHeaders,
     "Content-Type: text/plain; charset=UTF-8",

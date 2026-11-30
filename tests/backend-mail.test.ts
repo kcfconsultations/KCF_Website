@@ -234,15 +234,39 @@ test("network failures, missing configuration and uncertain acceptance are safel
   );
 });
 
+function decodeQuotedPrintable(input: string): string {
+  const unfolded = input.replace(/=\r\n/g, "");
+  const bytes: number[] = [];
+  for (let i = 0; i < unfolded.length; i++) {
+    if (
+      unfolded[i] === "=" &&
+      i + 2 < unfolded.length &&
+      /^[0-9A-Fa-f]{2}$/.test(unfolded.slice(i + 1, i + 3))
+    ) {
+      bytes.push(Number.parseInt(unfolded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      bytes.push(unfolded.charCodeAt(i));
+    }
+  }
+  return Buffer.from(bytes).toString("utf8");
+}
+
 test("Gmail MIME encodes multipart/alternative with text fallback first and HTML second", () => {
   const htmlMail: MailMessage = {
     ...mail,
+    subject: "You are invited to KCF administration",
     html: "<!doctype html><html><body><h1>Welcome 🌏</h1><p>Sign in now.</p></body></html>",
   };
   const raw = encodeMessage(settings.GMAIL_SENDER_EMAIL, htmlMail);
   assert.match(raw, /^[A-Za-z0-9_-]+$/);
   const mime = Buffer.from(raw, "base64url").toString();
   const boundary = `kcf-alt-${htmlMail.id}`;
+  assert.match(
+    mime,
+    /Subject: You are invited to KCF administration\r\n/,
+    "pure ASCII subjects must stay unencoded for deliverability",
+  );
   assert.match(
     mime,
     new RegExp(`Content-Type: multipart/alternative; boundary="${boundary}"`),
@@ -252,18 +276,22 @@ test("Gmail MIME encodes multipart/alternative with text fallback first and HTML
   const sections = mime.split(`--${boundary}`);
   // [0]=top headers, [1]=text/plain part, [2]=text/html part, [3]=closing "--\r\n"
   assert.equal(sections.length, 4);
-  assert.match(sections[1], /Content-Type: text\/plain; charset=UTF-8/);
-  assert.match(sections[2], /Content-Type: text\/html; charset=UTF-8/);
+  assert.match(
+    sections[1],
+    /Content-Type: text\/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable/,
+  );
+  assert.match(
+    sections[2],
+    /Content-Type: text\/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable/,
+  );
   assert.equal(sections[3].trim(), "--");
 
-  const decodedText = Buffer.from(
-    sections[1].split("\r\n\r\n")[1].trim(),
-    "base64",
-  ).toString();
-  const decodedHtml = Buffer.from(
-    sections[2].split("\r\n\r\n")[1].trim(),
-    "base64",
-  ).toString();
+  const decodedText = decodeQuotedPrintable(
+    sections[1].split("\r\n\r\n").slice(1).join("\r\n\r\n").replace(/\r\n\r\n$/, ""),
+  );
+  const decodedHtml = decodeQuotedPrintable(
+    sections[2].split("\r\n\r\n").slice(1).join("\r\n\r\n").replace(/\r\n\r\n$/, ""),
+  );
   assert.equal(decodedText, htmlMail.text.replaceAll("\n", "\r\n"));
   assert.equal(decodedHtml, htmlMail.html!.replaceAll("\n", "\r\n"));
   assert.equal(
