@@ -26,16 +26,16 @@ test("KCF branches cannot light before the central signal reaches their junction
     const layout = buildLayout(width, height);
     for (let index = 0; index < 4; index++) {
       const junction = layout.trackJunctions[index];
-      const frame = { index: 6 };
+      const frame = { index: 4 };
       assert.equal(getTrackProgress(frame, layout, index, junction - 1), 0);
       assert.equal(getTrackProgress(frame, layout, index, junction), 0);
       assert.ok(getTrackProgress(frame, layout, index, junction + 1) > 0);
     }
     const start = segments
-      .slice(0, 6)
+      .slice(0, 4)
       .reduce((sum, segment) => sum + segment.budget, 0);
     const frames = Array.from({ length: 101 }, (_, i) =>
-      getFrame((start + (segments[6].budget * i) / 100) / TOTAL_BUDGET, layout),
+      getFrame((start + (segments[4].budget * i) / 100) / TOTAL_BUDGET, layout),
     );
     for (const frame of frames) {
       const y = sparkAt(frame, layout).y;
@@ -76,8 +76,8 @@ test("idea bulb receives power before its coil lights and glass glows, with reve
     assert.deepEqual(getBulbFrame(i / 100), frames[i]);
 });
 
-test("both card panels hold the camera and pulse until all headings finish underlining", () => {
-  for (const index of [4, 6]) {
+test("KCF card panel holds the camera and pulses until all headings finish underlining", () => {
+  for (const index of [4]) {
     const start = segments
       .slice(0, index)
       .reduce((sum, segment) => sum + segment.budget, 0);
@@ -117,7 +117,7 @@ test("both card panels hold the camera and pulse until all headings finish under
 });
 
 test("About timeline clamps, uses exact budgets and settles in hold", () => {
-  assert.equal(TOTAL_BUDGET, 705);
+  assert.equal(TOTAL_BUDGET, 475);
   assert.equal(
     segments.reduce((sum, segment) => sum + segment.budget, 0),
     TOTAL_BUDGET,
@@ -126,7 +126,7 @@ test("About timeline clamps, uses exact budgets and settles in hold", () => {
   assert.equal(getFrame(-1).segmentId, "s00-intro");
   assert.equal(getFrame(0).t, 0);
   assert.equal(getFrame(2).segmentId, "hold");
-  assert.equal(getFrame(1).camY, 8);
+  assert.equal(getFrame(1).camY, 6);
 });
 
 test("About timeline path and camera are continuous, monotonic and reversible", () => {
@@ -171,15 +171,9 @@ test("About geometry stays finite and keeps its spark within the camera at each 
     [360, 640],
   ]) {
     const layout = buildLayout(width, height);
-    assert.equal(layout.branches.length, 4);
     assert.equal(layout.tracks.length, 4);
     assert.ok(layout.ring.radius > 0);
     assert.ok(!JSON.stringify(layout).includes("NaN"));
-    const exampleFrame = getFrame((130 + 70 * 0.8) / TOTAL_BUDGET, layout);
-    assert.ok(
-      layout.stops[2].y - exampleFrame.camY >= 0,
-      `Example heading overshot its navbar margin at ${width}×${height}`,
-    );
     let last = 0;
     for (let i = 0; i <= 1000; i++) {
       const frame = getFrame(i / 1000, layout);
@@ -198,7 +192,7 @@ test("About geometry stays finite and keeps its spark within the camera at each 
 });
 
 test("scramble resolves deterministically, including reverse playback", () => {
-  for (const text of ["consulting", "Start of yours"]) {
+  for (const text of ["consulting", "The Next Move"]) {
     for (const t of [0, 0.2, 0.5, 0.9, 1])
       assert.equal(scramble(text, t, 42), scramble(text, t, 42));
     assert.equal(scramble(text, 1), text);

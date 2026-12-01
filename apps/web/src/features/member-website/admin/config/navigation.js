@@ -25,7 +25,7 @@ export const adminPages = {
     label: "Content",
     icon: FolderKanban,
     description:
-      "Shape the website. Manage members, practice wings, case studies, and simulator cases.",
+      "Shape the website. Manage members and practice wings.",
   },
   inquiries: {
     label: "Inquiries",

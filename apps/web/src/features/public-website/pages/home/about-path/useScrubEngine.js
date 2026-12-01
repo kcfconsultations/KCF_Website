@@ -83,13 +83,12 @@ export default function useScrubEngine(sectionRef) {
         }),
       );
       const readingCentres = {
-        4: getCardCentre(cards[3], initial.narrow ? 1 : 2),
-        6: getCardCentre(cards[5], initial.narrow ? 1 : width >= 1200 ? 4 : 2),
+        4: getCardCentre(cards[3], initial.narrow ? 1 : width >= 1200 ? 4 : 2),
       };
-      const bulbRect = stops[4]
+      const bulbRect = stops[2]
         .querySelector('[data-part="bulb-slot"]')
         .getBoundingClientRect();
-      const anyoneRect = stops[4].getBoundingClientRect();
+      const anyoneRect = stops[2].getBoundingClientRect();
       const bulbSlot = {
         x: bulbRect.left - anyoneRect.left,
         y: bulbRect.top - anyoneRect.top,
@@ -155,9 +154,7 @@ export default function useScrubEngine(sectionRef) {
         const index = [
           "s00-intro",
           "s01-basics",
-          "s02-example",
           "snap",
-          "s03-method",
           "s04-anyone",
           "s05-kcf",
           "s06-final",
@@ -170,7 +167,7 @@ export default function useScrubEngine(sectionRef) {
               : 0;
         stop.style.setProperty("--t", t);
         stop.style.setProperty("--ap-reveal", smoothstep(0.12, 0.45, t));
-        if (index === 4 || index === 6) {
+        if (index === 4) {
           stop.style.setProperty(
             "--ap-heading-underline",
             frame.index > index
@@ -189,14 +186,14 @@ export default function useScrubEngine(sectionRef) {
         stop.dataset.state =
           frame.index === index ||
           (frame.index === index + 1 && frame.t <= 0.25) ||
-          (index === 7 && frame.index === 8)
+          (index === 5 && frame.index === 6)
             ? "active"
             : frame.index > index
               ? "past"
               : "upcoming";
       });
       if (actions) {
-        const t = frame.index > 7 ? 1 : frame.index === 7 ? frame.t : 0;
+        const t = frame.index > 5 ? 1 : frame.index === 5 ? frame.t : 0;
         actions.style.setProperty("--ap-actions", smoothstep(0.55, 0.85, t));
       }
       const hud = section.querySelector('[data-part="debug"]');
@@ -266,12 +263,6 @@ export default function useScrubEngine(sectionRef) {
         ].forEach((key) => stop.style.removeProperty(key));
         delete stop.dataset.state;
         delete stop.dataset.readingPhase;
-      });
-      section.querySelectorAll("[data-bar]").forEach((bar, i) => {
-        const value = [60, 85, 70, 25, 15][i];
-        bar.setAttribute("height", value);
-        bar.setAttribute("y", 115 - value);
-        bar.style.removeProperty("fill");
       });
       actions?.style.removeProperty("--ap-actions");
     };

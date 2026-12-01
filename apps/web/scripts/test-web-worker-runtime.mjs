@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { adminPages } from "../src/features/member-website/admin/config/navigation.js";
 import { taskPages } from "../src/features/member-website/tasks/config/navigation.js";
+import { eventRouteManifest } from "../src/features/event/event.manifest.js";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 const wrangler = fileURLToPath(
@@ -65,7 +66,7 @@ try {
 
   for (const path of [
     "/",
-    "/cases",
+    "/events",
     "/connect",
     "/privacy",
     "/terms",
@@ -80,6 +81,8 @@ try {
     "/tasks/manage",
     "/tasks/reviews",
     "/tasks/reports",
+    "/event",
+    ...(eventRouteManifest.subroutes || []).map((route) => `/event/${route}`),
   ]) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} returned ${response.status}`);

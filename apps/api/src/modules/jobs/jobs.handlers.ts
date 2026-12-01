@@ -5,7 +5,12 @@ import {
   MailDeliveryError,
   type MailMessage,
 } from "../../integrations/gmail.js";
+import { renderQrPngBuffer } from "../../shared/qr.js";
 import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
+import {
+  buildEventNominationInviteEmail,
+  buildEventRegistrationEmail,
+} from "../events/event-mail-templates.js";
 import {
   buildAdminInviteEmail,
   buildInquiryAdminEmail,
@@ -177,6 +182,55 @@ export async function deliverJob(
       id: job.id,
       date: new Date(job.created_at),
       to: [row.email],
+      ...rendered,
+    });
+  } else if (job.type === "event-registration-email") {
+    const reg = await uow.events.findRegistrationById(
+      job.payload.registrationId,
+    );
+    if (!reg) return;
+    const qrCid = `event-qr-${reg.shortCode.toLowerCase()}@kcfkiit.in`;
+    const qrPng = renderQrPngBuffer(reg.qrToken);
+    const rendered = buildEventRegistrationEmail({
+      campaignTitle: job.payload.campaignTitle || "KCF Recruitment 2026",
+      fullName: reg.fullName,
+      rollNo: reg.rollNo,
+      domain: reg.domain,
+      yearOfStudy: reg.yearOfStudy,
+      shortCode: reg.shortCode,
+      qrCid,
+    });
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: [reg.email],
+      ...rendered,
+      attachments: [
+        {
+          cid: qrCid,
+          filename: `${reg.shortCode}-pass.png`,
+          contentType: "image/png",
+          content: qrPng,
+        },
+      ],
+    });
+  } else if (job.type === "event-nomination-invite-email") {
+    const reg = await uow.events.findRegistrationById(
+      job.payload.registrationId,
+    );
+    if (!reg) return;
+    const rendered = buildEventNominationInviteEmail({
+      campaignTitle: job.payload.campaignTitle || "KCF Recruitment 2026",
+      fullName: reg.fullName,
+      domain: reg.domain,
+      shortCode: reg.shortCode,
+      subject: job.payload.subject || "Welcome to KCF KIIT",
+      message: job.payload.message || "Congratulations on your selection!",
+    });
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: [reg.email],
       ...rendered,
     });
   } else {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEntries } from '../content/ContentProvider.jsx';
 import {
-  MEMBERS_COMING_SOON_META,
+  EVENTS_PAGE_META,
   NOT_FOUND_META,
   PRIVACY_POLICY_META,
   TERMS_OF_SERVICE_META,
@@ -29,8 +29,8 @@ export function usePublicSite() {
   );
 
   const activeRoute =
-    location.pathname === MEMBERS_COMING_SOON_META.path
-      ? MEMBERS_COMING_SOON_META
+    location.pathname === EVENTS_PAGE_META.path
+      ? EVENTS_PAGE_META
       : location.pathname === PRIVACY_POLICY_META.path
         ? PRIVACY_POLICY_META
         : location.pathname === TERMS_OF_SERVICE_META.path

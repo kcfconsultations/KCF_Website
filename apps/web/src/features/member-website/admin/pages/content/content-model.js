@@ -1,7 +1,5 @@
 export function editableEntry(entry) {
-  const copy = structuredClone(entry);
-  if (copy.type === "case-study") copy.payload = { cover: "", ...copy.payload };
-  return copy;
+  return structuredClone(entry);
 }
 
 export const makeEditor = (entry) => ({

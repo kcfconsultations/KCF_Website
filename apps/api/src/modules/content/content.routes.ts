@@ -9,7 +9,6 @@ import {
   changeContentLifecycle,
   contentHistory,
   createDraftContent,
-  getPublicCasesBundle,
   getPublicPageBySlug,
   getPublicSiteBundle,
   listAdminContent,
@@ -36,8 +35,6 @@ export function createPublicContentRoutes(store: StoreInput) {
     c.json({ entries: await publicEntries(store, "pillar") }),
   );
 
-  router.get("/cases", async (c) => c.json(await getPublicCasesBundle(store)));
-
   router.get("/members", async (c) =>
     c.json(
       await searchPublicMembers(store, {
@@ -59,10 +56,7 @@ export function createAdminContentRoutes(store: StoreInput) {
 
   router.get("/content", async (c) => {
     const scope = c.req.query("scope");
-    const types =
-      scope === "content"
-        ? ["member", "team", "case-study", "simulator-case"]
-        : undefined;
+    const types = scope === "content" ? ["member", "team"] : undefined;
     return c.json(
       await listAdminContent(
         store,

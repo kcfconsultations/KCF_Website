@@ -42,7 +42,6 @@ export function ContentProvider({ children, initialEntries }) {
           !Array.isArray(data.entries) ||
           ![
             "site-settings",
-            "case-page",
             "member-page",
             "connect-page",
             "ticker-config",

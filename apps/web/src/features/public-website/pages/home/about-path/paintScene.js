@@ -81,7 +81,6 @@ export function createScene(section) {
     pads: [...svg.querySelectorAll("[data-pad-y]")],
     nodes: [...svg.querySelectorAll("[data-ember-node]")],
     ring: svg.querySelector('[data-part="ring"]'),
-    bars: [...section.querySelectorAll("[data-bar]")],
     decode,
     decodeLetters,
     flaps: [...section.querySelectorAll("[data-flap]")],
@@ -123,18 +122,18 @@ export function paintScene(scene, frame, layout, entry) {
   const spark = sparkAt(frame, layout);
   if (!scene) return spark;
   let point = pointAtY(
-    frame.index < 3 ? scene.aSamples : scene.bSamples,
+    frame.index < 2 ? scene.aSamples : scene.bSamples,
     spark.y,
   );
-  if (layout.mobile && frame.index >= 7) {
-    const u = frame.index > 7 ? 1 : travel(7, frame.t);
-    const startLength = pointAtY(scene.bSamples, layout.nodes[7].y).length;
+  if (layout.mobile && frame.index >= 5) {
+    const u = frame.index > 5 ? 1 : travel(5, frame.t);
+    const startLength = pointAtY(scene.bSamples, layout.nodes[5].y).length;
     point = pointAtDistance(
       scene.bSamples,
       lerp(startLength, scene.bLength, u),
     );
   }
-  const head = frame.index < 3 ? point.length : scene.aLength;
+  const head = frame.index < 2 ? point.length : scene.aLength;
   const quantise = smoothstep(0, 0.4, frame.snap);
   const fuse = smoothstep(0.4, 0.7, frame.snap);
   const entryHead = entry * 120;
@@ -164,7 +163,7 @@ export function paintScene(scene, frame, layout, entry) {
     );
   });
   // During the final hold, the pulse sits exactly at the centre of the ring.
-  if (frame.index >= (layout.mobile ? 8 : 7)) {
+  if (frame.index >= (layout.mobile ? 6 : 5)) {
     point.x = spark.x;
     point.y = spark.y;
   }
@@ -182,7 +181,7 @@ export function paintScene(scene, frame, layout, entry) {
   scene.traces.forEach((path) => {
     const kind = path.dataset.trace;
     let progress = frame.pathProgressB;
-    const segment = kind === "branch" || kind === "merge" ? 4 : 6;
+    const segment = 4;
     const sceneT = frame.readingBeat?.contentProgress ?? frame.t;
     if (kind !== "main")
       progress =
@@ -191,8 +190,8 @@ export function paintScene(scene, frame, layout, entry) {
           : frame.index < segment
             ? 0
             : smoothstep(
-                kind === "merge" || kind === "converge" ? 0.55 : 0.05,
-                kind === "merge" || kind === "converge" ? 1 : 0.35,
+                kind === "converge" ? 0.55 : 0.05,
+                kind === "converge" ? 1 : 0.35,
                 sceneT,
               );
     // The first circuit section fuses at the snap; the main trace then tracks signal Y.
@@ -205,39 +204,27 @@ export function paintScene(scene, frame, layout, entry) {
       );
     if (kind === "main")
       progress =
-        frame.index < 3
+        frame.index < 2
           ? 0
-          : frame.index === 3
+          : frame.index === 2
             ? smoothstep(0.4, 0.7, frame.snap) * 0.02
             : point.length / scene.bLength;
     path.style.strokeDashoffset = 1 - progress;
   });
   scene.branches.forEach(({ el: pulse, samples, length }) => {
-    const kind = pulse.dataset.branchSpark;
-    const segment = kind === "branch" ? 4 : 6;
-    const sceneT = frame.readingBeat?.contentProgress ?? frame.t;
-    const t =
-      kind === "track"
-        ? getTrackProgress(frame, layout, Number(pulse.dataset.index), spark.y)
-        : smoothstep(0.05, 0.35, sceneT);
+    const segment = 4;
+    const t = getTrackProgress(frame, layout, Number(pulse.dataset.index), spark.y);
     const pos = pointAtDistance(samples, length * t);
     pulse.setAttribute("cx", pos.x);
     pulse.setAttribute("cy", pos.y);
-    pulse.style.opacity =
-      kind === "track"
-        ? frame.index === segment && t > 0 && t < 1
-          ? 1
-          : 0
-        : frame.index === segment && sceneT > 0.05 && sceneT < 0.55
-          ? 1
-          : 0;
+    pulse.style.opacity = frame.index === segment && t > 0 && t < 1 ? 1 : 0;
   });
   scene.pads.forEach((pad) => {
     pad.dataset.lit = Number(pad.dataset.padY) <= spark.y ? "true" : "false";
   });
   scene.ring.style.setProperty(
     "--ap-ring",
-    frame.index < 7 ? 0 : frame.index > 7 ? 1 : smoothstep(0, 0.35, frame.t),
+    frame.index < 5 ? 0 : frame.index > 5 ? 1 : smoothstep(0, 0.35, frame.t),
   );
   const local = (index) =>
     frame.index > index ? 1 : frame.index === index ? frame.t : 0;
@@ -246,7 +233,7 @@ export function paintScene(scene, frame, layout, entry) {
     smoothstep(0.1, 0.45, local(1)),
   );
   scene.synapses.style.opacity = (1 - fuse) * smoothstep(0, 0.1, local(1));
-  const bulbFrame = getBulbFrame(local(5));
+  const bulbFrame = getBulbFrame(local(3));
   scene.bulb.feed.style.strokeDashoffset = 1 - bulbFrame.feed;
   scene.bulb.el.style.setProperty("--ap-bulb-current", bulbFrame.current);
   scene.bulb.el.style.setProperty("--ap-bulb-glow", bulbFrame.glow);
@@ -266,25 +253,9 @@ export function paintScene(scene, frame, layout, entry) {
     scene.decodeLetters[i].textContent = char;
     scene.decodeLetters[i].dataset.coloured = String(coloured);
   });
-  const chartT = local(2);
-  scene.bars.forEach((bar, i) => {
-    const value =
-      i < 3
-        ? content.example.values[i]
-        : lerp(
-            i === 3 ? 65 : 55,
-            content.example.values[i],
-            smoothstep(0.55, 0.8, chartT),
-          );
-    const h = value * smoothstep(0.25, 0.5, chartT);
-    bar.setAttribute("height", h);
-    bar.setAttribute("y", 115 - h);
-    bar.style.fill =
-      i > 2 && chartT > 0.55 ? "var(--ap-accent)" : "var(--ap-line-strong)";
-  });
   const flapText = scramble(
     content.final.title,
-    smoothstep(0.2, 0.6, local(7)),
+    smoothstep(0.2, 0.6, local(5)),
     42,
   );
   scene.flaps.forEach((flap, i) => {

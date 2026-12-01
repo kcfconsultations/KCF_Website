@@ -28,7 +28,7 @@ export const TERMS_SECTIONS = [
     id: "workspace-access",
     title: "3. KCF Workspace Access",
     paragraphs: [
-      "Access to KCF Workspace is restricted to invited KCF members, editors, and administrators who authenticate with an invited Google account. Access is granted at KCF's discretion and may be modified, suspended, or revoked at any time—for example, when a member's role changes or ends.",
+      "Access to KCF Workspace is restricted to invited KCF members, editors, and administrators who authenticate with an invited Google account. Access is granted at KCF's discretion and may be modified, suspended, or revoked at any time, for example when a member's role changes or ends.",
       "You are responsible for maintaining the security of your Google account and for activity performed under your workspace session.",
     ],
   },
@@ -36,8 +36,8 @@ export const TERMS_SECTIONS = [
     id: "intellectual-property",
     title: "4. Content and Intellectual Property",
     paragraphs: [
-      "All original text, case studies, interactive case simulators, graphics, and branding on https://kcfkiit.in belong to Katalyst Consulting Forum (KCF KIIT) or its licensors unless stated otherwise.",
-      "Case studies and simulator scenarios are provided for educational and informational purposes only and do not constitute professional financial, legal, or business advice.",
+      "All original text, event dossiers, graphics, and branding on https://kcfkiit.in belong to Katalyst Consulting Forum (KCF KIIT) or its licensors unless stated otherwise.",
+      "Materials published on the website are provided for educational and informational purposes only and do not constitute professional financial, legal, or business advice.",
     ],
   },
   {

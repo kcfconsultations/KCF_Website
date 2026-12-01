@@ -346,7 +346,7 @@ export default function MemberEntryForm({
             <CompactOneLinerList
               label="Placements & Outcomes"
               items={payload.placements || []}
-              placeholder="e.g. McKinsey & Co. — Summer Analyst"
+              placeholder="e.g. McKinsey & Co., Summer Analyst"
               disabled={locked}
               onChange={(placements) => updatePayload({ placements })}
             />

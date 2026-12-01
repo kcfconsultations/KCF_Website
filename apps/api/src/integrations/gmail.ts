@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export type MailAttachment = {
+  cid: string;
+  filename: string;
+  contentType: string;
+  content: Buffer;
+};
+
 export type MailMessage = {
   id: string;
   date: Date;
@@ -8,6 +15,7 @@ export type MailMessage = {
   subject: string;
   text: string;
   html?: string;
+  attachments?: MailAttachment[];
 };
 type GmailSettings = {
   GMAIL_CLIENT_ID: string;
@@ -117,31 +125,66 @@ export function encodeMessage(sender: string, mail: MailMessage) {
 
   if (mail.html) {
     // Deterministic boundary keeps encodeMessage idempotent for retries and tests.
-    const boundary = `kcf-alt-${mail.id}`;
+    const altBoundary = `kcf-alt-${mail.id}`;
     const textPart = encodeQuotedPrintable(mail.text);
     const htmlPart = encodeQuotedPrintable(mail.html);
-    const headers = [
-      ...baseHeaders,
-      `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    ];
-    const parts = [
-      `--${boundary}`,
+    const altParts = [
+      `--${altBoundary}`,
       "Content-Type: text/plain; charset=UTF-8",
       "Content-Transfer-Encoding: quoted-printable",
       "",
       textPart,
       "",
-      `--${boundary}`,
+      `--${altBoundary}`,
       "Content-Type: text/html; charset=UTF-8",
       "Content-Transfer-Encoding: quoted-printable",
       "",
       htmlPart,
       "",
-      `--${boundary}--`,
+      `--${altBoundary}--`,
       "",
     ];
+
+    if (mail.attachments && mail.attachments.length > 0) {
+      const relBoundary = `kcf-rel-${mail.id}`;
+      const headers = [
+        ...baseHeaders,
+        `Content-Type: multipart/related; boundary="${relBoundary}"`,
+      ];
+      const attachmentParts = mail.attachments.flatMap((att) => {
+        const b64 =
+          att.content.toString("base64").match(/.{1,76}/g)?.join("\r\n") ?? "";
+        return [
+          `--${relBoundary}`,
+          `Content-Type: ${att.contentType}; name="${att.filename}"`,
+          "Content-Transfer-Encoding: base64",
+          `Content-ID: <${att.cid}>`,
+          `Content-Disposition: inline; filename="${att.filename}"`,
+          "",
+          b64,
+          "",
+        ];
+      });
+      const bodyParts = [
+        `--${relBoundary}`,
+        `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+        "",
+        ...altParts,
+        ...attachmentParts,
+        `--${relBoundary}--`,
+        "",
+      ];
+      return Buffer.from(
+        `${headers.join("\r\n")}\r\n\r\n${bodyParts.join("\r\n")}`,
+      ).toString("base64url");
+    }
+
+    const headers = [
+      ...baseHeaders,
+      `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+    ];
     return Buffer.from(
-      `${headers.join("\r\n")}\r\n\r\n${parts.join("\r\n")}`,
+      `${headers.join("\r\n")}\r\n\r\n${altParts.join("\r\n")}`,
     ).toString("base64url");
   }
 

@@ -118,14 +118,14 @@ export default function StockTickerBanner() {
 
   const headerNotice = remote?.stocks?.length
     ? config.disclosure +
-      (remote.stale ? ' — stale data' : '') +
+      (remote.stale ? ', stale data' : '') +
       (remote.lastUpdated ? ' · Updated ' + new Date(remote.lastUpdated).toLocaleString() : '')
-    : 'Static market snapshot — not live prices';
+    : 'Static market snapshot, not live prices';
 
   return (
     <section
       data-component="stock-ticker"
-      aria-label={remote?.stocks?.length ? config.disclosure : 'Static market snapshot — not live prices'}
+      aria-label={remote?.stocks?.length ? config.disclosure : 'Static market snapshot, not live prices'}
       className="relative py-2.5 bg-[#060609] border-b border-zinc-800/80 overflow-hidden select-none"
     >
       <p className="text-center text-xs text-zinc-400">{headerNotice}</p>

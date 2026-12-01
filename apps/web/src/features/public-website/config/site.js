@@ -23,15 +23,15 @@ export const NOT_FOUND_META = {
     description:'The requested KCF KIIT page could not be found.',
     robots:'noindex, follow'
 };
-export const MEMBERS_COMING_SOON_META = {
-    id:'members-coming-soon',
-    path:'/members',
-    label:'Members',
-    mainLabel:'Members directory coming soon',
-    title:'Members Coming Soon | KCF KIIT',
-    description:'The KCF KIIT members directory is coming soon.',
-    robots:'noindex, follow',
-    schemaType:'WebPage'
+export const EVENTS_PAGE_META = {
+    id:'events',
+    path:'/events',
+    label:'Events',
+    mainLabel:'Events and live registrations',
+    title:'Events & Live Registrations | KCF KIIT',
+    description:'Register for upcoming Katalyst Consulting Forum (KCF KIIT) events and explore completed case study competitions including Katadigm 1.0.',
+    robots:'index, follow, max-image-preview:large',
+    schemaType:'CollectionPage'
 };
 export const PRIVACY_POLICY_META = {
     id:'privacy',

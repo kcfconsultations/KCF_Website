@@ -43,34 +43,6 @@ function MarketingChart() {
   );
 }
 
-function FinanceBars() {
-  return (
-    <svg className="wt-chart wt-chart-bars" viewBox="0 0 220 74" fill="none" aria-hidden="true" focusable="false">
-      {[18, 42, 66].map((y) => (
-        <path key={y} d={`M8 ${y}H212`} stroke="#c7c1b6" strokeWidth="1" />
-      ))}
-      {[
-        { x: 24, h: 32, fill: '#b8837c' },
-        { x: 74, h: 44, fill: '#ab5e62' },
-        { x: 124, h: 52, fill: '#a33a44' },
-        { x: 174, h: 60, fill: '#991b1b' },
-      ].map(({ x, h, fill }, i) => (
-        <rect
-          key={x}
-          className="wt-bar"
-          x={x}
-          y={66 - h}
-          width="24"
-          height={h}
-          rx="1.5"
-          fill={fill}
-          style={{ animationDelay: `${i * 90}ms` }}
-        />
-      ))}
-    </svg>
-  );
-}
-
 function HypothesisTree() {
   return (
     <svg className="wt-tree" viewBox="0 0 240 98" fill="none" aria-hidden="true" focusable="false">
@@ -161,14 +133,14 @@ function CompetitionBracket() {
 }
 
 export default function WorkArtifact({ kind, label }) {
-  if (kind === 'creative-tech') {
+  if (kind === 'tech') {
     return (
-      <span className="wt-sheet wt-sheet-creative-tech">
+      <span className="wt-sheet wt-sheet-tech">
         <span className="wt-browser-bar">
           <i />
           <i />
           <i />
-          <span>kcf / studio</span>
+          <span>kcf / tech</span>
         </span>
         <span className="wt-sheet-title">{label}</span>
         <span className="wt-studio-split">
@@ -179,7 +151,7 @@ export default function WorkArtifact({ kind, label }) {
               <i />
             </span>
             <span className="wt-wire-hero">
-              <strong>Ideas into<br />impact.</strong>
+              <strong>Systems that<br />scale.</strong>
               <Rules count={2} />
               <i />
             </span>
@@ -193,7 +165,7 @@ export default function WorkArtifact({ kind, label }) {
           </span>
           <span className="wt-studio-side">
             <span className="wt-code">
-              {['<studio>', '  design();', '  ship();', '</studio>'].map((line, i) => (
+              {['<tech>', '  build();', '  ship();', '</tech>'].map((line, i) => (
                 <span key={line} style={{ '--line': i }}>
                   <em>{i + 1}</em>
                   {line}
@@ -232,22 +204,22 @@ export default function WorkArtifact({ kind, label }) {
           <span>RUNBOOK</span>
         </span>
       )}
-      {kind === 'research-development' && (
+      {kind === 'project-rd' && (
         <span className="wt-meta-row">
-          <span>05</span>
-          <span>LAB DOSSIER</span>
+          <span>04</span>
+          <span>PROJECT LAB</span>
         </span>
       )}
-      {kind === 'competition-workshop' && (
+      {kind === 'creative' && (
         <span className="wt-meta-row">
           <span>06</span>
-          <span>CASE CIRCUIT</span>
+          <span>BRAND FOLIO</span>
         </span>
       )}
-      {kind === 'project-finance' && (
+      {kind === 'event-management' && (
         <span className="wt-meta-row">
           <span>07</span>
-          <span>CLIENT MODEL</span>
+          <span>EVENT BRIEF</span>
         </span>
       )}
 
@@ -296,7 +268,7 @@ export default function WorkArtifact({ kind, label }) {
 
       {kind === 'public-corporate-relations' && (
         <>
-          <span className="wt-press-kicker">Public &amp; Corporate Relations</span>
+          <span className="wt-press-kicker">Public &amp; Corporate Relation</span>
           <span className="wt-press-headline">
             A clear story.
             <br />
@@ -314,40 +286,45 @@ export default function WorkArtifact({ kind, label }) {
         </>
       )}
 
-      {kind === 'research-development' && (
+      {kind === 'project-rd' && (
         <>
-          <span className="wt-sheet-subtitle">Hypothesis tree / study</span>
+          <span className="wt-sheet-subtitle">Hypothesis tree &amp; client study</span>
           <HypothesisTree />
           <Rules count={3} />
         </>
       )}
 
-      {kind === 'competition-workshop' && (
+      {kind === 'creative' && (
         <>
-          <span className="wt-sheet-subtitle">Sprint bracket &amp; bootcamps</span>
-          <CompetitionBracket />
-          <span className="wt-workshop-pills">
-            <span>Case Prep</span>
-            <span>Decks</span>
-            <span>Live Pitch</span>
+          <span className="wt-sheet-subtitle">Visual identity &amp; art direction</span>
+          <span className="wt-wire-grid">
+            {[0, 1, 2].map((i) => (
+              <span key={i}>
+                <span className="wt-image-box" />
+              </span>
+            ))}
+          </span>
+          <span className="wt-swatch-strip wt-creative-swatches">
+            {['#7f1d1d', '#dc2626', '#c9a68b', '#242321'].map((color, i) => (
+              <i
+                key={color}
+                className="wt-swatch-chip"
+                style={{ '--chip-color': color, '--chip-index': i }}
+              />
+            ))}
           </span>
         </>
       )}
 
-      {kind === 'project-finance' && (
+      {kind === 'event-management' && (
         <>
-          <span className="wt-sheet-subtitle">Client P&amp;L / Valuation</span>
-          <span className="wt-model">
-            {['Revenue', 'Margin', 'Capital'].map((text) => (
-              <span key={text}>
-                <b>{text}</b>
-                <i />
-                <i />
-                <i />
-              </span>
-            ))}
+          <span className="wt-sheet-subtitle">Flagship summits &amp; case circuits</span>
+          <CompetitionBracket />
+          <span className="wt-workshop-pills">
+            <span>Planning</span>
+            <span>Logistics</span>
+            <span>Execution</span>
           </span>
-          <FinanceBars />
         </>
       )}
     </span>

@@ -1,5 +1,5 @@
 import { useContent } from '../../content/ContentProvider.jsx';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import RadarVisual from './RadarVisual.jsx';
 import CatalystEmberCanvas from '../../components/CatalystEmberCanvas.jsx';
@@ -9,42 +9,7 @@ export default function Hero({ onExplorePillars }) {
   const content = useContent('home');
   const title = (content.title || 'Where sharp minds move meaningful work forward.').replace(/\s+/g, ' ').trim();
   const signature = title.match(/^(Where sharp) (minds move) (meaningful) (work) (forward\.?)$/i);
-  const headlineRef = useRef(null);
-  const frameRef = useRef(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.5 });
 
-  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
-
-  const moveHeadlineLight = (event) => {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    pointerRef.current = {
-      x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-      y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
-    };
-    if (frameRef.current !== null) return;
-    frameRef.current = requestAnimationFrame(() => {
-      frameRef.current = null;
-      const headline = headlineRef.current;
-      if (!headline) return;
-      const { x, y } = pointerRef.current;
-      headline.style.setProperty('--hero-light-x', `${(x * 100).toFixed(1)}%`);
-      headline.style.setProperty('--hero-light-y', `${(y * 100).toFixed(1)}%`);
-      headline.style.setProperty('--hero-tilt-x', `${((0.5 - y) * 4).toFixed(2)}deg`);
-      headline.style.setProperty('--hero-tilt-y', `${((x - 0.5) * 5).toFixed(2)}deg`);
-      headline.dataset.pointerActive = 'true';
-    });
-  };
-
-  const resetHeadlineLight = () => {
-    cancelAnimationFrame(frameRef.current);
-    frameRef.current = null;
-    const headline = headlineRef.current;
-    if (!headline) return;
-    headline.dataset.pointerActive = 'false';
-    ['--hero-light-x', '--hero-light-y', '--hero-tilt-x', '--hero-tilt-y']
-      .forEach((property) => headline.style.removeProperty(property));
-  };
   return (
     <section
       id="about"
@@ -71,8 +36,7 @@ export default function Hero({ onExplorePillars }) {
               <p>{content.description}</p>
             </div>
 
-            <h1 ref={headlineRef} id="home-title"
-              onPointerMove={moveHeadlineLight} onPointerLeave={resetHeadlineLight} onPointerCancel={resetHeadlineLight}
+            <h1 id="home-title"
               className={`home-hero-title${signature ? ' home-hero-title-signature' : ''}`}>
               {signature ? signature.slice(1).map((line, index) => (
                 <React.Fragment key={index}>

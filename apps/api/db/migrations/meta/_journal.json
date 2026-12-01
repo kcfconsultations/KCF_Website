@@ -43,6 +43,13 @@
       "when": 1793686640069,
       "tag": "0005_member_tasks_and_points",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796057000000,
+      "tag": "0006_event_recruitment",
+      "breakpoints": true
     }
   ]
 }

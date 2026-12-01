@@ -61,7 +61,7 @@ Coverage includes:
 - owner/editor authorization;
 - draft isolation and optimistic-concurrency conflicts;
 - publish, unpublish, rollback, archive, restore, deletion, and audit history;
-- member and simulator privacy behavior;
+- member privacy behavior;
 - inquiry persistence, deduplication, and rate limiting;
 - outbox leases, retries, permanent failure, retention, and provider IDs;
 - media reference protection;
@@ -102,7 +102,7 @@ is the only external challenge fixture; there is no production authentication
 bypass.
 
 Browser coverage includes content publication, event-action enablement, member
-visibility, simulator evaluation, inquiry management, administrative
+visibility, inquiry management, administrative
 permissions, inline media upload retries, invitation lifecycle, job retry, dedicated login
 routing, validated OAuth return targets, sign-out return preservation, session
 rejection, unsaved-work protection, and mobile overflow.
@@ -173,7 +173,7 @@ controlled accounts and data.
 - Event disabled means no event anchor in desktop navigation, mobile navigation,
   pages, calls to action, or footer.
 - Event enabled uses the configured HTTPS destination.
-- API loss retains safe fallback content while event, inquiry, and simulator
+- API loss retains safe fallback content while event and inquiry
   actions fail closed.
 
 ### Inquiries and jobs

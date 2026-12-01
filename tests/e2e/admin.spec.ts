@@ -174,7 +174,7 @@ test("Content tabs share social links and limit footer and page editors", async 
     page
       .getByRole("navigation", { name: "Content sections" })
       .getByRole("button"),
-  ).toHaveText(["Members", "Teams", "Case studies", "Simulator cases"]);
+  ).toHaveText(["Members", "Teams"]);
   await page.goto("/admin/settings");
   await expect(
     page
@@ -356,9 +356,9 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     page.locator('[data-component="strategic-domains"]'),
   ).toBeVisible();
   await page.getByRole("group", { name: "Domain index", exact: true })
-    .getByRole("button", { name: "Finance" }).click();
+    .getByRole("button", { name: "Event Management" }).click();
   await expect(
-    page.locator('[data-domain-card="project-finance"]'),
+    page.locator('[data-domain-card="event-management"]'),
   ).toHaveAttribute("data-active", "true");
   await expect(
     page.locator('[data-component="strategic-domains"] a[target="_blank"]'),
@@ -381,7 +381,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await page.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
-  await page.goto("/cases");
+  await page.goto("/events");
   await expect(
     page.locator('a[href="https://example.com/new-event"]').first(),
   ).toBeVisible();
@@ -400,12 +400,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
   await expect(
-    page.getByRole("heading", { name: "Coming soon." }),
-  ).toBeVisible();
-  await page.goto("/cases");
-  await page.locator('[data-part="answer-option"]').first().click();
-  await expect(
-    page.getByRole("button", { name: "Proceed to Next Step" }),
+    page.getByRole("heading", { name: "Meet Our Team." }),
   ).toBeVisible();
   await page.goto("/connect");
   await page.getByLabel("Name", { exact: true }).fill("Browser Sender");
@@ -445,7 +440,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await page.goto("/members");
   await expect(page).toHaveURL(/\/members$/);
   await expect(
-    page.getByRole("heading", { name: "Coming soon." }),
+    page.getByRole("heading", { name: "Meet Our Team." }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -455,7 +450,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
   await expect(page.locator('[data-component="rupee-loader"]')).toHaveCount(0);
   await expect(page.locator('[data-component="logo-intro"]')).toHaveCount(0);
   await page.screenshot({
-    path: "test-results/screenshots/members-coming-soon-mobile.png",
+    path: "test-results/screenshots/members-page-mobile.png",
     fullPage: true,
   });
   await page.route("**/api/v1/public/site", (route) => route.abort());
@@ -464,7 +459,7 @@ test("owner publishes content, toggles event DOM, creates a member, and receives
     page.locator('a[href="https://example.com/new-event"]'),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Coming soon." }),
+    page.getByRole("heading", { name: "Meet Our Team." }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -505,16 +500,28 @@ test("multiple editors preserve local work across collapse, navigation, failures
   context,
 }) => {
   await openContent(page, context);
-  for (const category of [
-    "Members",
-    "Teams",
-    "Case studies",
-    "Simulator cases",
+  for (const [slug, name] of [
+    ["multi-team-1", "Multi Team One"],
+    ["multi-team-2", "Multi Team Two"],
   ]) {
+    const created = await page.request.post("/api/v1/admin/content", {
+      headers: { Origin: "http://127.0.0.1:5175" },
+      data: {
+        type: "team",
+        slug,
+        order: 0,
+        enabled: true,
+        payload: { name, description: "Initial team description." },
+      },
+    });
+    expect(created.status()).toBe(201);
+  }
+  await page.reload();
+  for (const category of ["Members", "Teams"]) {
     await page.getByRole("button", { name: category, exact: true }).click();
     await expect(page.locator(".content-entry[open]")).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   const first = page.locator(".content-entry").nth(0);
   const second = page.locator(".content-entry").nth(1);
   await first.locator(":scope > summary").focus();
@@ -524,13 +531,13 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(first.locator(".content-history")).not.toHaveAttribute("open");
   await first
     .getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     })
-    .fill("First independently edited case overview.");
+    .fill("First independently edited team overview.");
   await second
     .getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     })
     .fill("Second unsaved overview must remain intact.");
@@ -538,12 +545,12 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await first.locator(":scope > summary").click();
   await expect(
     first.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
-  ).toHaveValue("First independently edited case overview.");
+  ).toHaveValue("First independently edited team overview.");
+  await page.getByRole("button", { name: "Members", exact: true }).click();
   await page.getByRole("button", { name: "Teams", exact: true }).click();
-  await page.getByRole("button", { name: "Case studies", exact: true }).click();
   await expect(page.locator(".content-entry[open]")).toHaveCount(0);
   await first.locator(":scope > summary").click();
   await second.locator(":scope > summary").click();
@@ -551,7 +558,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(page.getByRole("status")).toContainText("Draft saved");
   await expect(
     second.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
   ).toHaveValue("Second unsaved overview must remain intact.");
@@ -568,7 +575,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(page.getByRole("alert")).toContainText("Temporary test failure");
   await expect(
     second.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
   ).toHaveValue("Second unsaved overview must remain intact.");
@@ -577,7 +584,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
     await page.request.get("/api/v1/admin/content")
   ).json();
   const other = entries.find((entry: { id: string }) => entry.id === secondId);
-  expect(other.payload.overview).not.toBe(
+  expect(other.payload.description).not.toBe(
     "Second unsaved overview must remain intact.",
   );
   const competing = await page.request.put(
@@ -588,7 +595,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
         expectedVersion: other.version,
         order: other.order,
         enabled: other.enabled,
-        payload: { ...other.payload, overview: "Saved by another editor." },
+        payload: { ...other.payload, description: "Saved by another editor." },
       },
     },
   );
@@ -597,7 +604,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
   await expect(page.getByRole("alert")).toContainText("Content changed");
   await expect(
     second.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
   ).toHaveValue("Second unsaved overview must remain intact.");
@@ -607,7 +614,7 @@ test("multiple editors preserve local work across collapse, navigation, failures
     .click();
   await expect(
     second.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
   ).toHaveValue("Second unsaved overview must remain intact.");
@@ -617,16 +624,16 @@ test("multiple editors preserve local work across collapse, navigation, failures
     .click();
   await expect(
     second.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
   ).toHaveValue("Saved by another editor.");
   await expect(
     first.getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     }),
-  ).toHaveValue("First independently edited case overview.");
+  ).toHaveValue("First independently edited team overview.");
   await first.getByRole("button", { name: "Publish saved revision" }).click();
   await expect(page.getByRole("status")).toContainText("published");
   await first.getByRole("button", { name: "Unpublish", exact: true }).click();
@@ -642,6 +649,9 @@ test("multiple editors preserve local work across collapse, navigation, failures
     .click();
   await expect(page.getByRole("status")).toContainText(
     "restored and published",
+  );
+  await db.query(
+    "DELETE FROM content_entries WHERE type='team' AND slug IN ('multi-team-1','multi-team-2')",
   );
 });
 
@@ -761,7 +771,7 @@ test("new panels, shared settings, navigation warnings and narrow layout", async
   });
   await second.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved");
-  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await page.getByRole("button", { name: "Members", exact: true }).click();
   await page.getByRole("button", { name: "Teams", exact: true }).click();
   await expect(page.locator(".content-entry[open]")).toHaveCount(0);
   await page
@@ -846,11 +856,11 @@ test("Content loading retry and editor restrictions", async ({
     .getByRole("navigation", { name: "Admin sections" })
     .getByRole("link", { name: "Content", exact: true })
     .click();
-  await page.getByRole("button", { name: "Case studies", exact: true }).click();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   await page.locator(".content-entry > summary").first().click();
   await page
     .getByRole("textbox", {
-      name: "Executive Overview & Strategic Challenge",
+      name: "Mandate & Focus Description",
       exact: true,
     })
     .fill("Editor update to verify Save draft enables.");

@@ -4,8 +4,6 @@ import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
 const managedTypes = [
   "member",
   "team",
-  "case-study",
-  "simulator-case",
   "radar-hotspot",
   "site-settings",
   "ticker-config",

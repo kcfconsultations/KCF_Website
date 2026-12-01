@@ -40,7 +40,7 @@ All authorization and provider verification occur in the API.
 | `.github/workflows`  | Verification and production deployment automation                                                                    |
 
 Business capabilities use feature cohesion: authentication, content, dashboard,
-health, inquiries, media, administrators, audit, jobs, simulators, tasks, and
+health, inquiries, media, administrators, audit, jobs, tasks, and
 ticker logic live in separate API modules under `apps/api/src/modules/` with a
 uniform `routes` → `service` → `repository` layering. Cross-cutting concerns
 such as HTTP composition (`apps/api/src/http/`), `UnitOfWork` wiring
@@ -227,8 +227,6 @@ and `apps/web/src/features/member-website/tasks`:
 | `pillar`                        | Titles, descriptions, highlights, timeline, order, and visibility                   |
 | `radar-hotspot`                 | Location, label, metric, category, and review state                                 |
 | `marquee-item`                  | Label, emphasis, order, and visibility                                              |
-| `case-page`, `case-study`       | Case-page copy, client context, metrics, tags, impacts, and media                   |
-| `simulator-case`                | Scenario, questions, choices, correct answers, and server-only feedback             |
 | `ticker-config`                 | Enablement, symbol lists, and disclosure text                                       |
 | `member-page`, `team`, `member` | Directory copy, people, teams, skills, media, links, order, and visibility          |
 | `connect-page`                  | Inquiry copy, audiences, contact channels, confirmations, and private recipients    |
@@ -282,7 +280,7 @@ Changes must preserve these boundaries:
    `UnitOfWork`; Drizzle repositories own persistence; integrations own provider
    transport. Routes and services never import SQL or database drivers.
 4. Multi-record business changes and their outbox work commit atomically.
-5. Public payloads exclude simulator answers, notification recipients,
+5. Public payloads exclude notification recipients,
    attribution emails, and administrative metadata.
 6. Scheduled recovery does not depend on a continuously running Node process.
 7. Local verification, Worker dry runs, and provider smoke tests are reported as

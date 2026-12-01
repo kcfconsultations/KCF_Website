@@ -166,14 +166,8 @@ test("revision history preserves writer and publisher emails independently throu
   );
 });
 
-test("all five collection types share an archive, unpublishing from live website", async () => {
-  for (const type of [
-    "member",
-    "team",
-    "case-study",
-    "simulator-case",
-    "radar-hotspot",
-  ]) {
+test("all three collection types share an archive, unpublishing from live website", async () => {
+  for (const type of ["member", "team", "radar-hotspot"]) {
     const payload =
       type === "team"
         ? { name: "Archive team", description: "" }

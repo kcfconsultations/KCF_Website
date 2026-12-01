@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  MEMBERS_COMING_SOON_META,
+  EVENTS_PAGE_META,
   NOT_FOUND_META,
   PRIVACY_POLICY_META,
   TERMS_OF_SERVICE_META,
@@ -21,8 +21,8 @@ export default function RouteSeo() {
 
   useEffect(() => {
     const route =
-      pathname === MEMBERS_COMING_SOON_META.path
-        ? MEMBERS_COMING_SOON_META
+      pathname === EVENTS_PAGE_META.path
+        ? EVENTS_PAGE_META
         : pathname === PRIVACY_POLICY_META.path
           ? PRIVACY_POLICY_META
           : pathname === TERMS_OF_SERVICE_META.path

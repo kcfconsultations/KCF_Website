@@ -62,7 +62,6 @@ src/
     jobs/             (jobs.routes.ts, jobs.service.ts, jobs.repository.ts, jobs.handlers.ts)
     media/            (media.routes.ts, media.service.ts, media.repository.ts)
     settings/         (settings.routes.ts, settings.service.ts; uses content persistence)
-    simulators/       (simulators.routes.ts, simulators.service.ts)
     tasks/            (tasks.routes.ts, services/, repositories/)
     ticker/           (ticker.routes.ts, ticker.service.ts, market-hours.ts)
   integrations/
@@ -141,7 +140,7 @@ The application applies:
 - credentialed CORS;
 - 256 KiB JSON body limits;
 - ETags and CDN cache policy for successful public GETs;
-- database-backed auth, simulator, and inquiry rate limits; and
+- database-backed auth and inquiry rate limits; and
 - safe JSON error mapping (including `HttpError`, `ZodError`, syntax errors, and
   normalized unique-constraint conflicts).
 

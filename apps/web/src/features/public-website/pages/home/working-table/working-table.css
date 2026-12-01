@@ -271,8 +271,8 @@
   color: var(--wt-accent);
 }
 
-/* 03 Creative & Tech */
-.wt-sheet-creative-tech {
+/* 05 Tech */
+.wt-sheet-tech {
   padding: 0 5% 5.5%;
 }
 
@@ -302,7 +302,7 @@
   padding: 1.5% 3%;
 }
 
-.wt-sheet-creative-tech > .wt-sheet-title {
+.wt-sheet-tech > .wt-sheet-title {
   background: var(--wt-accent);
   color: #f5eee2;
   padding: 3.5% 5.5%;
@@ -500,9 +500,14 @@
   stroke-dashoffset: 0;
 }
 
-/* 06 Competition & Workshop */
-.wt-sheet-competition-workshop > .wt-sheet-title {
-  font-size: 1.92cqw;
+/* 06 Creative */
+.wt-creative-swatches {
+  margin-block-start: 7%;
+}
+
+/* 07 Event Management */
+.wt-sheet-event-management > .wt-sheet-title {
+  font-size: 1.95cqw;
 }
 
 .wt-bracket {

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  contentTypes,
   getIstMonthBounds,
   getIstPeriodMonth,
   validateContent,
@@ -171,82 +172,19 @@ export async function seedDemo(db: Database) {
       99,
       "draft",
     );
-    await entry(
-      "case-study",
-      "demo-campus-cafe",
-      {
-        id: "demo-campus-cafe",
-        title: "DEMO — Campus Cafe Strategy",
-        client: "Fictional Cafe",
-        industry: "Training example",
-        metric: "Illustrative outcome only",
-        overview:
-          "Fictional case to test the CMS. No real client engagement or performance claim.",
-        tags: ["DEMO", "Training"],
-        impact: ["Example customer research", "Example menu analysis"],
-        cover: "/kcf-logo.png",
-        needsReview: true,
-      },
-      90,
-      "published",
-      true,
-    );
-    await entry(
-      "simulator-case",
-      "demo-cafe-decision",
-      {
-        id: "demo-cafe-decision",
-        client: "DEMO — Fictional Cafe",
-        industry: "Training example",
-        difficulty: "Beginner",
-        problem:
-          "A fictional cafe has fewer repeat customers. What should the team investigate first?",
-        needsReview: true,
-        steps: [
-          {
-            question: "Which first step best tests the problem?",
-            options: [
-              {
-                text: "Review repeat visits and interview customers",
-                correct: true,
-                feedback: "Start by collecting evidence about the problem.",
-              },
-              {
-                text: "Double all prices immediately",
-                correct: false,
-                feedback:
-                  "A price change without evidence does not diagnose the problem.",
-              },
-            ],
-          },
-          {
-            question: "What should follow the research?",
-            options: [
-              {
-                text: "Test one evidence-based change with a measurable outcome",
-                correct: true,
-                feedback:
-                  "A controlled test helps evaluate whether the change works.",
-              },
-              {
-                text: "Change every process at once",
-                correct: false,
-                feedback:
-                  "Changing everything makes it difficult to identify what helped.",
-              },
-            ],
-          },
-        ],
-      },
-      90,
-    );
     // Draft examples for every existing seeded collection; do not replace live
     // content or interfere with anything a person has already edited.
+    const activeTypes = new Set<string>(contentTypes);
+    const activePageSlugs = new Set(["home", "members", "connect"]);
     const seeded = (
       await c.query(
         "SELECT DISTINCT ON(e.type) e.id,e.type,e.version,r.payload,r.ordering,r.enabled FROM content_entries e JOIN content_revisions r ON r.entry_id=e.id WHERE e.version=1 AND r.version=1 AND r.author='seed' ORDER BY e.type,e.slug",
       )
-    ).rows;
+    ).rows.filter(
+      (row) =>
+        activeTypes.has(row.type) &&
+        (row.type !== "page" || activePageSlugs.has(row.payload?.id)),
+    );
     for (const row of seeded) {
       const payload = { ...row.payload, needsReview: true };
       if (payload.copy)

@@ -72,10 +72,8 @@ Base path: `/api/v1/public`
 | GET    | `/site`                      | Complete safe public snapshot, including referenced ready media |
 | GET    | `/pages/:slug`               | One enabled page definition                                     |
 | GET    | `/pillars`                   | Published pillar entries                                        |
-| GET    | `/cases`                     | Case page, case study, and simulator entries                    |
 | GET    | `/members`                   | Filterable, paginated published member entries                  |
 | GET    | `/ticker`                    | Market data with freshness and disclosure information           |
-| POST   | `/simulators/:slug/evaluate` | Evaluate a published simulator challenge                        |
 | POST   | `/inquiries`                 | Persist a consented, verified contact inquiry                   |
 
 `GET /members` supports:
@@ -88,9 +86,6 @@ Base path: `/api/v1/public`
 | `offset` | Non-negative result offset                           |
 
 Responses contain at most 50 members per page.
-
-Simulator evaluation requires the published revision identity. Correct answers
-and private feedback are never included in ordinary public content payloads.
 
 Inquiry submission uses a request UUID for deduplication and a Turnstile token.
 Persistence succeeds independently of immediate Gmail delivery.
@@ -228,8 +223,7 @@ The browser also retains the last valid public snapshot through transient
 failures. Security-sensitive actions fail closed:
 
 - event links disappear when current enablement cannot be established;
-- inquiry submission reports failure rather than pretending delivery;
-- simulator evaluation requires the API; and
+- inquiry submission reports failure rather than pretending delivery; and
 - administrative data never falls back to a public snapshot.
 
 ## Changing the API

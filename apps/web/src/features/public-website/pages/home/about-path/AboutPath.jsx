@@ -3,8 +3,6 @@ import TitleUnderline from "../../../components/TitleUnderline.jsx";
 import { content } from "./content.js";
 import Stop00Intro from "./stops/Stop00Intro.jsx";
 import Stop01Basics from "./stops/Stop01Basics.jsx";
-import Stop02Example from "./stops/Stop02Example.jsx";
-import Stop03Method from "./stops/Stop03Method.jsx";
 import Stop04Anyone from "./stops/Stop04Anyone.jsx";
 import Stop05Kcf from "./stops/Stop05Kcf.jsx";
 import Stop06Final from "./stops/Stop06Final.jsx";
@@ -60,8 +58,6 @@ export default function AboutPath() {
           </header>
           <Stop00Intro />
           <Stop01Basics />
-          <Stop02Example />
-          <Stop03Method />
           <Stop04Anyone />
           <Stop05Kcf />
           <Stop06Final />

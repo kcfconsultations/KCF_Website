@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { adminPages } from "../src/features/member-website/admin/config/navigation.js";
 import { ADMIN_LOGIN_PATH } from "../src/features/member-website/admin/config/routes.js";
 import {
-  MEMBERS_COMING_SOON_META,
+  EVENTS_PAGE_META,
   PRIVACY_POLICY_META,
   TERMS_OF_SERVICE_META,
 } from "../src/features/public-website/config/site.js";
@@ -20,6 +20,7 @@ import {
 import { renderStaticSeo } from "../src/features/public-website/lib/seo.js";
 import { taskPages } from "../src/features/member-website/tasks/config/navigation.js";
 import { TASKS_LOGIN_PATH } from "../src/features/member-website/tasks/config/routes.js";
+import { eventRouteManifest } from "../src/features/event/event.manifest.js";
 
 const dist = new URL("../dist/", import.meta.url);
 const entries = JSON.parse(
@@ -33,9 +34,8 @@ const contentRoutes = entries
   .filter((e) => e.type === "page" && e.enabled !== false && e.payload.enabled)
   .map((e) => e.payload);
 const routes = [
-  ...contentRoutes.map((route) =>
-    route.path === "/members" ? MEMBERS_COMING_SOON_META : route,
-  ),
+  ...contentRoutes,
+  EVENTS_PAGE_META,
   PRIVACY_POLICY_META,
   TERMS_OF_SERVICE_META,
 ];
@@ -93,7 +93,8 @@ await writeFile(
   new URL("sitemap.xml", dist),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     [
-      ...contentRoutes.filter((route) => route.path !== "/members"),
+      ...contentRoutes,
+      EVENTS_PAGE_META,
       PRIVACY_POLICY_META,
       TERMS_OF_SERVICE_META,
     ]
@@ -139,6 +140,34 @@ await Promise.all(
     (route) => writeFile(new URL(route + ".html", tasksDirectory), tasksHtml),
   ),
 );
+
+const eventTitle = escape(eventRouteManifest.title || "KCF Event");
+const eventDescription = escape(
+  eventRouteManifest.description ||
+    "Katalyst Consulting Forum (KCF KIIT) event page.",
+);
+const eventRobots = escape(eventRouteManifest.robots || "noindex, nofollow");
+const eventHtml = baseHtml.replace(
+  seoBlock,
+  `<title>${eventTitle}</title><meta name="description" content="${eventDescription}" /><meta name="robots" content="${eventRobots}" />`,
+);
+await writeFile(new URL("event.html", dist), eventHtml);
+const eventSubroutes = Array.isArray(eventRouteManifest.subroutes)
+  ? eventRouteManifest.subroutes
+      .map((route) => String(route).replace(/^\/+|\/+$/g, ""))
+      .filter(Boolean)
+  : [];
+if (eventSubroutes.length > 0) {
+  const eventDirectory = new URL("event/", dist);
+  await mkdir(eventDirectory, { recursive: true });
+  await Promise.all(
+    eventSubroutes.map(async (route) => {
+      const target = new URL(route + ".html", eventDirectory);
+      await mkdir(new URL(".", target), { recursive: true });
+      await writeFile(target, eventHtml);
+    }),
+  );
+}
 
 await writeFile(
   new URL("404.html", dist),

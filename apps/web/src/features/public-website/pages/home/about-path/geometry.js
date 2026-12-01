@@ -11,21 +11,21 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
   const heights =
     measurements.heights ||
     (narrow
-      ? [260, 490, 540, 940, 460, mobile ? 680 : 1080, mobile ? 300 : 520]
-      : [190, 440, 510, 580, 280, 450, 400]);
-  const minima = [!mobile ? 0.9 : 0.65, 1.5, 2.4, 3.4, 5.35, 6, 7.3];
+      ? [260, 490, 460, mobile ? 680 : 1080, mobile ? 300 : 520]
+      : [190, 440, 280, 450, 400]);
+  const minima = [!mobile ? 0.9 : 0.65, 1.5, 2.6, 3.35, 4.65];
   const stops = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     const y = i
       ? Math.max(
           minima[i] * V,
           stops[i - 1].y +
             stops[i - 1].height +
-            V * (i === 3 ? 0.6 : mobile && i === 6 ? 0.24 : 0.42),
+            V * (mobile && i === 4 ? 0.24 : 0.42),
         )
       : minima[0] * V;
     const x =
-      mobile && i === 6
+      mobile && i === 4
         ? 24
         : narrow
           ? mobile
@@ -33,7 +33,7 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
             : W * 0.2
           : i === 1
             ? W * 0.57
-            : i === 0 || i === 2 || i === 4
+            : i === 0 || i === 2
               ? W * 0.05
               : W * 0.06;
     stops.push({
@@ -41,11 +41,11 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
       y,
       height: heights[i],
       width:
-        mobile && i === 6
+        mobile && i === 4
           ? W - 48
           : narrow
             ? W - x - 16
-            : [0, 2, 4].includes(i)
+            : [0, 2].includes(i)
               ? W * 0.39
               : i === 1
                 ? W * 0.38
@@ -57,26 +57,18 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
     origin,
     { x: narrow ? railX : W * 0.5, y: stops[0].y + heights[0] * 0.5 },
     { x: narrow ? railX : W * 0.53, y: stops[1].y + heights[1] * 0.5 },
-    {
-      x: narrow ? railX : W * 0.47,
-      y: stops[2].y + Math.min(heights[2] * 0.5, V * 0.55),
-    },
-    { x: railX, y: stops[3].y - V * 0.15 },
+    { x: railX, y: stops[2].y - V * 0.15 },
+    { x: railX, y: stops[2].y + heights[2] * 0.5 },
     { x: railX, y: stops[3].y + heights[3] + 20 },
-    { x: railX, y: stops[4].y + heights[4] * 0.5 },
-    { x: railX, y: stops[5].y + heights[5] + 20 },
     {
       x: narrow ? W * 0.5 : railX,
-      y: stops[6].y + (mobile ? Math.min(115, V * 0.16) : Math.min(140, V * 0.22)),
+      y: stops[4].y + (mobile ? Math.min(115, V * 0.16) : Math.min(140, V * 0.22)),
     },
   ];
   const focusY = nodes.map((node) => node.y);
-  // Stop on the complete example, rather than overshooting towards its chart.
-  // Taller content starts below the fixed navbar and continues through the exit.
-  focusY[3] = stops[2].y + (heights[2] <= V ? heights[2] * 0.5 : V * 0.5 - 24);
   // Final camera centres the complete composition, rather than the decorative ring.
-  focusY[8] = Math.max(nodes[8].y, stops[6].y + heights[6] * 0.5);
-  const H = Math.max(V * 8.35, stops[6].y + heights[6] + V * 0.25);
+  focusY[6] = Math.max(nodes[6].y, stops[4].y + heights[4] * 0.5);
+  const H = Math.max(V * 5.7, stops[4].y + heights[4] + V * 0.25);
   const radius = mobile
     ? Math.min(V * 0.17, W * 0.34)
     : Math.min(V * (narrow ? 0.14 : 0.2), W * 0.16);
@@ -89,31 +81,19 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
           y: stops[stopIndex].y + measured.y,
         };
       const stop = stops[stopIndex];
-      const columns = narrow ? 1 : stopIndex === 5 && width >= 1200 ? 4 : 2;
-      const topOffset = mobile && stopIndex === 5 ? 80 : 120;
-      const rowStep = mobile && stopIndex === 5 ? 145 : narrow ? 230 : 200;
+      const columns = narrow ? 1 : stopIndex === 3 && width >= 1200 ? 4 : 2;
+      const topOffset = mobile && stopIndex === 3 ? 80 : 120;
+      const rowStep = mobile && stopIndex === 3 ? 145 : narrow ? 230 : 200;
       return {
         x: stop.x + stop.width * (((i % columns) + 0.5) / columns),
         y: stop.y + topOffset + Math.floor(i / columns) * rowStep,
       };
     });
-  const methodPads = cardPads(3, 4);
   const readingBeats = Object.fromEntries(
-    [
-      [4, 3],
-      [6, 5],
-    ].map(([index, stopIndex]) => {
-      const methodSpan =
-        measurements.cards?.[3]?.at(-1)
-          ? measurements.cards[3].at(-1).y +
-            measurements.cards[3].at(-1).height
-          : heights[3] * 0.75;
-      const span = mobile && stopIndex === 3 ? methodSpan : heights[stopIndex];
+    [[4, 3]].map(([index, stopIndex]) => {
+      const span = heights[stopIndex];
       const focusOffset = mobile
-        ? Math.min(
-            stopIndex === 3 ? span * 0.5 - 12 : span * 0.5,
-            V * 0.5 - 16,
-          )
+        ? Math.min(span * 0.5, V * 0.5 - 16)
         : Math.min(heights[stopIndex] * 0.5, V * 0.5 - 20);
       const centre = measurements.readingCentres?.[index] || {
         y: 120 + (span - 160) * 0.5,
@@ -131,18 +111,8 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
       ];
     }),
   );
-  const pillarPads = cardPads(5, 4);
-  const branches = methodPads.map((pad) =>
-    chamfer(
-      narrow
-        ? [{ x: railX, y: pad.y - 12 }, { x: pad.x - 12, y: pad.y - 12 }, pad]
-        : [nodes[4], { x: pad.x, y: nodes[4].y }, pad],
-    ),
-  );
-  const merges = methodPads.map((pad) =>
-    chamfer([pad, { x: pad.x, y: nodes[5].y }, nodes[5]]),
-  );
-  const kcfSplit = { x: railX, y: stops[5].y - 32 };
+  const pillarPads = cardPads(3, 4);
+  const kcfSplit = { x: railX, y: stops[3].y - 32 };
   const trackJunctions = pillarPads.map((pad) =>
     narrow ? pad.y - 12 : kcfSplit.y,
   );
@@ -153,7 +123,7 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
         : [kcfSplit, { x: pad.x, y: kcfSplit.y }, pad],
     ),
   );
-  const ring = { ...nodes[8], radius };
+  const ring = { ...nodes[6], radius };
   const converges = mobile
     ? []
     : pillarPads.map((pad, i) => {
@@ -164,20 +134,20 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
         };
         return chamfer([
           pad,
-          { x: pad.x, y: nodes[7].y },
-          { x: target.x, y: nodes[7].y },
+          { x: pad.x, y: nodes[5].y },
+          { x: target.x, y: nodes[5].y },
           target,
         ]);
       });
   const phaseA = `M${origin.x},${origin.y} ${nodes
-    .slice(1, 4)
+    .slice(1, 3)
     .map(
       (node, i) =>
         `C${nodes[i].x + W * 0.06},${lerp(nodes[i].y, node.y, 0.4)} ${node.x - W * 0.06},${lerp(nodes[i].y, node.y, 0.65)} ${node.x},${node.y}`,
     )
     .join(" ")}`;
   const circuit = nodes
-    .slice(3)
+    .slice(2)
     .map((point, i, points) =>
       i
         ? chamfer([
@@ -199,23 +169,23 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
   });
   const slot = measurements.bulbSlot;
   const bulbHeight = narrow
-    ? slot?.height || Math.min(347, (stops[4].width * 4) / 3)
+    ? slot?.height || Math.min(347, (stops[2].width * 4) / 3)
     : Math.min(450, V * 0.6);
   const bulb = {
     width: (bulbHeight * BULB_VIEWBOX.width) / BULB_VIEWBOX.height,
     height: bulbHeight,
     x: narrow
-      ? stops[4].x + (slot?.x ?? (stops[4].width - bulbHeight * 0.75) / 2)
+      ? stops[2].x + (slot?.x ?? (stops[2].width - bulbHeight * 0.75) / 2)
       : W * 0.65,
     y: narrow
-      ? stops[4].y + (slot?.y ?? heights[4] - bulbHeight)
-      : stops[4].y + (heights[4] - bulbHeight) / 2,
+      ? stops[2].y + (slot?.y ?? heights[2] - bulbHeight)
+      : stops[2].y + (heights[2] - bulbHeight) / 2,
   };
   const scale = bulbHeight / BULB_VIEWBOX.height;
   const terminal = { x: bulb.x + 150 * scale, y: bulb.y + 30 * scale };
   bulb.feed = chamfer([
-    nodes[6],
-    { x: railX + 24, y: nodes[6].y },
+    nodes[4],
+    { x: railX + 24, y: nodes[4].y },
     { x: railX + 24, y: bulb.y + 18 * scale },
     { x: terminal.x, y: bulb.y + 18 * scale },
     terminal,
@@ -231,13 +201,10 @@ export function buildLayout(width, height, breakpoint, measurements = {}) {
     focusY,
     phaseA,
     circuit,
-    branches,
-    merges,
     tracks,
     trackJunctions,
     converges,
     ring,
-    methodPads,
     readingBeats,
     pillarPads,
     problems,
@@ -266,8 +233,8 @@ export function chamfer(points) {
 }
 
 export function sparkAt(frame, layout) {
-  const index = Math.min(frame.index, 7);
-  const t = frame.index === 8 ? 1 : frame.index + 1 - index > 1 ? 1 : frame.t;
+  const index = Math.min(frame.index, 5);
+  const t = frame.index === 6 ? 1 : frame.index + 1 - index > 1 ? 1 : frame.t;
   const u = frame.readingBeat?.travelProgress ?? travel(index, t);
   const a = layout.nodes[index],
     b = layout.nodes[index + 1];

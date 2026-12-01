@@ -122,7 +122,7 @@ traffic and provider limits rather than inventing them in application code.
 6. Roll back application code only if the database schema is compatible.
 
 Public fallback content may continue rendering, but event actions, inquiries,
-simulator evaluation, authentication, and administration should be considered
+authentication, and administration should be considered
 degraded.
 
 ### Jobs are accumulating

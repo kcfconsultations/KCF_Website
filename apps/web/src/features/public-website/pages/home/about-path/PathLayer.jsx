@@ -69,7 +69,7 @@ export default function PathLayer({ layout }) {
       />
       <g className="ap-constellation">
         {Array.from(
-          { length: Math.min(200, Math.ceil((nodes[3].y - nodes[0].y) / 16)) },
+          { length: Math.min(200, Math.ceil((nodes[2].y - nodes[0].y) / 16)) },
           (_, i) => (
             <circle
               data-dot={i}
@@ -89,7 +89,7 @@ export default function PathLayer({ layout }) {
             />
           ))}
         </g>
-        {nodes.slice(1, 4).map((node, i) => (
+        {nodes.slice(1, 3).map((node, i) => (
           <g
             data-ember-node={i}
             key={i}
@@ -115,12 +115,6 @@ export default function PathLayer({ layout }) {
       </g>
       <g className="ap-circuit">
         <Trace d={layout.circuit} kind="main" />
-        {layout.branches.map((d, i) => (
-          <Trace d={d} kind="branch" index={i} key={`b${i}`} />
-        ))}
-        {layout.merges.map((d, i) => (
-          <Trace d={d} kind="merge" index={i} key={`m${i}`} />
-        ))}
         {layout.tracks.map((d, i) => (
           <Trace d={d} kind="track" index={i} key={`t${i}`} />
         ))}
@@ -137,66 +131,25 @@ export default function PathLayer({ layout }) {
           />
           <IdeaBulb placement={layout.bulb} />
         </g>
-        {["branch", "track"].flatMap((kind) =>
-          [0, 1, 2, 3].map((i) => (
-            <circle
-              data-branch-spark={kind}
-              data-index={i}
-              r="3"
-              className="ap-branch-spark"
-              key={`${kind}-${i}`}
-            />
-          )),
-        )}
-        {[...nodes.slice(4), ...layout.methodPads, ...layout.pillarPads].map(
-          (node, i) => (
-            <circle
-              className="ap-pad"
-              data-pad-y={node.y}
-              cx={node.x}
-              cy={node.y}
-              r="6"
-              key={i}
-            />
-          ),
-        )}
-        {nodes
-          .slice(3)
-          .flatMap((node, i) =>
-            [0, 1].map((j) => (
-              <circle
-                className="ap-via"
-                cx={node.x + 12 + j * 8}
-                cy={node.y + 26 + i * 3}
-                r="3"
-                key={`${i}-${j}`}
-              />
-            )),
-          )}
-      </g>
-      <g className="ap-silkscreen">
-        <text
-          x={nodes[4].x - 20}
-          y={nodes[4].y - 30}
-          textAnchor={layout.narrow ? "middle" : "end"}
-          transform={
-            layout.narrow
-              ? `rotate(-90 ${nodes[4].x - 20} ${nodes[4].y - 30})`
-              : undefined
-          }
-          data-part="structure-label"
-        >
-          Structure
-        </text>
-        <text x={nodes[4].x + 20} y={nodes[4].y - 30}>
-          Issue tree
-        </text>
-        <text x={nodes[7].x + 20} y={layout.stops[5].y - 50}>
-          BUS ×4
-        </text>
-        <text x={ring.x + ring.radius + 10} y={ring.y}>
-          OUT
-        </text>
+        {[0, 1, 2, 3].map((i) => (
+          <circle
+            data-branch-spark="track"
+            data-index={i}
+            r="3"
+            className="ap-branch-spark"
+            key={`track-${i}`}
+          />
+        ))}
+        {[...nodes.slice(3), ...layout.pillarPads].map((node, i) => (
+          <circle
+            className="ap-pad"
+            data-pad-y={node.y}
+            cx={node.x}
+            cy={node.y}
+            r="6"
+            key={i}
+          />
+        ))}
       </g>
       <g data-part="ring" className="ap-ring">
         <circle

@@ -17,7 +17,7 @@ const istMonthNameFormatter = new Intl.DateTimeFormat("en-IN", {
 });
 
 export function formatIstDateTime(iso) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return String(iso);
   return `${istDateTimeFormatter.format(date)} IST`;
@@ -25,7 +25,7 @@ export function formatIstDateTime(iso) {
 
 export function formatIstMonthLabel(periodMonth) {
   if (!periodMonth || !/^\d{4}-\d{2}$/.test(periodMonth))
-    return periodMonth || "—";
+    return periodMonth || "-";
   const date = new Date(`${periodMonth}-01T00:00:00+05:30`);
   if (Number.isNaN(date.getTime())) return periodMonth;
   return istMonthNameFormatter.format(date);

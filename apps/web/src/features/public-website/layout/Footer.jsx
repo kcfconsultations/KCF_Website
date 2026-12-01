@@ -1,11 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSite, useEntries, EventAction } from '../content/ContentProvider.jsx';
+import { EVENTS_PAGE_META } from '../config/site.js';
 import { socialLinks } from '../lib/social-links.js';
 
 export default function Footer() {
   const site = useSite();
   const pages = useEntries('page');
+  const enabledPages = pages.filter((p) => p.enabled);
+  const explorePages = enabledPages.some((p) => p.path === EVENTS_PAGE_META.path)
+    ? enabledPages
+    : [
+        ...enabledPages.slice(0, Math.min(1, enabledPages.length)),
+        { ...EVENTS_PAGE_META, enabled: true },
+        ...enabledPages.slice(Math.min(1, enabledPages.length)),
+      ];
 
   const contactValue = (contact) => {
     if (!contact.url) {
@@ -62,9 +71,7 @@ export default function Footer() {
           <nav aria-label={site.copy?.footerExplore || "Explore"}>
             <h2 className="text-white font-bold mb-4">{site.copy?.footerExplore || "Explore"}</h2>
             <ul className="space-y-3">
-              {pages
-                .filter((p) => p.enabled)
-                .map((p) => (
+              {explorePages.map((p) => (
                   <li key={p.id}>
                     <Link to={p.path} className="hover:text-white transition-colors">
                       {p.label}
@@ -129,8 +136,24 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-zinc-900 px-6 py-6 text-center text-xs public-label text-zinc-500">
-        © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
+      <div className="border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-xs public-label text-zinc-500">
+          <span>
+            © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
+          </span>
+          <div className="flex items-center gap-4 shrink-0">
+            <img
+              src="/kiit-logo.png"
+              alt="KIIT - Kalinga Institute of Industrial Technology"
+              className="h-8 w-auto object-contain"
+            />
+            <img
+              src="/ksac-logo.png"
+              alt="KSAC"
+              className="h-9 w-auto object-contain"
+            />
+          </div>
+        </div>
       </div>
     </footer>
   );

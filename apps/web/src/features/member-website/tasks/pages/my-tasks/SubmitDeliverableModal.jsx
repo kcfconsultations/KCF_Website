@@ -76,7 +76,7 @@ export default function SubmitDeliverableModal({
         result.status === "completed"
           ? `Task completed! ${result.awarded_points} points were allocated immediately.`
           : result.late_fallback
-            ? "Submitted after deadline — routed to coordinator evaluation."
+            ? "Submitted after deadline; routed to coordinator evaluation."
             : "Deliverable submitted and waiting for evaluation.",
         result.status === "completed"
           ? "Task completed"
@@ -124,7 +124,7 @@ export default function SubmitDeliverableModal({
                 <div>
                   <strong>
                     {assignment.auto_award_points && submittingPastDeadline
-                      ? "Late submission — routed to evaluation"
+                      ? "Late submission: routed to evaluation"
                       : `Evaluatory review (up to ${assignment.max_points} pts)`}
                   </strong>
                   <p>

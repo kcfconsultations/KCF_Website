@@ -1,7 +1,7 @@
 import { api } from "../../../../shared/api/client.js";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Mail, Send, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Mail, Send } from "lucide-react";
 import { useContent, useSite } from "../../content/ContentProvider.jsx";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 import { socialLinks } from "../../lib/social-links.js";
@@ -265,7 +265,6 @@ export default function ConnectPage() {
           </button>
 
           <div className="flex items-center gap-2 text-xs public-label text-zinc-500">
-            <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" aria-hidden="true" />
             <span>Transmitted under strict organizational confidentiality.</span>
           </div>
 

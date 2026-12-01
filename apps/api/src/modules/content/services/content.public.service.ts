@@ -1,4 +1,5 @@
 import {
+  contentTypes,
   publicPayload,
   type ContentType,
   type PublicContentEntry,
@@ -14,6 +15,9 @@ import type { Actor } from "../../auth/auth.types.js";
 import { requireOwner } from "../../auth/authorization.js";
 import type { PublishedContentRecord } from "../repositories/content.repository.js";
 
+const activeContentTypes = new Set<string>(contentTypes);
+const activePageSlugs = new Set(["home", "members", "connect"]);
+
 export async function published(
   store: ScopeInput,
   type?: string,
@@ -26,7 +30,12 @@ export async function publicEntries<T extends ContentType = ContentType>(
   type?: T,
 ): Promise<PublicContentEntry<T>[]> {
   return (await published(store, type))
-    .filter((r) => r.enabled)
+    .filter(
+      (r) =>
+        r.enabled &&
+        activeContentTypes.has(r.type) &&
+        (r.type !== "page" || activePageSlugs.has(r.slug)),
+    )
     .map((r) => ({
       ...r,
       payload: publicPayload(r.type, r.payload),
@@ -73,13 +82,6 @@ export async function getPublicPageBySlug(store: ScopeInput, slug: string) {
   );
   if (!entry) throw notFound("Page not found");
   return entry;
-}
-
-export async function getPublicCasesBundle(store: ScopeInput) {
-  const entries = (await publicEntries(store)).filter((e) =>
-    ["case-study", "simulator-case", "case-page"].includes(e.type),
-  );
-  return { entries };
 }
 
 export async function searchPublicMembers(
