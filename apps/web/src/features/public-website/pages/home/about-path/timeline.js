@@ -2,13 +2,11 @@ import { clamp, lerp, ease, smoothstep } from "./progress.js";
 import { READING_BEAT, getReadingBeat } from "./reading-beat.js";
 export { clamp, lerp, ease, smoothstep } from "./progress.js";
 export const travel = (index, t) =>
-  [0, 1, 2, 5, 7].includes(index) ? ease(clamp(t / 0.4)) : ease(t);
+  [0, 1, 3, 5].includes(index) ? ease(clamp(t / 0.4)) : ease(t);
 export const segments = [
   ["s00-intro", 50],
   ["s01-basics", 80],
-  ["s02-example", 70],
   ["snap", 45],
-  ["s03-method", 110 + READING_BEAT.extraBudget],
   ["s04-anyone", 60],
   ["s05-kcf", 100 + READING_BEAT.extraBudget],
   ["s06-final", 60],
@@ -35,15 +33,15 @@ export function getFrame(progress, layout) {
     elapsed = next;
   }
   const readingBeat =
-    index === 4 || index === 6
+    index === 4
       ? getReadingBeat(t, layout?.readingBeats?.[index]?.pivot)
       : null;
   const position =
-    index === 8 ? 8 : index + (readingBeat?.travelProgress ?? travel(index, t));
-  const points = layout?.focusY || [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    index === 6 ? 6 : index + (readingBeat?.travelProgress ?? travel(index, t));
+  const points = layout?.focusY || [0, 1, 2, 3, 4, 5, 6];
   let focus = lerp(
-    points[Math.min(index, 8)],
-    points[Math.min(index + 1, 8)],
+    points[Math.min(index, 6)],
+    points[Math.min(index + 1, 6)],
     travel(index, t),
   );
   if (readingBeat) {
@@ -63,16 +61,12 @@ export function getFrame(progress, layout) {
     index,
     t,
     readingBeat,
-    pathProgressA: clamp(position / 3),
-    pathProgressB: clamp((position - 3) / 5),
+    pathProgressA: clamp(position / 2),
+    pathProgressB: clamp((position - 2) / 4),
     branchProgress:
-      index === 4 || index === 6
-        ? smoothstep(0.05, 0.35, t)
-        : index > 6
-          ? 1
-          : 0,
+      index === 4 ? smoothstep(0.05, 0.35, t) : index > 4 ? 1 : 0,
     camY,
     focusY: focus,
-    snap: clamp(position - 3),
+    snap: clamp(position - 2),
   };
 }

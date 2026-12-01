@@ -22,51 +22,6 @@ export const content = {
     footer: ["In one line: ", ["solving real problems, with structure."]],
     problems: ["Sales dropping", "Risky new market", "Money leaking"],
   },
-  example: {
-    narrator: [
-      "Picture this: ",
-      ["the campus canteen is empty after 5 PM."],
-      " Prices? Menu? Everyone at the night canteen? A consultant doesn't guess. ",
-      ["They find out."],
-    ],
-    title: "Campus canteen",
-    chartLabel: "Hypothetical chart: canteen footfall drops sharply after 5 PM",
-    times: ["12 PM", "2 PM", "4 PM", "6 PM", "8 PM"],
-    values: [60, 85, 70, 25, 15],
-    questions: ["Prices?", "Menu?", "Timing?", "Night canteen?"],
-  },
-  method: {
-    label: "Stop 02 · The method",
-    title: "How a consultant thinks",
-    steps: [
-      {
-        title: "Define",
-        body: 'Nail the exact question. "Why did evening sales drop 40%?" beats "Fix the canteen."',
-      },
-      {
-        title: "Break it down",
-        body: "Split the big problem into smaller pieces so nothing slips through.",
-      },
-      {
-        title: "Find the facts",
-        body: "Survey people, crunch numbers, ask the staff. Let data kill bad guesses.",
-      },
-      {
-        title: "Recommend",
-        body: "Turn it all into one clear story: what to do, why, and what changes.",
-      },
-    ],
-    skills: [
-      "Structured thinking",
-      "Market sizing",
-      "Data & Excel",
-      "Slides that speak",
-      "Confident speaking",
-      "Teamwork",
-    ],
-    caption:
-      "Same four steps, whether it's a canteen or a company worth crores.",
-  },
   anyone: {
     narrator: [
       "Not a business student? ",
@@ -89,7 +44,7 @@ export const content = {
     ],
   },
   kcf: {
-    label: "Stop 03 · How we do it",
+    label: "Stop 02 · How we do it",
     title: "Four tracks, one forum",
     pillars: [
       {
@@ -116,7 +71,7 @@ export const content = {
     ],
   },
   final: {
-    title: "Start of yours",
+    title: "The Next Move",
     narrator: [
       "That's the whole road. ",
       ["The next step is yours."],

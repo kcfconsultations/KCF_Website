@@ -862,11 +862,6 @@ h1, h2, h3, h4, h5, h6 {
   will-change: opacity, transform;
 }
 
-.animate-fic-intro {
-  animation: ficEntrance 1s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
-  will-change: opacity, transform;
-}
-
 /* ==========================================================================
    Connect Page Landing Entrance Animations
    ========================================================================== */
@@ -908,7 +903,7 @@ h1, h2, h3, h4, h5, h6 {
   .animate-marquee, .animate-spin-slow, .animate-spin-reverse-slow,
   .animate-spin-fast-pulse, .glow-red-pulse,
   .animate-members-heading, .animate-letter-load-base, .animate-letter-load-accent,
-  .animate-underline-expand, .animate-quote-intro, .animate-fic-intro,
+  .animate-underline-expand, .animate-quote-intro,
   .animate-connect-left, .animate-connect-form {
     transition: none !important;
     animation: none !important;

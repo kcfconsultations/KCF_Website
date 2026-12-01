@@ -5,6 +5,7 @@ import { adminPages } from "../../apps/web/src/features/member-website/admin/con
 import { ADMIN_LOGIN_PATH } from "../../apps/web/src/features/member-website/admin/config/routes.js";
 import { taskPages } from "../../apps/web/src/features/member-website/tasks/config/navigation.js";
 import { TASKS_LOGIN_PATH } from "../../apps/web/src/features/member-website/tasks/config/routes.js";
+import { eventRouteManifest } from "../../apps/web/src/features/event/event.manifest.js";
 const read = (name) =>
   readFile(new URL("../../apps/web/dist/" + name, import.meta.url), "utf8");
 test("built routes contain canonical metadata, sitemap entries and safe JSON-LD", async () => {
@@ -32,12 +33,6 @@ test("built routes contain canonical metadata, sitemap entries and safe JSON-LD"
       continue;
     }
     const html = await read(name);
-    if (page.path === "/members") {
-      assert.match(html, /<title>Members Coming Soon \| KCF KIIT<\/title>/);
-      assert.match(html, /name="robots" content="noindex, follow"/);
-      assert.ok(!sitemap.includes(escape(url) + "</loc>"));
-      continue;
-    }
     assert.ok(html.includes("<title>" + escape(page.title) + "</title>"));
     assert.ok(html.includes('rel="canonical" href="' + escape(url) + '"'));
     assert.ok(sitemap.includes(escape(url) + "</loc>"));
@@ -66,6 +61,12 @@ test("admin and task workspace static fallbacks preserve public 404 and security
   for (const route of Object.keys(taskPages))
     assert.match(await read(`tasks/${route}.html`), /noindex, nofollow/);
 
+  assert.match(await read("event.html"), /<title>/);
+  for (const subroute of eventRouteManifest.subroutes || []) {
+    const clean = String(subroute).replace(/^\/+|\/+$/g, "");
+    if (clean) assert.match(await read(`event/${clean}.html`), /<title>/);
+  }
+
   const robots = await read("robots.txt");
   assert.match(robots, /Disallow: \/admin/);
   assert.match(robots, /Disallow: \/tasks/);
@@ -76,7 +77,7 @@ test("admin and task workspace static fallbacks preserve public 404 and security
   assert.match(headers, /Content-Security-Policy:/);
   assert.match(headers, /frame-ancestors 'none'/);
 });
-test("public bundle and snapshot exclude private simulator answers and recipients", async () => {
+test("public bundle and snapshot exclude private recipients", async () => {
   const entries = JSON.parse(
     await readFile(
       new URL("../../.cache/published-seed.json", import.meta.url),
@@ -85,12 +86,6 @@ test("public bundle and snapshot exclude private simulator answers and recipient
   );
   assert.ok(entries.some((e) => e.type === "home"));
   for (const entry of entries) {
-    if (entry.type === "simulator-case")
-      for (const step of entry.payload.steps)
-        for (const option of step.options) {
-          assert.equal("correct" in option, false);
-          assert.equal("feedback" in option, false);
-        }
     if (entry.type === "connect-page")
       assert.equal("notificationRecipients" in entry.payload, false);
   }
@@ -100,15 +95,20 @@ test("public bundle and snapshot exclude private simulator answers and recipient
       "utf8",
     ),
   );
-  const secretFeedback = seed.find((e) => e.type === "simulator-case").payload
-    .steps[0].options[0].feedback;
+  const privateRecipients = seed.find((e) => e.type === "connect-page").payload
+    .notificationRecipients;
+  assert.ok(Array.isArray(privateRecipients) && privateRecipients.length > 0);
+  await assert.rejects(() => read("cases.html"), { code: "ENOENT" });
+  assert.match(await read("events.html"), /Events &amp; Live Registrations \| KCF KIIT/);
   for (const name of await readdir(
     new URL("../../apps/web/dist/assets/", import.meta.url),
   )) {
-    if (name.endsWith(".js"))
+    if (name.endsWith(".js")) {
+      const bundle = await read("assets/" + name);
       assert.ok(
-        !(await read("assets/" + name)).includes(secretFeedback),
-        "Private feedback must not ship in browser JS",
+        !bundle.includes("simulator-case") && !bundle.includes("case-simulator"),
+        "Removed Cases/simulator code must not ship in browser JS",
       );
+    }
   }
 });

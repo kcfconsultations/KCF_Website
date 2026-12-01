@@ -1,0 +1,559 @@
+/* Isolated Event Microsite Styles — strictly scoped under .kcf-event.
+ * Matches KCF's flagship dark obsidian glass aesthetic (Hero.jsx, CallToAction.jsx,
+ * Navbar.jsx, public-typography.css, and docs/color-palette-architecture.md).
+ */
+
+.kcf-event {
+  --ev-canvas: #0D0D0D;
+  --ev-surface: #242424;
+  --ev-elevated: #2A2A2A;
+  --ev-ink: #F0EDE5;
+  --ev-secondary: #F0EDE5;
+  --ev-muted: #777777;
+  --ev-subtle: #777777;
+  --ev-line: rgba(240, 237, 229, 0.09);
+  --ev-line-strong: rgba(240, 237, 229, 0.16);
+  --ev-accent: #ED2338;
+  --ev-action: #C81A2C;
+  --ev-action-hover: #A81423;
+  --ev-link: #ED2338;
+  --ev-tint: rgba(237, 35, 56, 0.14);
+  --ev-accent-border: rgba(237, 35, 56, 0.48);
+  --ev-success-bg: rgba(22, 101, 52, 0.2);
+  --ev-success-ink: #4ade80;
+  --ev-success-border: rgba(74, 222, 128, 0.35);
+  --ev-danger-bg: rgba(237, 35, 56, 0.14);
+  --ev-font-main-heading: 'Oswald', 'Arial Narrow', sans-serif;
+  --ev-font-heading: 'Barlow Condensed', 'Oswald', sans-serif;
+  --ev-font-body: 'Inter', 'Segoe UI', sans-serif;
+  --ev-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  min-height: 100dvh;
+  background-color: var(--ev-canvas);
+  color: var(--ev-ink);
+  font-family: var(--ev-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  font-kerning: normal;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.kcf-event :where(h1, h2) {
+  font-family: var(--ev-font-main-heading);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.kcf-event :where(h3, h4, h5, h6),
+.kcf-event .ev-heading-font {
+  font-family: var(--ev-font-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.kcf-event p {
+  font-size: max(0.9375rem, 1em);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.kcf-event :where(button, input, textarea, select) {
+  font-family: var(--ev-font-body);
+}
+
+.kcf-event :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ev-link);
+  outline-offset: 3px;
+}
+
+.kcf-event .ev-mono {
+  font-family: var(--ev-font-mono);
+}
+
+/* Visually hidden utility for screen-reader live regions */
+.kcf-event .ev-sr-only:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Clean Static Hero Title — scales cleanly with both vw and svh to stay within 1 frame */
+.kcf-event .ev-hero-title {
+  margin: 0;
+  font-family: var(--ev-font-main-heading);
+  font-size: clamp(3.25rem, min(7.2vw, 11.4svh), 6.75rem);
+  line-height: 0.92;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ev-ink);
+  text-wrap: initial;
+}
+
+.kcf-event .ev-hero-line {
+  display: block;
+}
+
+.kcf-event .ev-hero-emphasis {
+  color: var(--ev-accent);
+}
+
+/* Soft edge dissolve so the mask sits directly on the main background with no box border */
+.kcf-event .ev-mask-blend {
+  -webkit-mask-image: radial-gradient(
+    ellipse 76% 80% at 50% 46%,
+    #000 58%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 76% 80% at 50% 46%,
+    #000 58%,
+    transparent 100%
+  );
+}
+
+/* Subtle protocol dot pulse (well below WCAG 2.3.1 3-flashes/sec limit) */
+@keyframes kcf-event-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-protocol-dot {
+    animation: kcf-event-pulse-dot 2.4s ease-in-out infinite;
+  }
+}
+
+/* Slanted Cardinal Red Marquee Ribbon */
+@keyframes kcf-event-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.kcf-event .ev-marquee-stage {
+  position: relative;
+  overflow-x: clip;
+  padding: 1.75rem 0;
+}
+
+.kcf-event .ev-marquee-ribbon {
+  width: 106%;
+  margin-left: -3%;
+  transform: rotate(-1.55deg);
+  background: linear-gradient(90deg, #C81A2C 0%, #ED2338 50%, #C81A2C 100%);
+  border-top: 1px solid rgba(240, 237, 229, 0.22);
+  border-bottom: 1px solid rgba(168, 20, 35, 0.75);
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.65),
+    0 0 36px -8px rgba(237, 35, 56, 0.45);
+}
+
+.kcf-event .ev-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-marquee-track {
+    animation: kcf-event-marquee 28s linear infinite;
+  }
+
+  .kcf-event .ev-marquee-ribbon:hover .ev-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Tactile Domain Rail Selector Items */
+.kcf-event .ev-role-card {
+  position: relative;
+  background: rgba(36, 36, 36, 0.85);
+  border: 1px solid var(--ev-line);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease,
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background 0.2s ease;
+}
+
+.kcf-event .ev-role-card:hover {
+  background: #242424;
+  border-color: rgba(240, 237, 229, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-role-card:hover {
+    transform: translateX(3px);
+  }
+
+  .kcf-event .ev-role-card:active {
+    transform: scale(0.99);
+  }
+}
+
+.kcf-event .ev-role-card[aria-pressed="true"] {
+  background: linear-gradient(
+    90deg,
+    rgba(237, 35, 56, 0.16) 0%,
+    #242424 45%,
+    #242424 100%
+  );
+  border-color: var(--ev-accent-border);
+  box-shadow:
+    inset 0 1px 0 rgba(237, 35, 56, 0.2),
+    0 12px 30px -16px rgba(237, 35, 56, 0.42);
+}
+
+/* KCF Rounded Pill Action Buttons */
+.kcf-event .ev-btn-primary {
+  background: linear-gradient(135deg, #ED2338 0%, #C81A2C 100%);
+  color: #F0EDE5;
+  border: 1px solid rgba(240, 237, 229, 0.22);
+  font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgba(237, 35, 56, 0.55);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.kcf-event .ev-btn-primary:hover {
+  background: linear-gradient(135deg, #F53347 0%, #D91E32 100%);
+  box-shadow: 0 14px 36px -10px rgba(237, 35, 56, 0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-btn-primary:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+
+  .kcf-event .ev-btn-primary:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+.kcf-event .ev-btn-glass {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--ev-ink);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.kcf-event .ev-btn-glass:hover {
+  background-color: var(--ev-tint);
+  border-color: var(--ev-accent-border);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-btn-glass:hover {
+    transform: translateY(-1.5px) scale(1.015);
+  }
+
+  .kcf-event .ev-btn-glass:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+/* Hero mount pop-in & Scroll-triggered Pop/Reveal system (GPU-composited) */
+@keyframes kcf-event-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kcf-event-panel-pop {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-hero-pop {
+    animation: kcf-event-pop-in 0.58s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  }
+
+  .kcf-event .ev-hero-pop-1 { animation-delay: 40ms; }
+  .kcf-event .ev-hero-pop-2 { animation-delay: 120ms; }
+  .kcf-event .ev-hero-pop-3 { animation-delay: 200ms; }
+  .kcf-event .ev-hero-pop-4 { animation-delay: 280ms; }
+  .kcf-event .ev-hero-pop-art { animation-delay: 140ms; }
+
+  .kcf-event .ev-dossier-pop {
+    animation: kcf-event-panel-pop 0.3s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  }
+
+  .kcf-event .ev-pop-reveal {
+    transition:
+      opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.55s cubic-bezier(0.22, 1.25, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .kcf-event .ev-pop-reveal:not(.is-revealed) {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.955);
+  }
+
+  .kcf-event .ev-pop-reveal.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .kcf-event .ev-stagger-1 { transition-delay: 50ms; }
+  .kcf-event .ev-stagger-2 { transition-delay: 100ms; }
+  .kcf-event .ev-stagger-3 { transition-delay: 150ms; }
+  .kcf-event .ev-stagger-4 { transition-delay: 200ms; }
+  .kcf-event .ev-stagger-5 { transition-delay: 250ms; }
+  .kcf-event .ev-stagger-6 { transition-delay: 300ms; }
+  .kcf-event .ev-stagger-7 { transition-delay: 350ms; }
+}
+
+/* Native Modal Dialog — rounded glass top-layer card with scroll containment */
+.kcf-event-dialog {
+  width: min(100% - 2rem, 38rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(240, 237, 229, 0.14);
+  background-color: #242424;
+  color: var(--ev-ink);
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.85),
+    0 0 60px -24px rgba(237, 35, 56, 0.35);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition:
+    opacity 0.22s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 0.22s allow-discrete,
+    display 0.22s allow-discrete;
+}
+
+.kcf-event-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .kcf-event-dialog[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+.kcf-event-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.kcf-event-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(5, 5, 8, 0.82);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transition:
+    opacity 0.22s ease,
+    overlay 0.22s allow-discrete,
+    display 0.22s allow-discrete;
+}
+
+.kcf-event-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .kcf-event-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kcf-event-dialog,
+  .kcf-event-dialog::backdrop {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Rounded form controls with after-interaction validation (:user-invalid + fallback) */
+.kcf-event .ev-field-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  background-color: #0D0D0D;
+  border: 1px solid rgba(240, 237, 229, 0.14);
+  color: var(--ev-ink);
+  padding: 0.7rem 0.95rem;
+  font-size: 1rem;
+  line-height: 1.45;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.kcf-event .ev-field-input::placeholder {
+  color: var(--ev-subtle);
+}
+
+.kcf-event .ev-field-input:focus {
+  border-color: var(--ev-link);
+}
+
+.kcf-event .ev-error-msg {
+  display: none;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--ev-link);
+  line-height: 1.4;
+}
+
+.kcf-event .ev-field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--ev-link);
+  background-color: var(--ev-danger-bg);
+}
+
+.kcf-event .ev-field-input:is(:user-invalid, .user-invalid-fallback) + .ev-error-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.kcf-event .ev-field-input:is(:user-valid, .user-valid-fallback):not(:placeholder-shown) {
+  border-color: var(--ev-success-border);
+}
+
+/* Scroll-to-enter INFILTRACIÓN portal track */
+.kcf-event [data-component="event-header"][data-portal-header="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.kcf-event .ev-portal-track[data-portal-mode="portal"] {
+  position: relative;
+  overscroll-behavior-y: none;
+}
+
+.kcf-event .ev-portal-spacer {
+  height: 400svh;
+  pointer-events: none;
+}
+
+.kcf-event .ev-portal-track[data-portal-mode="portal"] .ev-portal-stage {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  overflow: hidden;
+  background-color: var(--ev-canvas);
+}
+
+.kcf-event .ev-portal-track[data-portal-mode="portal"] .ev-portal-site {
+  position: relative;
+  min-height: 100svh;
+  padding-top: 4rem;
+  background-color: var(--ev-canvas);
+  transform-origin: 50% 50svh;
+  will-change: transform;
+}
+
+.kcf-event .ev-portal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.kcf-event .ev-portal-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.kcf-event .ev-portal-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  font-family: var(--ev-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(240, 237, 229, 0.72);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes kcf-event-portal-bob {
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kcf-event .ev-portal-hint span {
+    display: inline-block;
+    animation: kcf-event-portal-bob 1.6s ease-in-out infinite;
+  }
+}
+
+/* Scope shared Footer palette & typography inside the recruitment microsite */
+.kcf-event [data-component="site-footer"] {
+  background-color: var(--ev-canvas);
+  color: var(--ev-muted);
+  border-top-color: var(--ev-line);
+  font-family: var(--ev-font-body);
+}
+
+.kcf-event [data-component="site-footer"] h2,
+.kcf-event [data-component="site-footer"] [data-part="brand"] span {
+  font-family: var(--ev-font-heading);
+  color: var(--ev-ink);
+}
+
+.kcf-event [data-component="site-footer"] a:hover {
+  color: var(--ev-accent);
+}

@@ -59,8 +59,8 @@ export const contentSchemas = {
   page: z
     .strictObject({
       ...common,
-      id: z.enum(["home", "cases", "members", "connect"]),
-      path: z.enum(["/", "/cases", "/members", "/connect"]),
+      id: z.enum(["home", "members", "connect"]),
+      path: z.enum(["/", "/members", "/connect"]),
       label: short,
       mainLabel: short,
       title: short,
@@ -73,7 +73,6 @@ export const contentSchemas = {
       (v) =>
         ({
           home: "/",
-          cases: "/cases",
           members: "/members",
           connect: "/connect",
         })[v.id] === v.path,
@@ -120,55 +119,6 @@ export const contentSchemas = {
     ...common,
     label: short,
     emphasis: z.boolean(),
-  }),
-  "case-page": z.strictObject({
-    ...common,
-    overline: short,
-    title: text,
-    description: text,
-    copy,
-  }),
-  "case-study": z.strictObject({
-    ...common,
-    id: z.union([z.number().int(), short]),
-    title: short,
-    client: short,
-    industry: short,
-    metric: short,
-    overview: text,
-    tags: strings,
-    impact: strings,
-    cover: z.union([asset, z.literal("")]).optional(),
-  }),
-  "simulator-case": z.strictObject({
-    ...common,
-    id: short,
-    client: short,
-    industry: short,
-    difficulty: short,
-    problem: text,
-    steps: z
-      .array(
-        z.strictObject({
-          question: text.min(1),
-          options: z
-            .array(
-              z.strictObject({
-                text: text.min(1),
-                correct: z.boolean(),
-                feedback: text.min(1),
-              }),
-            )
-            .min(2)
-            .max(8)
-            .refine(
-              (v) => v.filter((o) => o.correct).length === 1,
-              "Exactly one correct answer is required",
-            ),
-        }),
-      )
-      .min(1)
-      .max(30),
   }),
   "member-page": z.strictObject({
     ...common,
@@ -277,13 +227,9 @@ export type SaveDraftRequest = z.input<typeof draftInput>;
 export type PublishRequest = z.input<typeof publishInput>;
 
 export type PublicContentPayload<T extends ContentType> =
-  T extends "simulator-case"
-    ? Omit<ContentPayload<T>, "needsReview" | "steps"> & {
-        steps: { question: string; options: { text: string }[] }[];
-      }
-    : T extends "connect-page"
-      ? Omit<ContentPayload<T>, "needsReview" | "notificationRecipients">
-      : Omit<ContentPayload<T>, "needsReview">;
+  T extends "connect-page"
+    ? Omit<ContentPayload<T>, "needsReview" | "notificationRecipients">
+    : Omit<ContentPayload<T>, "needsReview">;
 
 export type PublicContentEntry<T extends ContentType = ContentType> =
   T extends ContentType
@@ -311,29 +257,16 @@ export type PublicSiteResponse = {
   entries: (PublicContentEntry | PublicMediaEntry)[];
 };
 
-export type SimulatorEvaluation = {
-  correct: boolean;
-  feedback: string;
-  correctOption: number;
-  correctFeedback: string;
-};
-
 export function publicPayload(type: ContentType, payload: any) {
   const result = structuredClone(payload);
   delete result.needsReview;
   if (type === "connect-page") delete result.notificationRecipients;
-  if (type === "simulator-case")
-    result.steps = result.steps.map((s: any) => ({
-      question: s.question,
-      options: s.options.map((o: any) => ({ text: o.text })),
-    }));
   return result;
 }
 
 export const singletonTypes = new Set<ContentType>([
   "site-settings",
   "home",
-  "case-page",
   "member-page",
   "connect-page",
   "ticker-config",

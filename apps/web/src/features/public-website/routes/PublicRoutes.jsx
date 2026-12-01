@@ -1,12 +1,12 @@
 import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import HomePage from '../pages/home/HomePage.jsx';
-import CasesPage from '../pages/cases/CasesPage.jsx';
-import ComingSoonPage from '../pages/coming-soon/ComingSoonPage.jsx';
+import EventsPage from '../pages/events/EventsPage.jsx';
 import ConnectPage from '../pages/connect/ConnectPage.jsx';
 import PrivacyPolicyPage from '../pages/privacy/PrivacyPolicyPage.jsx';
 import TermsOfServicePage from '../pages/terms/TermsOfServicePage.jsx';
 import NotFoundPage from '../pages/not-found/NotFoundPage.jsx';
+import MembersPage from '../pages/members/MembersPage.jsx';
 
 /**
  * PublicRoutes
@@ -28,20 +28,11 @@ export default function PublicRoutes({ siteState }) {
           />
         }
       />
-      <Route
-        path="/cases"
-        element={
-          canView('/cases') ? (
-            <CasesPage onOpenJoin={openJoinEventForm} />
-          ) : (
-            <NotFoundPage />
-          )
-        }
-      />
+      <Route path="/events" element={<EventsPage />} />
       <Route
         path="/members"
         element={
-          canView('/members') ? <ComingSoonPage /> : <NotFoundPage />
+          canView('/members') ? <MembersPage /> : <NotFoundPage />
         }
       />
       <Route

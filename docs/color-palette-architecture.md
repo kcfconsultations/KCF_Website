@@ -108,8 +108,8 @@ This is distinct from the darker action fill `#991B1B` and link ink `#F87171`.
 The public website applies the same cardinal, slate, and obsidian discipline
 through `.public-site` in `public-website/styles/public-typography.css`. Primary
 text is `#FAFAFA`, reading text `#CBD5E1`, and metadata `#94A3B8`. Headings stay
-neutral, with no gradient or glow, except the explicitly designed Home and Cases
-hero headlines whose lettering uses platinum and cardinal metallic reflections. The dark action fill uses `#991B1B` with white
+neutral, with no gradient or glow (the Home hero headline uses `--public-ink`
+with `--public-accent` emphasis). The dark action fill uses `#991B1B` with white
 labels; `#DC2626` marks active controls and `#F87171` supplies readable error/link
 ink. Status colors remain semantic, and illustration colors stay inside their
 artwork. See [frontend conventions](ui-conventions.md) for font ownership.

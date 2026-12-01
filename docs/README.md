@@ -12,6 +12,7 @@ trying to complete.
 | [Configuration reference](configuration.md) | Developers and operators | Environment variables, Worker bindings, GitHub settings, and secret ownership |
 | [System architecture](architecture.md) | Developers and reviewers | Runtime topology, repository boundaries, data flows, and design invariants |
 | [HTTP API](api.md) | Frontend and API developers | Route families, authentication, caching, errors, and authorization |
+| [Outbound emails](emails.md) | Developers and operators | Email types, sender/receiver rules, plain-text templates, and interpolated variables |
 | [Color palette & theme architecture](color-palette-architecture.md) | Frontend developers and designers | Unified 3-hue token system, three-tier `member-website` primitives, and theme morphing |
 | [Frontend conventions](ui-conventions.md) | Frontend developers | Semantic HTML, component identifiers, accessibility, state, and motion rules |
 | [Testing strategy](testing.md) | Developers and release owners | Test suites, prerequisites, safety rules, and release smoke checks |

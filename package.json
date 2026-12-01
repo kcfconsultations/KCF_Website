@@ -21,6 +21,7 @@
     "test:web-worker-runtime": "node apps/web/scripts/test-web-worker-runtime.mjs",
     "db:generate": "drizzle-kit generate --config apps/api/drizzle.config.ts",
     "db:migrate": "tsx apps/api/scripts/migrate.ts",
+    "db:migrate:local": "tsx apps/api/scripts/migrate-local.ts",
     "db:seed": "tsx apps/api/scripts/seed.ts",
     "db:demo": "tsx apps/api/scripts/demo.ts",
     "admin:invite": "tsx apps/api/scripts/invite.ts",
@@ -39,6 +40,7 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.9",
+    "jsqr": "^1.4.0",
     "lucide-react": "^1.38.0",
     "motion": "^13.2.0",
     "pg": "^8.23.0",
@@ -46,6 +48,7 @@
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.3",
     "three": "^0.185.1",
+    "uqr": "^0.1.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {

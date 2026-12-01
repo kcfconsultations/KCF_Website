@@ -14,18 +14,8 @@ import {
   useContentStatus,
   useEntries,
 } from '../../content/ContentProvider.jsx';
-import FicShowcase from './FicShowcase.jsx';
 import MemberCard from './MemberCard.jsx';
 import TitleUnderline from '../../components/TitleUnderline.jsx';
-
-function isFicMember(member) {
-  return (
-    member.memberType === 'fic' ||
-    member.memberType === 'mentor' ||
-    member.slug === 'debasis-das' ||
-    member.slug === 'faculty-in-charge'
-  );
-}
 
 function getLeaderRank(member) {
   const role = String(member.role || '').toLowerCase();
@@ -60,6 +50,8 @@ function PracticeWingSection({ team }) {
   const [headerRef, headerInView] = useScrollReveal({ threshold: 0.1 });
   const [gridRef, gridInView] = useScrollReveal({ threshold: 0.08 });
 
+  if (!team?.members?.length) return null;
+
   const gridColsClass =
     team.members.length === 3
       ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto gap-6'
@@ -85,28 +77,22 @@ function PracticeWingSection({ team }) {
       </div>
 
       {/* Domain Members Grid with Staggered Scroll Animations */}
-      {team.members.length > 0 ? (
-        <div ref={gridRef} className={gridColsClass}>
-          {team.members.map((m, mIdx) => (
-            <div
-              key={m.slug}
-              className={`scroll-reveal-scale stagger-${mIdx + 1} ${
-                gridInView ? 'is-revealed' : ''
-              }`}
-            >
-              <MemberCard
-                member={m}
-                variant={mIdx === 0 ? 'leader' : 'standard'}
-                index={mIdx}
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-center text-sm public-label text-zinc-500 py-4">
-          No members assigned to this practice wing yet.
-        </p>
-      )}
+      <div ref={gridRef} className={gridColsClass}>
+        {team.members.map((m, mIdx) => (
+          <div
+            key={m.slug}
+            className={`scroll-reveal-scale stagger-${mIdx + 1} ${
+              gridInView ? 'is-revealed' : ''
+            }`}
+          >
+            <MemberCard
+              member={m}
+              variant={mIdx === 0 ? 'leader' : 'standard'}
+              index={mIdx}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -123,19 +109,18 @@ function ExecutiveBoardSection({ leaders }) {
     >
       <div
         ref={boardHeaderRef}
-        className={`text-center max-w-2xl mx-auto space-y-3 scroll-reveal ${
+        className={`text-center max-w-2xl mx-auto space-y-2.5 scroll-reveal ${
           boardHeaderInView ? 'is-revealed' : ''
         }`}
       >
-        <div className="inline-flex items-center gap-2 text-public-accent public-label text-xs font-bold uppercase tracking-wide">
-          <Shield className="w-4 h-4" />
-          <span>Governance</span>
-        </div>
         <h2
           id="leadership-heading"
-          className="section-title text-3xl sm:text-4xl"
+          className="section-title text-3xl sm:text-4xl flex items-center justify-center gap-2.5"
         >
-          The Executive <span className="section-title-accent">Board.</span>
+          <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-public-accent shrink-0" aria-hidden="true" />
+          <span>
+            The Executive <span className="section-title-accent">Board.</span>
+          </span>
         </h2>
         <TitleUnderline align="center" />
       </div>
@@ -169,43 +154,6 @@ function ExecutiveBoardSection({ leaders }) {
   );
 }
 
-function FicSkeleton() {
-  return (
-    <div
-      data-part="fic-skeleton"
-      aria-hidden="true"
-      className="space-y-4 md:min-h-[304px]"
-    >
-      <div className="space-y-2">
-        <div className="h-3.5 w-40 rounded bg-zinc-800/80 animate-pulse motion-reduce:animate-none" />
-        <div className="h-8 w-52 rounded-md bg-zinc-800/80 animate-pulse motion-reduce:animate-none" />
-      </div>
-      <div className="bg-[#0d0d13]/90 border border-zinc-800/80 rounded-xl p-6 lg:p-8 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75)]">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-3 flex justify-center md:justify-start">
-            <div className="w-40 h-40 rounded-xl bg-zinc-800/70 border border-zinc-800 animate-pulse motion-reduce:animate-none shrink-0" />
-          </div>
-          <div className="md:col-span-9 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-2 flex flex-col items-center md:items-start">
-                <div className="h-7 w-48 rounded bg-zinc-800/80 animate-pulse motion-reduce:animate-none" />
-                <div className="h-4 w-36 rounded bg-zinc-800/60 animate-pulse motion-reduce:animate-none" />
-              </div>
-              <div className="flex justify-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-zinc-800/70 animate-pulse motion-reduce:animate-none" />
-              </div>
-            </div>
-            <div className="rounded-lg bg-zinc-900/60 border border-zinc-800/60 p-4 space-y-2">
-              <div className="h-3.5 w-full rounded bg-zinc-800/70 animate-pulse motion-reduce:animate-none" />
-              <div className="h-3.5 w-4/5 rounded bg-zinc-800/60 animate-pulse motion-reduce:animate-none" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function MembersGridSkeleton() {
   return (
     <section
@@ -214,7 +162,6 @@ function MembersGridSkeleton() {
       className="space-y-10 pt-4"
     >
       <div className="flex flex-col items-center space-y-3">
-        <div className="h-3.5 w-28 rounded bg-zinc-800/70 animate-pulse motion-reduce:animate-none" />
         <div className="h-9 w-64 rounded-md bg-zinc-800/80 animate-pulse motion-reduce:animate-none" />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -258,13 +205,10 @@ export default function MembersPage() {
   const members = useEntries('member');
   const teams = useEntries('team');
 
-  // 1. FIC Member (Faculty in Charge)
-  const ficMember = useMemo(() => members.find(isFicMember) || null, [members]);
-
-  // 2. Executive Board: All leadership members
+  // 1. Executive Board: All leadership members
   const executiveLeaders = useMemo(() => {
     return members
-      .filter((m) => m.memberType === 'leadership' && !isFicMember(m))
+      .filter((m) => m.memberType === 'leadership')
       .sort(
         (a, b) =>
           getLeaderRank(a) - getLeaderRank(b) ||
@@ -273,7 +217,7 @@ export default function MembersPage() {
       );
   }, [members]);
 
-  // 3. Domain Practice Wings (Web Architecture, Venture Finance, Growth Marketing)
+  // 2. Domain Practice Wings (excluding teams with no assigned members)
   const practiceTeams = useMemo(() => {
     const nonMetaTeams = teams
       .filter(
@@ -284,26 +228,29 @@ export default function MembersPage() {
           Number(a.order ?? 0) - Number(b.order ?? 0) ||
           String(a.name || a.slug || '').localeCompare(String(b.name || b.slug || '')),
       );
-    return nonMetaTeams.map((t) => {
-      const teamMembers = members
-        .filter(
-          (m) =>
-            m.teamSlugs?.includes(t.slug) &&
-            m.memberType !== 'leadership' &&
-            m.memberType !== 'alumni' &&
-            !isFicMember(m),
-        )
-        .sort(
-          (a, b) =>
-            getTeamMemberRank(a) - getTeamMemberRank(b) ||
-            Number(a.order ?? 0) - Number(b.order ?? 0) ||
-            String(a.name || '').localeCompare(String(b.name || '')),
-        );
-      return {
-        ...t,
-        members: teamMembers,
-      };
-    });
+    return nonMetaTeams
+      .map((t) => {
+        const teamMembers = members
+          .filter(
+            (m) =>
+              m.teamSlugs?.includes(t.slug) &&
+              m.memberType !== 'leadership' &&
+              m.memberType !== 'alumni' &&
+              m.memberType !== 'fic' &&
+              m.memberType !== 'mentor',
+          )
+          .sort(
+            (a, b) =>
+              getTeamMemberRank(a) - getTeamMemberRank(b) ||
+              Number(a.order ?? 0) - Number(b.order ?? 0) ||
+              String(a.name || '').localeCompare(String(b.name || '')),
+          );
+        return {
+          ...t,
+          members: teamMembers,
+        };
+      })
+      .filter((t) => t.members.length > 0);
   }, [teams, members]);
 
   const isLoading = !members.length && status === 'loading';
@@ -335,13 +282,12 @@ export default function MembersPage() {
         }`}
       >
         {/* ===================================================================
-            WINDOW 1: FIRST PAGE (HEADING + QUOTE + FIC SHOWCASE)
-            Fits together seamlessly on the first screen with cool initial animation
+            SECTION 1: HEADER (HEADING + QUOTE)
             =================================================================== */}
         <section
           aria-labelledby="members-title"
           aria-busy={isLoading ? 'true' : undefined}
-          className="min-h-[calc(100svh-7rem)] flex flex-col justify-start md:justify-center py-2 lg:py-4 space-y-6 lg:space-y-8"
+          className="pt-2 lg:pt-4 space-y-8"
         >
           <div className="text-center relative">
             <h1 id="members-title" className="public-headline mb-5">
@@ -360,17 +306,7 @@ export default function MembersPage() {
             </blockquote>
           </div>
 
-          {isLoading ? (
-            <FicSkeleton />
-          ) : isError ? (
-            <MembersErrorCard />
-          ) : (
-            ficMember && (
-              <div className="animate-fic-intro">
-                <FicShowcase member={ficMember} />
-              </div>
-            )
-          )}
+          {isError && <MembersErrorCard />}
         </section>
 
         {isLoading && <MembersGridSkeleton />}
@@ -387,7 +323,7 @@ export default function MembersPage() {
             SECTION 3: DOMAIN PRACTICE WINGS (HOME PAGE DOMAINS)
             Each wing animates as it scrolls into view
             =================================================================== */}
-        {!isLoading && !isError && (
+        {!isLoading && !isError && (practiceTeams.length > 0 || !executiveLeaders.length) && (
           <section
             id="domain-practices"
             aria-labelledby="practices-heading"
@@ -402,7 +338,7 @@ export default function MembersPage() {
             ))}
 
             {/* Truthful Empty State */}
-            {!members.length && (
+            {!executiveLeaders.length && !practiceTeams.length && (
               <p
                 role="status"
                 className="py-16 text-center public-label text-sm text-zinc-400 rounded-2xl border border-zinc-800/80 bg-[#0d0d13]/70"

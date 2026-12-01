@@ -15,7 +15,7 @@ technical requirements; they do not supply a separate prioritized product roadma
 
 | Requirement | Current implementation and source |
 | --- | --- |
-| Public content must survive API outages safely | Public ContentProvider retains the last validated snapshot and marks it non-live on failure; event anchors require live content. Connect and simulator actions require the API. See public-website/content/ContentProvider.jsx, content/static-content.js, pages/connect/ConnectPage.jsx, and pages/cases/CaseSimulator.jsx under apps/web/src/features. |
+| Public content must survive API outages safely | Public ContentProvider retains the last validated snapshot and marks it non-live on failure; event anchors require live content. Connect inquiries require the API. See public-website/content/ContentProvider.jsx, content/static-content.js, and pages/connect/ConnectPage.jsx under apps/web/src/features. |
 | Keep draft changes private until publication | services/content.drafts.service.ts creates versioned revisions and checks expectedVersion; services/content.lifecycle.service.ts validates publication media and writes publication/audit/deploy job in a transaction. Source: apps/api/src/modules/content/. |
 | Preserve history through ordinary editing | Publishing and rollback create new revisions; published status is archived on replacement. The first owner delete retains history; a second owner delete permanently removes the entry and revisions. |
 | Invitation-only Google access | auth.service.ts requires verified Google identity and a live invitation for account creation; every request rechecks user/disabled state. No password or production bypass. Sources: apps/api/src/modules/auth/, modules/administrators/, packages/contracts/src/roles.contracts.ts. |
@@ -39,7 +39,6 @@ Recheck the source before acting.
 | Area | Observed discrepancy | Consequence / next work |
 | --- | --- | --- |
 | Task provider isolation | apps/web/src/app/AppProviders.jsx excludes only /admin, so /tasks still mounts the public ContentProvider and can poll public content. | Decide whether tasks should be isolated before changing routing; architecture docs now describe actual behavior. |
-| Members SEO | PublicRoutes.jsx renders MembersPage, but RouteSeo.jsx and generate-static-routes.mjs still use MEMBERS_COMING_SOON_META (noindex) and exclude /members from sitemap. | Confirm whether directory discoverability is now intended before changing metadata/indexing. Current UI visibility is not proof of crawler visibility. |
 | Worker ticker cache | ticker.service.ts stores quotes in a closure created by ticker.routes.ts; worker.ts creates the Hono app for each request. | The in-process 60-second cache appears ineffective in the Worker runtime. Verify with a Worker-level test before choosing cache ownership. |
 | Job retry audit | jobs.service.ts retries a failed job then records audit outside a transaction; jobs.repository.ts does not report whether the retry matched a row. | A failed audit can leave an unaudited retry, and an ineligible retry can still return 204. Fix with a transaction and affected-row check when changing jobs. |
 

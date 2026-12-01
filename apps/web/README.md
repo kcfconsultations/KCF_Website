@@ -22,9 +22,8 @@ Server authorization, trusted provider access, and database work belong in
 | `src/features/member-website/admin/AdminApp.jsx` | CMS administration composition root (`owner` / `editor`) |
 | `src/features/member-website/tasks/TasksApp.jsx` | Member & coordinator task workspace root (`member` / `editor` / `owner`) |
 
-The browser keeps public URLs stable. `/members` currently selects the Coming
-Soon page internally without redirecting. The dormant member page and API remain
-available for later activation.
+The browser keeps public URLs stable. `/members` renders `MembersPage`
+using published member and team entries from the public site API/snapshot.
 
 ## Structure & three-tier `member-website` hierarchy
 
@@ -105,9 +104,8 @@ focus while retaining the last valid snapshot across transient network failures.
 Security-sensitive actions fail closed:
 
 - a disabled or unverified event action does not render;
-- inquiry submission reports API failure;
-- simulator answers require server evaluation; and
-- public payloads never contain answer keys or private recipients.
+- inquiry submission reports API failure; and
+- public payloads never contain private recipients.
 
 Static route generation produces route-specific HTML, canonical metadata,
 sitemap output, and a real 404, plus non-indexable shells for `/admin/login`,
@@ -152,21 +150,21 @@ HomePage
 └── CallToAction (Conviction Closing Card + TitleUnderline)
 ```
 
-### 1. Hero & Interactive Visuals (`Hero.jsx`)
-- **Public typography**: Home, Cases, Members, Connect, navigation, footer, and not-found use `public-website/styles/public-typography.css`, scoped to `.public-site`. IBM Plex Sans supplies medium-weight headings; Source Sans 3 supplies body text, navigation, labels, and controls. JetBrains Mono remains for technical data and code. Ordinary headings stay neutral and stable. The Home and Cases hero headlines are explicit exceptions: their local hero CSS applies platinum/cardinal metallic lettering; mouse movement shifts the reflection and applies a small perspective tilt. Reduced motion and touch devices retain the static finish.
+### 1. Hero & Radar Visual (`Hero.jsx`)
+- **Public typography**: Home, Events, Members, Connect, navigation, footer, and not-found use `public-website/styles/public-typography.css`, scoped to `.public-site`. IBM Plex Sans supplies medium-weight headings; Source Sans 3 supplies body text, navigation, labels, and controls. JetBrains Mono remains for technical data and code. Headings stay neutral and static, using `--public-ink` and `--public-accent` without hover or glow animations.
 - **Catalyst Ember Canvas (`CatalystEmberCanvas.jsx`)**: Renders 65 kinetic embers with sinusoidal drift, thermal cursor attraction, proximity scarlet synapses, and spark burst emission on mouse movement and clicks.
-- **Interactive 3D Radar (`RadarVisual.jsx`)**: Three.js globe calibrated to the physical globe stand (`globe-stand.png`), featuring orthographic camera alignment, drag/spin physics, and interactive marker hotspots.
+- **KCF Radar Monogram (`RadarVisual.jsx`)**: Circular radar frame with rotating sweep rings, live strategy badges, the SVG `K`/`C`/`F` monogram (`KLetter`, `CLetter`, `FLetter`), and the `KATALYST CONSULTING FORUM` wordmark.
 
 ### 2. About Path (`home/about-path/`)
-- Local copy, seven semantic stops, a pure timeline/geometry layer and a native scroll engine explain consulting through a constellation-to-circuit journey. Four method branches merge; four KCF tracks converge into the final ring (or route via the single main trace on mobile `< 768px`).
-- React renders layout; cached SVG samples and imperative painting drive reversible scroll frames. SSR and reduced motion expose the complete static document. Uses shared `TitleUnderline` on `"Consulting, decoded."`, `"So… what is consulting?"`, and `"How a consultant thinks"`, and `CatalystEmberCanvas` for background embers.
-- The final stop links to `Meet the team` (`/members`) using Navbar's enabled-page filter.
+- Local copy, five semantic stops (seven timeline segments), a pure timeline/geometry layer and a native scroll engine explain consulting through a constellation-to-circuit journey. An idea bulb stop leads into four KCF tracks that converge into the final ring (or route via the single main trace on mobile `< 768px`).
+- React renders layout; cached SVG samples and imperative painting drive reversible scroll frames. SSR and reduced motion expose the complete static document. Uses shared `TitleUnderline` on `"Consulting, decoded."` and `"So… what is consulting?"`, and `CatalystEmberCanvas` for background embers.
+- The final stop (`"The Next Move"`) links to `Meet the team` (`/members`) using Navbar's enabled-page filter.
 - The original AboutSection, AboutCharterWindow and AboutMachineWindow are retained unmounted for rollback. See the folder README for wiring, tuning and the development-only `?apdebug=1` HUD.
 
 ### 3. Strategic Domains Working Table (`home/working-table/`)
 - `WorkingTable.jsx` owns selection, seven native object buttons, the readable domain index, and the detail panel. The Explore link opens `/connect`; the previous join callback is empty.
-- `WorkArtifact.jsx` renders illustrative browser code, a press clipping, financial and marketing charts, a wireframe, a swatch fan, and an execution checklist with HTML/CSS/SVG. These are work studies, not live business metrics.
-- `domains.js` preserves the seven existing domain descriptions and specialties. `working-table.css` scopes the desk layout, paper treatment, responsive inspector, and finite selection animations.
+- `WorkArtifact.jsx` renders illustrative desk artifacts (chart, checklist, press clipping, hypothesis tree, browser/code wireframe, swatch folio, and event bracket) with HTML/CSS/SVG. These are work studies, not live business metrics.
+- `domains.js` defines the seven KCF domains (`Marketing`, `Operations`, `Public & Corporate Relation`, `Project & R&D`, `Tech`, `Creative`, `Event Management`). `working-table.css` scopes the desk layout, paper treatment, responsive inspector, and finite selection animations.
 - Motion starts when the desk enters view and respects reduced motion. No external assets, provider calls, or animation dependencies are required.
 - The previous `StrategicDomainsAccordion.jsx` remains available but is not mounted. Change the single import and component in `HomePage.jsx` to switch designs; see the isolated folder's README.
 

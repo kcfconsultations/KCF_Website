@@ -20,42 +20,6 @@
 }
 .home-hero-line { display: block; }
 .home-hero-emphasis { color: var(--public-accent); }
-/* Reflective platinum and cardinal enamel stay legible with or without a pointer. */
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .home-hero-line {
-    background-image:
-      radial-gradient(ellipse at var(--hero-light-x, 48%) var(--hero-light-y, 35%), #ffffff 0%, #fff0 55%),
-      linear-gradient(115deg, #a8acb7 0%, #e4e6eb 18%, #ffffff 30%, #b3b7c2 42%, #f8f9fb 51%, #adb1bd 64%, #f1f2f5 83%, #b7bbc5 100%);
-    background-size: 100% 100%, 200% 100%;
-    background-position: center, var(--hero-light-x, 48%) center;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .home-hero-line.home-hero-emphasis {
-    background-image:
-      radial-gradient(ellipse at var(--hero-light-x, 48%) var(--hero-light-y, 35%), #ffd7d0aa 0%, #ffd7d000 58%),
-      linear-gradient(115deg, #b91c2c 0%, #ef4444 23%, #ffb3a9 34%, #dc2626 45%, #f87171 52%, #b91c2c 70%, #ef4444 88%, #b91c2c 100%);
-    filter: drop-shadow(0 1px 0 #991b1b) drop-shadow(0 2px 0 #450a0a);
-  }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .public-site .home-hero-title {
-    transform: perspective(1400px) rotateX(var(--hero-tilt-x, 0deg)) rotateY(var(--hero-tilt-y, 0deg));
-    transform-origin: center;
-    transition: transform .4s cubic-bezier(.2,.8,.2,1);
-  }
-  .home-hero-title .home-hero-line {
-    transition: background-position .18s ease-out, transform .4s cubic-bezier(.2,.8,.2,1), filter .25s;
-  }
-  .home-hero-title[data-pointer-active="true"] .home-hero-emphasis {
-    transform: translateY(-2px);
-    filter: drop-shadow(0 1px 0 #b91c1c) drop-shadow(0 3px 0 #7f1d1d) drop-shadow(0 5px 3px #0008);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .public-site .home-hero-title, .home-hero-title .home-hero-line { transform: none; transition: none; }
-}
 .home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; width: 100%; }
 .home-hero-actions > button { min-height: 54px; flex-shrink: 0; }
 .home-hero-metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 14px/1.5 var(--font-body); letter-spacing: .015em; color: var(--public-secondary); }

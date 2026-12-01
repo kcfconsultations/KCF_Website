@@ -1,0 +1,199 @@
+import { Hono } from "hono";
+import { csvAttachment } from "../../http/responses.js";
+import type { ApiEnv } from "../../http/types.js";
+import { requestIp } from "../../http/types.js";
+import type { VerifyChallenge } from "../../integrations/turnstile.js";
+import { parseUuidParam } from "../../shared/validation.js";
+import type { StoreInput } from "../../uow.js";
+import { authenticateMember } from "../auth/auth.middleware.js";
+import type { AuthAdapter } from "../auth/auth.types.js";
+import {
+  checkInRegistration,
+  createWalkInRegistration,
+  exportEventCsv,
+  getPublicEventConfig,
+  getStaffRegistrationDetail,
+  importNominationsCsv,
+  listLeadsNominations,
+  listProctorQueue,
+  listStaffRegistrations,
+  lookupRegistrationByCode,
+  sendMassNominationInvites,
+  submitProctorEvaluation,
+  submitPublicRegistration,
+  toggleNomination,
+} from "./events.service.js";
+
+function parseRegistrationFilters(c: any) {
+  return {
+    domain: c.req.query("domain") || undefined,
+    yearOfStudy: c.req.query("year") || c.req.query("yearOfStudy") || undefined,
+    status: c.req.query("status") || undefined,
+    q: c.req.query("q") || undefined,
+  };
+}
+
+export function createPublicEventsRoutes(
+  store: StoreInput,
+  verify: VerifyChallenge,
+) {
+  const router = new Hono<ApiEnv>();
+
+  router.get("/events/:slug/config", async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await getPublicEventConfig(store, c.req.param("slug")));
+  });
+
+  router.post("/events/:slug/register", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const result = await submitPublicRegistration(
+      store,
+      c.req.param("slug"),
+      await c.req.json(),
+      requestIp(c.req.raw),
+      verify,
+    );
+    return c.json(result, 201);
+  });
+
+  return router;
+}
+
+export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
+  const router = new Hono<ApiEnv>();
+  router.use("*", authenticateMember(auth));
+  router.use("*", async (c, next) => {
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+
+  router.get("/me", (c) => c.json(c.get("actor")));
+
+  // Step 1: Registrations, Attendance, QR Lookup, Live Walk-In & CSV Exports
+  router.get("/:slug/registrations", async (c) =>
+    c.json(
+      await listStaffRegistrations(
+        store,
+        c.req.param("slug"),
+        parseRegistrationFilters(c),
+      ),
+    ),
+  );
+
+  router.get("/:slug/registrations/:id", async (c) =>
+    c.json(await getStaffRegistrationDetail(store, parseUuidParam(c))),
+  );
+
+  router.get("/:slug/lookup", async (c) =>
+    c.json(
+      await lookupRegistrationByCode(
+        store,
+        c.req.param("slug"),
+        c.req.query("code") || "",
+      ),
+    ),
+  );
+
+  router.post("/:slug/registrations/:id/check-in", async (c) =>
+    c.json(
+      await checkInRegistration(store, c.get("actor"), parseUuidParam(c)),
+    ),
+  );
+
+  router.post("/:slug/registrations/walk-in", async (c) => {
+    const created = await createWalkInRegistration(
+      store,
+      c.get("actor"),
+      c.req.param("slug"),
+      await c.req.json(),
+    );
+    return c.json(created, 201);
+  });
+
+  // Step 2: Proctor Terminal
+  router.get("/:slug/evaluations/queue", async (c) =>
+    c.json(
+      await listProctorQueue(store, c.req.param("slug"), {
+        ...parseRegistrationFilters(c),
+        includeEvaluated: c.req.query("includeEvaluated") === "true",
+      }),
+    ),
+  );
+
+  router.post("/:slug/registrations/:id/evaluations", async (c) => {
+    const result = await submitProctorEvaluation(
+      store,
+      c.get("actor"),
+      parseUuidParam(c),
+      await c.req.json(),
+    );
+    return c.json(result, 201);
+  });
+
+  // Step 3: Leads Nominations, CSV Import & Mass Invite
+  router.get("/:slug/nominations", async (c) =>
+    c.json(
+      await listLeadsNominations(
+        store,
+        c.get("actor"),
+        c.req.param("slug"),
+        parseRegistrationFilters(c),
+      ),
+    ),
+  );
+
+  router.patch("/:slug/registrations/:id/nomination", async (c) =>
+    c.json(
+      await toggleNomination(
+        store,
+        c.get("actor"),
+        parseUuidParam(c),
+        await c.req.json(),
+      ),
+    ),
+  );
+
+  router.post("/:slug/nominations/import-csv", async (c) =>
+    c.json(
+      await importNominationsCsv(
+        store,
+        c.get("actor"),
+        c.req.param("slug"),
+        await c.req.json(),
+      ),
+    ),
+  );
+
+  router.post("/:slug/nominations/mass-invite", async (c) =>
+    c.json(
+      await sendMassNominationInvites(
+        store,
+        c.get("actor"),
+        c.req.param("slug"),
+        await c.req.json(),
+      ),
+    ),
+  );
+
+  // Stage CSV Exports
+  for (const stage of [
+    "registrations",
+    "attendance",
+    "evaluations",
+    "nominations",
+  ] as const) {
+    router.get(`/:slug/export/${stage}.csv`, async (c) => {
+      const slug = c.req.param("slug");
+      const csv = await exportEventCsv(
+        store,
+        c.get("actor"),
+        slug,
+        stage,
+        parseRegistrationFilters(c),
+      );
+      return csvAttachment(c, `${slug}-${stage}.csv`, csv);
+    });
+  }
+
+  return router;
+}

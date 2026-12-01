@@ -1,7 +1,8 @@
 import { useSite, useEntries, EventAction, EventLabel, EventSlot } from '../content/ContentProvider.jsx';
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, ArrowRight, ChevronRight, Briefcase, Users, Home, Mail, Sparkles } from 'lucide-react';
+import { Menu, X, ArrowRight, ChevronRight, Calendar, Users, Home, Mail, Sparkles } from 'lucide-react';
+import { EVENTS_PAGE_META } from '../config/site.js';
 
 export default function Navbar({ onOpenContact }) {
   const site = useSite();
@@ -17,10 +18,16 @@ export default function Navbar({ onOpenContact }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const icons = { home: Home, cases: Briefcase, members: Users, connect: Mail };
-  const navTabs = pages
-    .filter((p) => p.enabled)
-    .map((p) => {
+  const icons = { home: Home, events: Calendar, members: Users, connect: Mail };
+  const enabledPages = pages.filter((p) => p.enabled);
+  const pagesWithEvents = enabledPages.some((p) => p.path === EVENTS_PAGE_META.path)
+    ? enabledPages
+    : [
+        ...enabledPages.slice(0, Math.min(1, enabledPages.length)),
+        { ...EVENTS_PAGE_META, enabled: true },
+        ...enabledPages.slice(Math.min(1, enabledPages.length)),
+      ];
+  const navTabs = pagesWithEvents.map((p) => {
       const pageKey = p.id || p.slug || (p.path ? p.path.replace(/^\//, '') : '');
       const Icon = icons[pageKey] || Home;
       return { ...p, icon: Icon };

@@ -168,7 +168,7 @@ export default function MemberReliabilityTable({
                   <td data-col="ontime" className="num">
                     {m.onTimeRatePercent !== null
                       ? `${m.onTimeRatePercent}%`
-                      : "—"}
+                      : "-"}
                   </td>
                   <td data-col="late" className="num">
                     {m.lateSubmissionsCount}
@@ -177,7 +177,7 @@ export default function MemberReliabilityTable({
                     {m.overdueCount}
                   </td>
                   <td data-col="quality" className="num">
-                    {m.qualityPercent !== null ? `${m.qualityPercent}%` : "—"}
+                    {m.qualityPercent !== null ? `${m.qualityPercent}%` : "-"}
                   </td>
                   <td aria-label="Member actions">
                     <div className="tasks-badge-row">

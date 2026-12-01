@@ -24,7 +24,7 @@ test("admin login paths reject unsafe or unknown return destinations", () => {
     "",
     "https://example.com/admin/content",
     "//example.com/admin/content",
-    "/cases",
+    "/events",
     ADMIN_LOGIN_PATH,
     "/admin/unknown",
     "not-a-path",

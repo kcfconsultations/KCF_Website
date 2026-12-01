@@ -59,7 +59,7 @@ export default function MemberCreateDialog({ workspace, isOwner }) {
             {isOwner && (
               <p className="content-help">
                 {invitation.reason ||
-                  `Invitation: ${invitation.email} — ${invitation.role === "editor" ? "Editor (CMS and task management)" : "Member (Task Workspace)"}`}
+                  `Invitation: ${invitation.email} (${invitation.role === "editor" ? "Editor, CMS and task management" : "Member, Task Workspace"})`}
               </p>
             )}
             <div className="admin-actions">

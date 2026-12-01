@@ -17,6 +17,5 @@ export {
   listAdminContent,
   getPublicSiteBundle,
   getPublicPageBySlug,
-  getPublicCasesBundle,
   searchPublicMembers,
 } from "./content.public.service.js";

@@ -1,6 +1,17 @@
 import checkedIn from "./published-seed.json" with { type: "json" };
 
 const staticTypes = new Set(["home", "pillar", "marquee-item"]);
+const allowedDynamicTypes = new Set([
+  "page",
+  "radar-hotspot",
+  "member-page",
+  "member",
+  "team",
+  "connect-page",
+  "ticker-config",
+  "media",
+]);
+const allowedPageSlugs = new Set(["home", "members", "connect"]);
 const fixedSite = checkedIn.find((entry) => entry.type === "site-settings");
 
 // Fixed content comes from source control, never a live or generated CMS snapshot.
@@ -27,7 +38,9 @@ export function resolvePublicContent(entries) {
   };
   return [
     ...entries.filter(
-      (entry) => !staticTypes.has(entry.type) && entry.type !== "site-settings",
+      (entry) =>
+        allowedDynamicTypes.has(entry.type) &&
+        (entry.type !== "page" || allowedPageSlugs.has(entry.slug)),
     ),
     ...checkedIn.filter((entry) => staticTypes.has(entry.type)),
     { ...fixedSite, ...liveSite, enabled: true, payload },

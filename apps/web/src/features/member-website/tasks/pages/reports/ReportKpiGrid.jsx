@@ -32,7 +32,7 @@ export default function ReportKpiGrid({ report }) {
       <StatCard
         label="On-time submission rate"
         value={
-          kpis.onTimeRatePercent !== null ? `${kpis.onTimeRatePercent}%` : "—"
+          kpis.onTimeRatePercent !== null ? `${kpis.onTimeRatePercent}%` : "-"
         }
         detail={`${kpis.onTimeSubmissionsCount} on-time submissions in period`}
         icon={Clock}
@@ -59,7 +59,7 @@ export default function ReportKpiGrid({ report }) {
         value={
           kpis.averageQualityPercent !== null
             ? `${kpis.averageQualityPercent}%`
-            : "—"
+            : "-"
         }
         detail="Awarded points divided by max possible points"
         icon={Award}

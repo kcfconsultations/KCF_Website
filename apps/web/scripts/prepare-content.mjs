@@ -50,13 +50,6 @@ if (process.env.PUBLIC_SITE_URL) {
 
 for (const entry of entries) {
   if (
-    entry.type === "simulator-case" &&
-    entry.payload.steps.some((s) =>
-      s.options.some((o) => "correct" in o || "feedback" in o),
-    )
-  )
-    throw new Error("Public snapshot contains simulator answers");
-  if (
     entry.type === "connect-page" &&
     "notificationRecipients" in entry.payload
   )

@@ -10,7 +10,7 @@ persistence, and Cloudflare Worker deployment configuration.
 
 | Area | Technology | Responsibility |
 | --- | --- | --- |
-| Public website | React 19, Vite, Cloudflare Workers static assets | Public pages, SEO output, simulator, member content, and inquiry submission |
+| Public website | React 19, Vite, Cloudflare Workers static assets | Public pages, SEO output, events, member content, and inquiry submission |
 | Administration (`/admin`) | React 19 (`features/member-website/admin`) | Drafting, publishing, media, inquiries, access, audit, and job management (`owner` / `editor`) |
 | Task workspace (`/tasks`) | React 19 (`features/member-website/tasks`) | Assignments, deliverable submissions, evaluations, IST point ledger, and monthly reports (`member` / `editor` / `owner`) |
 | API | Hono on Cloudflare Workers | Authentication, authorization, content, tasks, media, inquiries, integrations, and scheduled jobs |

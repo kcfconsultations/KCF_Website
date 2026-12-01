@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export type MailAttachment = {
+  cid: string;
+  filename: string;
+  contentType: string;
+  content: Buffer;
+};
+
 export type MailMessage = {
   id: string;
   date: Date;
@@ -7,6 +14,8 @@ export type MailMessage = {
   replyTo?: string;
   subject: string;
   text: string;
+  html?: string;
+  attachments?: MailAttachment[];
 };
 type GmailSettings = {
   GMAIL_CLIENT_ID: string;
@@ -32,6 +41,63 @@ const address = z
   .email()
   .max(254)
   .regex(/^[\x21-\x7e]+$/);
+function encodeBase64Lines(content: string) {
+  const encoded = Buffer.from(
+    content.replace(/\r\n|\r|\n/g, "\r\n"),
+  ).toString("base64");
+  return encoded.match(/.{1,76}/g)?.join("\r\n") ?? "";
+}
+
+// RFC 2045 §6.7 Quoted-Printable encoding (max 76 chars per line, CRLF line endings).
+// Keeps HTML & text parts transparent to spam filters instead of base64-obfuscated.
+function encodeQuotedPrintable(content: string): string {
+  const normalized = content.replace(/\r\n|\r|\n/g, "\r\n");
+  const lines = normalized.split("\r\n");
+  const encodedLines: string[] = [];
+
+  for (const line of lines) {
+    const bytes = Buffer.from(line, "utf8");
+    let current = "";
+    for (let i = 0; i < bytes.length; i++) {
+      const byte = bytes[i];
+      const isLast = i === bytes.length - 1;
+      const isSafeLiteral =
+        (byte >= 33 && byte <= 60) ||
+        (byte >= 62 && byte <= 126) ||
+        (!isLast && (byte === 9 || byte === 32));
+      const token = isSafeLiteral
+        ? String.fromCharCode(byte)
+        : `=${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+
+      if (current.length + token.length > 75) {
+        encodedLines.push(`${current}=`);
+        current = token;
+      } else {
+        current += token;
+      }
+    }
+    encodedLines.push(current);
+  }
+
+  return encodedLines.join("\r\n");
+}
+
+function encodeSubjectHeader(subject: string): string {
+  // Keep pure printable ASCII subjects unencoded (RFC 5322) to avoid
+  // unnecessary base64-subject spam penalties; fold UTF-8 words only when needed.
+  if (/^[\x20-\x7e]+$/.test(subject)) {
+    return subject;
+  }
+  const chars = Array.from(subject);
+  const words: string[] = [];
+  for (let i = 0; i < chars.length; i += 10) {
+    words.push(
+      `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
+    );
+  }
+  return words.join("\r\n ");
+}
+
 export function encodeMessage(sender: string, mail: MailMessage) {
   if (
     !address.safeParse(sender).success ||
@@ -47,29 +113,89 @@ export function encodeMessage(sender: string, mail: MailMessage) {
   )
     throw new MailDeliveryError("Email message has invalid headers", false);
 
-  // Fold encoded words and base64 body lines to MIME line-length limits.
-  const chars = Array.from(mail.subject);
-  const words: string[] = [];
-  for (let i = 0; i < chars.length; i += 10)
-    words.push(
-      `=?UTF-8?B?${Buffer.from(chars.slice(i, i + 10).join("")).toString("base64")}?=`,
-    );
-  const body = Buffer.from(mail.text.replace(/\r\n|\r|\n/g, "\r\n")).toString(
-    "base64",
-  );
-  const headers = [
+  const baseHeaders = [
     `From: KCF Consulting <${sender}>`,
     `To: ${mail.to.join(",\r\n ")}`,
     ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
-    `Subject: ${words.join("\r\n ")}`,
+    `Subject: ${encodeSubjectHeader(mail.subject)}`,
     `Date: ${mail.date.toUTCString()}`,
     `Message-ID: <kcf-${mail.id}@${sender.split("@")[1]}>`,
     "MIME-Version: 1.0",
+  ];
+
+  if (mail.html) {
+    // Deterministic boundary keeps encodeMessage idempotent for retries and tests.
+    const altBoundary = `kcf-alt-${mail.id}`;
+    const textPart = encodeQuotedPrintable(mail.text);
+    const htmlPart = encodeQuotedPrintable(mail.html);
+    const altParts = [
+      `--${altBoundary}`,
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: quoted-printable",
+      "",
+      textPart,
+      "",
+      `--${altBoundary}`,
+      "Content-Type: text/html; charset=UTF-8",
+      "Content-Transfer-Encoding: quoted-printable",
+      "",
+      htmlPart,
+      "",
+      `--${altBoundary}--`,
+      "",
+    ];
+
+    if (mail.attachments && mail.attachments.length > 0) {
+      const relBoundary = `kcf-rel-${mail.id}`;
+      const headers = [
+        ...baseHeaders,
+        `Content-Type: multipart/related; boundary="${relBoundary}"`,
+      ];
+      const attachmentParts = mail.attachments.flatMap((att) => {
+        const b64 =
+          att.content.toString("base64").match(/.{1,76}/g)?.join("\r\n") ?? "";
+        return [
+          `--${relBoundary}`,
+          `Content-Type: ${att.contentType}; name="${att.filename}"`,
+          "Content-Transfer-Encoding: base64",
+          `Content-ID: <${att.cid}>`,
+          `Content-Disposition: inline; filename="${att.filename}"`,
+          "",
+          b64,
+          "",
+        ];
+      });
+      const bodyParts = [
+        `--${relBoundary}`,
+        `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+        "",
+        ...altParts,
+        ...attachmentParts,
+        `--${relBoundary}--`,
+        "",
+      ];
+      return Buffer.from(
+        `${headers.join("\r\n")}\r\n\r\n${bodyParts.join("\r\n")}`,
+      ).toString("base64url");
+    }
+
+    const headers = [
+      ...baseHeaders,
+      `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+    ];
+    return Buffer.from(
+      `${headers.join("\r\n")}\r\n\r\n${altParts.join("\r\n")}`,
+    ).toString("base64url");
+  }
+
+  const textBody = encodeBase64Lines(mail.text);
+  const headers = [
+    ...baseHeaders,
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
   ];
   return Buffer.from(
-    `${headers.join("\r\n")}\r\n\r\n${body.match(/.{1,76}/g)?.join("\r\n") ?? ""}\r\n`,
+    `${headers.join("\r\n")}\r\n\r\n${textBody}\r\n`,
   ).toString("base64url");
 }
 

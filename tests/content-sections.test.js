@@ -57,26 +57,28 @@ test("site settings navigation defines four direct forms and one collection", ()
   assert.equal(new Set(settingsSections.map((section) => section.key)).size, 5);
 });
 
-test("content navigation defines four collection entities", () => {
+test("content navigation defines two collection entities", () => {
   assert.deepEqual(
     contentSections.map((section) => section.label),
-    [
-      "Members",
-      "Teams",
-      "Case studies",
-      "Simulator cases",
-    ],
+    ["Members", "Teams"],
   );
   assert.deepEqual(
     contentSections.map((section) => section.key),
-    ["members", "teams", "cases", "simulators"],
+    ["members", "teams"],
   );
-  assert.equal(new Set(contentSections.map((section) => section.key)).size, 4);
+  assert.equal(new Set(contentSections.map((section) => section.key)).size, 2);
 });
 
 test("editor baselines are independent and track new, changed and restored entries", () => {
   const source = {
-    ...seed.find((entry) => entry.type === "case-study"),
+    type: "team",
+    slug: "strategy-wing",
+    order: 0,
+    enabled: true,
+    payload: {
+      name: "Strategy Wing",
+      description: "Core strategy team",
+    },
     id: "fixture",
     status: "published",
   };
@@ -86,10 +88,10 @@ test("editor baselines are independent and track new, changed and restored entri
   };
   assert.equal(entryDirty(editor), false);
   assert.equal(entryChanged(editor), false);
-  editor.entry.payload.title = "Local change";
+  editor.entry.payload.name = "Local change";
   assert.equal(entryDirty(editor), true);
   assert.equal(entryChanged(editor), true);
-  assert.notEqual(source.payload.title, "Local change");
+  assert.notEqual(source.payload.name, "Local change");
   assert.equal(entryTitle(editor.entry), "Local change");
   editor.entry = editableEntry(editor.baseline);
   assert.equal(entryDirty(editor), false);
@@ -112,7 +114,7 @@ test("editor baselines are independent and track new, changed and restored entri
   );
   assert.equal(
     entryChanged({
-      entry: { ...editableEntry(source), payload: { ...source.payload, title: "New" } },
+      entry: { ...editableEntry(source), payload: { ...source.payload, name: "New" } },
       baseline: editableEntry(source),
     }),
     true,
@@ -129,7 +131,6 @@ test("Content omits page editors and exposes each shared setting only once", () 
     "page",
     "connect-page",
     "member-page",
-    "case-page",
     "site-settings",
     "home",
     "pillar",

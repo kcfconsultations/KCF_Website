@@ -1,8 +1,6 @@
 export const collections = [
   ["member", "Members", "members"],
   ["team", "Teams", "teams"],
-  ["case-study", "Case studies", "cases"],
-  ["simulator-case", "Simulator cases", "simulators"],
   ["radar-hotspot", "Radar hotspots", "radar"],
   ["site-settings", "Site settings", "event"],
   ["ticker-config", "Ticker settings", "ticker"],

@@ -316,3 +316,100 @@ export const pointLedger = pgTable(
     index("point_ledger_month_idx").on(t.periodMonth),
   ],
 );
+
+export const eventCampaigns = pgTable("event_campaigns", {
+  id: uuid().defaultRandom().primaryKey(),
+  slug: text().notNull().unique(),
+  title: text().notNull(),
+  registrationOpen: boolean("registration_open").notNull().default(true),
+  formSchema: jsonb("form_schema").notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const eventRegistrations = pgTable(
+  "event_registrations",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => eventCampaigns.id, { onDelete: "cascade" }),
+    requestId: uuid("request_id").notNull().unique(),
+    fullName: text("full_name").notNull(),
+    rollNo: text("roll_no").notNull(),
+    email: text().notNull(),
+    yearOfStudy: text("year_of_study").notNull(),
+    domain: text().notNull(),
+    extraFields: jsonb("extra_fields").notNull().default({}),
+    shortCode: text("short_code").notNull().unique(),
+    qrToken: text("qr_token").notNull().unique(),
+    status: text().notNull().default("registered"),
+    source: text().notNull().default("online"),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    checkedInBy: text("checked_in_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    nominatedAt: timestamp("nominated_at", { withTimezone: true }),
+    nominatedBy: text("nominated_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    inviteSentAt: timestamp("invite_sent_at", { withTimezone: true }),
+    inviteJobId: uuid("invite_job_id"),
+    ipHash: text("ip_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("event_reg_campaign_roll_unique").on(
+      t.campaignId,
+      sql`lower(${t.rollNo})`,
+    ),
+    uniqueIndex("event_reg_campaign_email_unique").on(
+      t.campaignId,
+      sql`lower(${t.email})`,
+    ),
+    index("event_reg_campaign_status_idx").on(t.campaignId, t.status),
+    index("event_reg_campaign_domain_idx").on(t.campaignId, t.domain),
+    index("event_reg_campaign_year_idx").on(t.campaignId, t.yearOfStudy),
+    index("event_reg_created_idx").on(t.createdAt),
+  ],
+);
+
+export const eventEvaluations = pgTable(
+  "event_evaluations",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    registrationId: uuid("registration_id")
+      .notNull()
+      .references(() => eventRegistrations.id, { onDelete: "cascade" }),
+    proctorUserId: text("proctor_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    proctorName: text("proctor_name").notNull(),
+    criteria: jsonb().notNull().default([]),
+    totalMarks: integer("total_marks").notNull().default(0),
+    maxTotalMarks: integer("max_total_marks").notNull().default(0),
+    overallComment: text("overall_comment").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("event_eval_reg_proctor_unique").on(
+      t.registrationId,
+      t.proctorUserId,
+    ),
+    index("event_eval_registration_idx").on(t.registrationId),
+  ],
+);

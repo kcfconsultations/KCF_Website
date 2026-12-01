@@ -18,7 +18,6 @@ import records from "../apps/api/src/db/seed-content.json" with { type: "json" }
 import {
   contentSchemas,
   validateContent,
-  publicPayload,
   mediaInput,
 } from "@kcf/contracts";
 import { createApp } from "../apps/api/src/app.node.js";
@@ -127,9 +126,9 @@ test("every seeded type validates, seeding is idempotent and members are not fab
     records.length,
   );
   assert.equal((await published(db, "member")).length, 0);
-  assert.equal(Object.keys(contentSchemas).length, 14);
+  assert.equal(Object.keys(contentSchemas).length, 11);
 });
-test("validation rejects extra fields, bad links, incorrect simulator structure and oversized media", () => {
+test("validation rejects extra fields, bad links, and oversized media", () => {
   const site = structuredClone(
     records.find((r) => r.type === "site-settings")!.payload,
   ) as any;
@@ -147,11 +146,6 @@ test("validation rejects extra fields, bad links, incorrect simulator structure 
   site.footerContacts[0].url = "";
   site.eventCta.enabled = true;
   assert.throws(() => validateContent("site-settings", site));
-  const scenario = structuredClone(
-    records.find((r) => r.type === "simulator-case")!.payload,
-  ) as any;
-  scenario.steps[0].options.forEach((o: any) => (o.correct = true));
-  assert.throws(() => validateContent("simulator-case", scenario));
   assert.throws(() =>
     validateContent("team", { name: "X", description: "", extra: true }),
   );
@@ -234,10 +228,44 @@ test("invitations queue atomically and only the current active invitation is mai
   const sender = async (message: MailMessage) => { sent.push(message); return "gmail-test-id"; };
   assert.equal(await deliverJob(db, firstJobs[0], sender), "gmail-test-id");
   assert.deepEqual(sent[0].to, [email]);
-  assert.match(sent[0].text, /as an editor/);
+  assert.match(sent[0].text, /with Editor access/);
   assert.ok(sent[0].text.includes(config.ADMIN_APP_URL));
   assert.ok(sent[0].text.includes(email));
   assert.ok(sent[0].text.includes(new Date(first.expires_at).toUTCString()));
+  assert.ok(sent[0].html, "admin invitation must include an HTML part");
+  assert.ok(sent[0].html.includes(config.ADMIN_APP_URL));
+  assert.ok(sent[0].html.includes(email));
+
+  // Verify member-role invitation emits HTML + text fallback with Task Workspace only
+  const memberInviteEmail = "member-mail-invite@example.com";
+  await request(app)
+    .post("/api/v1/admin/invites")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ email: memberInviteEmail, role: "member" })
+    .expect(201);
+  const memberInviteRow = (
+    await db.query("SELECT * FROM admin_invites WHERE email=$1", [
+      memberInviteEmail,
+    ])
+  ).rows[0];
+  const memberJobs = await jobsFor(memberInviteRow.id);
+  assert.equal(memberJobs.length, 1);
+  const memberSent: MailMessage[] = [];
+  await deliverJob(db, memberJobs[0], async (message) => {
+    memberSent.push(message);
+    return "gmail-member-invite-id";
+  });
+  assert.equal(memberSent.length, 1);
+  assert.equal(
+    memberSent[0].subject,
+    "You are invited to the KCF Task Workspace",
+  );
+  assert.match(memberSent[0].text, /^Dear KCF Member,/);
+  assert.ok(memberSent[0].text.includes(memberInviteEmail));
+  assert.ok(memberSent[0].html, "member invitation must include an HTML part");
+  assert.ok(memberSent[0].html.includes("Open Task Workspace"));
+  assert.ok(memberSent[0].html.includes(memberInviteEmail));
 
   await invite("owner").expect(201);
   const current = (await db.query("SELECT * FROM admin_invites WHERE email=$1", [email])).rows[0];
@@ -429,27 +457,13 @@ test("members remain private until published and are searchable", async () => {
     0,
   );
 });
-test("simulator evaluates a selected answer on the server and rejects stale versions", async () => {
-  const scenario = (await published(db, "simulator-case"))[0];
-  const step = scenario.payload.steps[0];
-  const option = step.options.findIndex((o: any) => o.correct);
-  const r = await request(app)
-    .post("/api/v1/public/simulators/" + scenario.slug + "/evaluate")
-    .set("Origin", origin)
-    .send({ revisionId: scenario.revision_id, step: 0, option })
-    .expect(200);
-  assert.equal(r.body.correct, true);
+test("removed cases and simulator endpoints return 404", async () => {
+  await request(app).get("/api/v1/public/cases").expect(404);
   await request(app)
-    .post("/api/v1/public/simulators/" + scenario.slug + "/evaluate")
+    .post("/api/v1/public/simulators/voltdrive/evaluate")
     .set("Origin", origin)
-    .send({ revisionId: randomUUID(), step: 0, option })
-    .expect(409);
-  assert.ok(
-    !(
-      "correct" in
-      publicPayload("simulator-case", scenario.payload).steps[0].options[0]
-    ),
-  );
+    .send({ revisionId: randomUUID(), step: 0, option: 0 })
+    .expect(404);
 });
 test("inquiries persist before delivery, retries deduplicate, and invalid consent/challenges fail", async () => {
   const inquiry = {
@@ -501,7 +515,14 @@ test("inquiries persist before delivery, retries deduplicate, and invalid consen
       assert.ok(notification.text.includes(inquiry.name));
       assert.ok(notification.text.includes(config.ADMIN_APP_URL.replace(/\/$/, "") + "/inquiries"));
       assert.deepEqual(acknowledgment.to, [inquiry.email]);
-      assert.equal(acknowledgment.text, connect.confirmation);
+      assert.equal(acknowledgment.subject, "KCF has received your message");
+      assert.match(acknowledgment.text, /^Dear Visitor,/);
+      assert.match(
+        acknowledgment.text,
+        /Thank you for reaching out to KCF \(Katalyst Consulting Forum\)\./,
+      );
+      assert.equal(acknowledgment.html, undefined);
+      assert.equal(notification.html, undefined);
     }
   } finally {
     config.INQUIRY_NOTIFICATION_EMAIL = previousInbox;
@@ -800,7 +821,7 @@ test("concurrent saves serialize and invalid publication leaves the prior revisi
           expectedVersion: page.version,
           order: 0,
           enabled: true,
-          payload: { ...page.payload, id: "cases", path: "/cases" },
+          payload: { ...page.payload, id: "connect", path: "/connect" },
         },
         page.id,
       ),
@@ -867,7 +888,7 @@ test("local demo fixtures cover collections without duplicate data or real deliv
   assert.deepEqual(await counts(), before);
   assert.equal(
     (await db.query("SELECT DISTINCT type FROM content_entries")).rows.length,
-    14,
+    11,
   );
   assert.equal(
     (await published(db, "member")).filter((e) => e.slug.startsWith("demo-"))

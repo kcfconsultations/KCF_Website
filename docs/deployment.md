@@ -278,7 +278,7 @@ Use this sequence:
    values.
 8. Verify canonical HTML, public content, `/admin/login` direct loading, the
    real 404, a protected `/admin/dashboard` OAuth return, inquiry submission,
-   simulator evaluation, and the shared event setting.
+   and the shared event setting.
 9. Review Cloudflare logs and Admin → Background jobs before declaring the
    release complete.
 

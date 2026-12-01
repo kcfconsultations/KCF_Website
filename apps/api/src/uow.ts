@@ -25,6 +25,10 @@ import {
   type DashboardRepository,
 } from "./modules/dashboard/dashboard.repository.js";
 import {
+  createDrizzleEventsRepository,
+  type EventsRepository,
+} from "./modules/events/events.repository.js";
+import {
   createDrizzleInquiriesRepository,
   type InquiriesRepository,
 } from "./modules/inquiries/inquiries.repository.js";
@@ -51,6 +55,7 @@ export interface Repositories {
   readonly auth: AuthRepository;
   readonly content: ContentRepository;
   readonly dashboard: DashboardRepository;
+  readonly events: EventsRepository;
   readonly inquiries: InquiriesRepository;
   readonly jobs: JobsRepository;
   readonly media: MediaRepository;
@@ -97,6 +102,7 @@ export function createDrizzleScope(session: Queryable): TransactionalScope {
   let authRepo: AuthRepository | undefined;
   let content: ContentRepository | undefined;
   let dashboard: DashboardRepository | undefined;
+  let events: EventsRepository | undefined;
   let inquiries: InquiriesRepository | undefined;
   let jobs: JobsRepository | undefined;
   let media: MediaRepository | undefined;
@@ -119,6 +125,9 @@ export function createDrizzleScope(session: Queryable): TransactionalScope {
     },
     get dashboard() {
       return (dashboard ??= createDrizzleDashboardRepository(session));
+    },
+    get events() {
+      return (events ??= createDrizzleEventsRepository(session));
     },
     get inquiries() {
       return (inquiries ??= createDrizzleInquiriesRepository(session));
@@ -178,6 +187,9 @@ export function createUnitOfWork(db: Database): UnitOfWork {
     },
     get dashboard() {
       return root.dashboard;
+    },
+    get events() {
+      return root.events;
     },
     get inquiries() {
       return root.inquiries;

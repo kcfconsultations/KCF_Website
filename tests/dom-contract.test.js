@@ -7,13 +7,6 @@ import { createServer } from "vite";
 import seed from "../apps/api/src/db/seed-content.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 
-const caseStudies = seed
-  .filter((e) => e.type === "case-study")
-  .map((e) => e.payload);
-const simulatorCases = seed
-  .filter((e) => e.type === "simulator-case")
-  .map((e) => e.payload);
-
 let vite;
 before(async () => {
   vite = await createServer({
@@ -46,13 +39,8 @@ async function renderAppAt(pathname) {
 
 test("extracted CMS forms render their populated domain controls", async () => {
   for (const [type, form, expected] of [
-    ["case-study", "case/CaseEntryForm", "Measured Outcomes"],
-    [
-      "simulator-case",
-      "simulator/SimulatorEntryForm",
-      "Simulation Decision Hierarchy",
-    ],
     ["member", "member/MemberEntryForm", "Skills &amp; Competencies"],
+    ["team", "team/TeamEntryForm", "Practice Wing / Team Name"],
   ]) {
     const entry =
       type === "member"
@@ -67,8 +55,15 @@ test("extracted CMS forms render their populated domain controls", async () => {
               placements: [],
             },
           }
-        : seed.find((item) => item.type === type);
-    assert.ok(entry, `Missing ${type} fixture`);
+        : {
+            type,
+            slug: "strategy",
+            order: 0,
+            payload: {
+              name: "Strategy",
+              description: "Strategy practice wing",
+            },
+          };
     const markup = await render(
       `features/member-website/admin/pages/content/forms/${form}`,
       { entry, onChange() {}, onAction() {} },
@@ -104,26 +99,42 @@ test("home About path provides a complete static SSR document", async () => {
   assert.match(markup, /data-component="about-path"/);
   assert.match(markup, /id="about-section"/);
   assert.match(markup, /data-mode="static"/);
-  for (const text of ['Consulting, decoded.', 'How a consultant thinks', 'Four tracks, one forum', 'Start of yours']) assert.ok(markup.includes(text));
+  for (const text of ['Consulting, decoded.', 'So… what is consulting?', 'Four tracks, one forum', 'The Next Move']) assert.ok(markup.includes(text));
+  for (const removed of ['campus canteen', 'How a consultant thinks']) assert.ok(!markup.includes(removed));
   assert.doesNotMatch(markup, /docs\.google\.com\/forms/);
   assert.match(markup, /Meet the team/);
   assert.doesNotMatch(markup, /Explore cases/);
 });
 
 test("application routes render unique pages and crawlable navigation", async () => {
-  const casesMarkup = await renderAppAt("/cases");
+  const eventsMarkup = await renderAppAt("/events");
   const membersMarkup = await renderAppAt("/members");
+  const casesMarkup = await renderAppAt("/cases");
   const missingMarkup = await renderAppAt("/missing-page");
 
-  assert.match(casesMarkup, /data-page="cases"/);
-  assert.doesNotMatch(casesMarkup, /data-page="home"/);
-  assert.match(membersMarkup, /data-page="coming-soon"/);
-  assert.match(membersMarkup, /Coming soon/);
+  assert.match(eventsMarkup, /data-page="events"/);
+  assert.doesNotMatch(eventsMarkup, /data-page="home"/);
+  assert.match(eventsMarkup, /data-component="live-event-card"/);
+  assert.match(eventsMarkup, /recruitment-live-banner\.webp/);
+  assert.match(eventsMarkup, /Join the crew/);
+  assert.match(eventsMarkup, /data-component="past-event-panoramic"/);
+  assert.match(eventsMarkup, /Katadigm 1\.0/);
+  assert.equal((eventsMarkup.match(/kcf\/events\/katadigm-1\//g) || []).length, 5);
+  assert.match(eventsMarkup, /kcf\/events\/recruitment-live-banner\.webp/);
+  assert.doesNotMatch(
+    eventsMarkup,
+    /PLACEHOLDER MEDIA|EDITION \/\/ 01|CASE DOSSIER|EVENT GALLERY|KCF EVENT ARCHIVE/,
+  );
+  assert.equal((eventsMarkup.match(/<h1\b/g) || []).length, 1);
+  assert.match(membersMarkup, /data-page="members"/);
+  assert.match(membersMarkup, /Meet Our/);
+  assert.match(casesMarkup, /data-page="not-found"/);
   assert.match(missingMarkup, /data-page="not-found"/);
 
-  for (const markup of [casesMarkup, membersMarkup]) {
+  for (const markup of [eventsMarkup, membersMarkup]) {
     assert.match(markup, /href="\/"/);
-    assert.match(markup, /href="\/cases"/);
+    assert.doesNotMatch(markup, /href="\/cases"/);
+    assert.match(markup, /href="\/events"/);
     assert.match(markup, /href="\/members"/);
     assert.match(markup, /href="\/connect"/);
     checkReferences(markup);
@@ -155,26 +166,102 @@ test("pillar cards expose four named native dialog triggers", async () => {
   checkReferences(markup);
 });
 
-test("Cases renders native answers, archive articles, and valid labels", async () => {
-  const markup = await render("features/public-website/pages/cases/CasesPage");
-  assert.match(markup, /data-component="case-simulator"/);
-  assert.match(markup, /data-component="case-archive"/);
-  assert.equal(
-    (markup.match(/data-part="answer-option"/g) || []).length,
-    simulatorCases[0].steps[0].options.length,
-  );
-  assert.equal((markup.match(/<article\b/g) || []).length, caseStudies.length);
-  assert.match(markup, /role="progressbar"/);
-  checkReferences(markup);
-});
-
-test("Members directory has a truthful empty state and search", async () => {
-  const markup = await render(
+test("Members directory has a truthful empty state, omits FIC showcase, and hides empty teams", async () => {
+  const emptyMarkup = await render(
     "features/public-website/pages/members/MembersPage",
   );
-  assert.match(markup, /data-page="members"/);
-  assert.match(markup, /Member profiles will appear here/);
-  checkReferences(markup);
+  assert.match(emptyMarkup, /data-page="members"/);
+  assert.match(emptyMarkup, /Member profiles will appear here/);
+  checkReferences(emptyMarkup);
+
+  const { default: MembersPage } = await vite.ssrLoadModule(
+    "/src/features/public-website/pages/members/MembersPage.jsx",
+  );
+  const { ContentProvider } = await vite.ssrLoadModule(
+    "/src/features/public-website/content/ContentProvider.jsx",
+  );
+  const entries = [
+    ...structuredClone(seed),
+    {
+      type: "team",
+      slug: "strategy",
+      order: 0,
+      enabled: true,
+      payload: { name: "Strategy Wing", description: "Strategy" },
+    },
+    {
+      type: "team",
+      slug: "empty-wing",
+      order: 1,
+      enabled: true,
+      payload: { name: "Empty Wing", description: "Should stay hidden" },
+    },
+    {
+      type: "member",
+      slug: "faculty-patron",
+      order: 0,
+      enabled: true,
+      payload: {
+        name: "Dr. Faculty Patron",
+        role: "Faculty in Charge",
+        memberType: "fic",
+        teamSlugs: ["empty-wing"],
+        skills: [],
+        projectCredits: [],
+        placements: [],
+      },
+    },
+    {
+      type: "member",
+      slug: "lead-president",
+      order: 0,
+      enabled: true,
+      payload: {
+        name: "Rohan President",
+        role: "President",
+        memberType: "leadership",
+        teamSlugs: [],
+        skills: [],
+        projectCredits: [],
+        placements: [],
+      },
+    },
+    {
+      type: "member",
+      slug: "alice-consultant",
+      order: 1,
+      enabled: true,
+      payload: {
+        name: "Alice Consultant",
+        role: "Senior Associate",
+        memberType: "executive",
+        teamSlugs: ["strategy"],
+        skills: [],
+        projectCredits: [],
+        placements: [],
+      },
+    },
+  ];
+  const populatedMarkup = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(
+        ContentProvider,
+        { initialEntries: entries },
+        createElement(MembersPage),
+      ),
+    ),
+  );
+  assert.doesNotMatch(populatedMarkup, /fic-showcase|Dr\. Faculty Patron|Faculty in Charge/);
+  assert.doesNotMatch(populatedMarkup, /\bGovernance\b/);
+  assert.match(populatedMarkup, /The Executive[\s\S]*Board\./);
+  assert.match(populatedMarkup, /Rohan President/);
+  assert.match(populatedMarkup, /Strategy Wing/);
+  assert.match(populatedMarkup, /Alice Consultant/);
+  assert.doesNotMatch(populatedMarkup, /Empty Wing|No members assigned to this practice wing yet/);
+  assert.equal((populatedMarkup.match(/data-component="team-section"/g) || []).length, 1);
+  checkReferences(populatedMarkup);
 });
 
 test("ticker exposes 50 quotes and hides only its duplicate track", async () => {
@@ -189,37 +276,6 @@ test("ticker exposes 50 quotes and hides only its duplicate track", async () => 
   assert.match(markup, /Static market snapshot/);
 });
 
-test("retained standalone components also render with valid identifiers", async () => {
-  for (const name of [
-    "CaseStudies",
-    "CaseSimulator",
-    "FrameworkExplorer",
-    "ImpactMetrics",
-  ]) {
-    checkReferences(
-      await render(`features/public-website/pages/cases/${name}`),
-    );
-  }
-});
-
-test("case content has stable IDs and one correct answer per decision", () => {
-  assert.equal(
-    new Set(simulatorCases.map(({ id }) => id)).size,
-    simulatorCases.length,
-  );
-  assert.equal(
-    new Set(caseStudies.map(({ id }) => id)).size,
-    caseStudies.length,
-  );
-  for (const scenario of simulatorCases) {
-    assert.ok(scenario.steps.length > 0);
-    for (const step of scenario.steps) {
-      assert.equal(step.options.filter(({ correct }) => correct).length, 1);
-      assert.ok(step.options.every(({ text, feedback }) => text && feedback));
-    }
-  }
-});
-
 test("all public routes remove disabled event actions and use the configured enabled URL", async () => {
   const { default: App } = await vite.ssrLoadModule("/src/app/App.jsx");
   const { ContentProvider } = await vite.ssrLoadModule(
@@ -232,7 +288,7 @@ test("all public routes remove disabled event actions and use the configured ena
       label: "Fixture event",
       url: "https://example.com/fixture-event",
     };
-    for (const pathname of ["/", "/cases", "/members", "/connect"]) {
+    for (const pathname of ["/", "/events", "/members", "/connect"]) {
       const markup = renderToStaticMarkup(
         createElement(
           MemoryRouter,
@@ -276,6 +332,39 @@ test("task workspace renders isolated shell without public navigation or intro s
   const markup = await renderAppAt("/tasks-public-unknown");
   assert.match(markup, /data-page="not-found"/);
   assert.doesNotMatch(markup, /data-component="tasks-workspace"/);
+});
+
+test("isolated event microsite renders recruitment and dashboard routes without public shell leakage", async () => {
+  const eventMarkup = await renderAppAt("/event");
+  assert.match(eventMarkup, /data-component="event-microsite"/);
+  assert.match(eventMarkup, /data-page="event-recruitment"/);
+  assert.doesNotMatch(
+    eventMarkup,
+    /data-component="app-shell"|data-page="home"|data-component="admin-workspace"|data-component="tasks-workspace"/,
+  );
+  assert.equal((eventMarkup.match(/<main\b/g) || []).length, 1);
+  assert.equal((eventMarkup.match(/<h1\b/g) || []).length, 1);
+  assert.equal((eventMarkup.match(/data-role-id="/g) || []).length, 7);
+  assert.match(eventMarkup, /Marketing/);
+  assert.match(eventMarkup, /Event Management/);
+  assert.match(eventMarkup, /data-component="event-faq"/);
+  assert.equal((eventMarkup.match(/data-faq-id="/g) || []).length, 10);
+  assert.match(eventMarkup, /data-component="site-footer"/);
+  assert.doesNotMatch(
+    eventMarkup,
+    /No perfect resumes|Pause ticker|PERSONNEL FILE: OPEN|Every branch welcome/,
+  );
+  checkReferences(eventMarkup);
+
+  const dashboardMarkup = await renderAppAt("/event/dashboard");
+  assert.match(dashboardMarkup, /data-component="event-microsite"/);
+  assert.match(dashboardMarkup, /data-page="event-dashboard"/);
+  assert.equal((dashboardMarkup.match(/<main\b/g) || []).length, 1);
+  checkReferences(dashboardMarkup);
+
+  const nonEventMarkup = await renderAppAt("/eventful");
+  assert.match(nonEventMarkup, /data-page="not-found"/);
+  assert.doesNotMatch(nonEventMarkup, /data-component="event-microsite"/);
 });
 
 test("MemberTopbar hides CMS admin button from members and exposes it when signed out or for owners/editors", async () => {

@@ -1,0 +1,160 @@
+/* Scoped styles for the public /events directory and its native dossier dialog. */
+
+[data-page="events"] {
+  --ev-bg: #070709;
+  --ev-surface-lowest: #0d0d11;
+  --ev-surface-low: #161519;
+  --ev-surface: #1e1d22;
+  --ev-surface-high: #28272c;
+  --ev-border: rgba(255, 255, 255, 0.08);
+  --ev-border-strong: rgba(255, 255, 255, 0.14);
+  --ev-accent: var(--public-accent, #dc2626);
+  --ev-action: #921517;
+  --ev-action-hover: #dc2626;
+  --ev-soft-rose: #ffb4ac;
+  background-color: var(--ev-bg);
+}
+
+[data-page="events"] .ev-kicker {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+[data-page="events"] .ev-micro {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+[data-page="events"] .ev-card-low {
+  background: var(--ev-surface-low);
+  border: 1px solid var(--ev-border);
+}
+
+[data-page="events"] .ev-card-mid {
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-border);
+}
+
+[data-page="events"] .ev-card-lowest {
+  background: var(--ev-surface-lowest);
+  border: 1px solid var(--ev-border);
+}
+
+[data-page="events"] .ev-cta-primary {
+  background: var(--ev-action);
+  color: #fff6f5;
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+[data-page="events"] .ev-cta-primary:hover {
+  background: var(--ev-action-hover);
+  border-color: rgba(248, 113, 113, 0.7);
+  color: #ffffff;
+}
+
+[data-page="events"] .ev-cta-secondary {
+  background: var(--ev-surface-high);
+  color: #fafafa;
+  border: 1px solid var(--ev-border-strong);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+[data-page="events"] .ev-cta-secondary:hover {
+  background: #343339;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-page="events"] .ev-poster-frame {
+  background: radial-gradient(circle at 50% 42%, rgba(146, 21, 23, 0.18), transparent 62%), var(--ev-surface-lowest);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+[data-page="events"] .ev-gallery-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--ev-surface-lowest);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+[data-page="events"] .ev-gallery-tile:hover,
+[data-page="events"] .ev-gallery-tile:focus-visible {
+  border-color: rgba(220, 38, 38, 0.55);
+}
+
+[data-page="events"] .ev-gallery-tile img {
+  transition: transform 280ms ease;
+}
+
+[data-page="events"] .ev-gallery-tile:hover img {
+  transform: scale(1.04);
+}
+
+/* Native <dialog> modal rules (scoped to [open] so closed state is never overridden). */
+dialog.ev-dossier-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(94vw, 60rem);
+  max-height: min(90dvh, 56rem);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  background: #141317;
+  color: #fafafa;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+  font-family: var(--font-body, 'Source Sans 3', 'Segoe UI', sans-serif);
+}
+
+dialog.ev-dossier-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* MANDATORY (both rules): prevent scroll gestures inside the modal or over the backdrop from scrolling the page underneath. */
+dialog.ev-dossier-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ev-dossier-dialog::backdrop {
+  background: rgba(5, 5, 8, 0.78);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.ev-dossier-dialog .ev-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+dialog.ev-dossier-dialog .ev-micro {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-page="events"] .ev-gallery-tile img,
+  [data-page="events"] .ev-cta-primary,
+  [data-page="events"] .ev-cta-secondary {
+    transition: none;
+  }
+
+  [data-page="events"] .ev-gallery-tile:hover img {
+    transform: none;
+  }
+}

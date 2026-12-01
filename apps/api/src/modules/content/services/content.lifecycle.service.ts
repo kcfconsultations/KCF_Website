@@ -17,8 +17,6 @@ import { checkEdit, checkWritable } from "./content.policy.js";
 const lifecycleTypes = new Set([
   "member",
   "team",
-  "case-study",
-  "simulator-case",
   "radar-hotspot",
 ]);
 
@@ -35,7 +33,7 @@ export async function checkMedia(store: ScopeInput, payload: unknown) {
   const visit = (v: unknown, key = "") => {
     if (
       typeof v === "string" &&
-      ["logoUrl", "socialImageUrl", "photo", "cover"].includes(key)
+      ["logoUrl", "socialImageUrl", "photo"].includes(key)
     ) {
       values.push(v);
     } else if (v && typeof v === "object") {
@@ -83,7 +81,6 @@ export async function publishContent(
       [
         "site-settings",
         "home",
-        "case-page",
         "member-page",
         "connect-page",
         "ticker-config",

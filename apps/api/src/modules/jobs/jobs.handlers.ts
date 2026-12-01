@@ -5,7 +5,21 @@ import {
   MailDeliveryError,
   type MailMessage,
 } from "../../integrations/gmail.js";
+import { renderQrPngBuffer } from "../../shared/qr.js";
 import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
+import {
+  buildEventNominationInviteEmail,
+  buildEventRegistrationEmail,
+} from "../events/event-mail-templates.js";
+import {
+  buildAdminInviteEmail,
+  buildInquiryAdminEmail,
+  buildInquiryVisitorEmail,
+  buildMemberInviteEmail,
+  buildTaskAssignedEmail,
+  buildTaskEvaluatedEmail,
+  buildTaskRevisionEmail,
+} from "./mail-templates.js";
 
 const sendGmail = createGmailSender(config);
 export type SendMail = (message: MailMessage) => Promise<string>;
@@ -50,50 +64,72 @@ export async function deliverJob(
   } else if (job.type === "inquiry-email") {
     const inquiry = await uow.jobs.findInquiryById(job.payload.inquiryId);
     if (!inquiry) return;
-    const connect = await uow.content.getPublishedSingleton<{
-      notificationRecipients: string[];
-      confirmation: string;
-    }>("connect-page");
-    if (!connect) {
-      throw new MailDeliveryError(
-        "Publish Connect page settings before sending inquiry emails",
-      );
-    }
     if (!["admin", "visitor"].includes(job.payload.target)) {
       throw new MailDeliveryError("Unknown inquiry email target", false);
     }
     const admin = job.payload.target === "admin";
+    if (!admin) {
+      const rendered = buildInquiryVisitorEmail();
+      return sendMail({
+        id: job.id,
+        date: new Date(job.created_at),
+        to: [inquiry.email],
+        ...rendered,
+      });
+    }
+    let recipients: string[] = [];
+    if (config.INQUIRY_NOTIFICATION_EMAIL) {
+      recipients = [config.INQUIRY_NOTIFICATION_EMAIL];
+    } else {
+      const connect = await uow.content.getPublishedSingleton<{
+        notificationRecipients: string[];
+      }>("connect-page");
+      if (!connect) {
+        throw new MailDeliveryError(
+          "Publish Connect page settings before sending inquiry emails",
+        );
+      }
+      recipients = connect.notificationRecipients;
+    }
+    const rendered = buildInquiryAdminEmail({
+      name: inquiry.name,
+      email: inquiry.email,
+      organization: inquiry.organization,
+      audience: inquiry.audience,
+      submittedAt: new Date(inquiry.created_at),
+      message: inquiry.message,
+      adminAppUrl: config.ADMIN_APP_URL,
+    });
     return sendMail({
       id: job.id,
       date: new Date(job.created_at),
-      to: admin
-        ? config.INQUIRY_NOTIFICATION_EMAIL
-          ? [config.INQUIRY_NOTIFICATION_EMAIL]
-          : connect.notificationRecipients
-        : [inquiry.email],
-      replyTo: admin ? inquiry.email : undefined,
-      subject: admin
-        ? "New KCF connection request"
-        : "KCF has received your message",
-      text: admin
-        ? `A new connection request has been submitted.\n\nName: ${inquiry.name}\nEmail: ${inquiry.email}\nOrganization: ${inquiry.organization || "Not provided"}\nAudience: ${inquiry.audience}\nSubmitted: ${new Date(inquiry.created_at).toUTCString()}\n\n${inquiry.message}\n\nManage this request: ${config.ADMIN_APP_URL.replace(/\/$/, "")}/inquiries\n\nReply to this email to contact the requester.`
-        : connect.confirmation,
+      to: recipients,
+      replyTo: inquiry.email,
+      ...rendered,
     });
   } else if (job.type === "admin-invite-email") {
     const invite = await uow.jobs.findActiveInviteById(job.payload.inviteId);
     if (!invite) return;
     const isMemberOnly = invite.role === "member";
     const taskWorkspaceUrl = tasksAppUrl();
+    const rendered = isMemberOnly
+      ? buildMemberInviteEmail({
+          email: invite.email,
+          expiresAt: new Date(invite.expires_at),
+          taskWorkspaceUrl,
+        })
+      : buildAdminInviteEmail({
+          email: invite.email,
+          role: invite.role,
+          expiresAt: new Date(invite.expires_at),
+          adminAppUrl: config.ADMIN_APP_URL,
+          taskWorkspaceUrl,
+        });
     return sendMail({
       id: job.id,
       date: new Date(job.created_at),
       to: [invite.email],
-      subject: isMemberOnly
-        ? "You are invited to the KCF Task Workspace"
-        : "You are invited to KCF administration",
-      text: isMemberOnly
-        ? `You have been invited to KCF Consulting as a member.\n\nOpen the Task Workspace: ${taskWorkspaceUrl}\n\nSign in with Google using exactly this email address: ${invite.email}\n\nThis invitation expires on ${new Date(invite.expires_at).toUTCString()}. Access is available only while the invitation remains active.\n\nIf you were not expecting this invitation, you can ignore this email.`
-        : `You have been invited to KCF Consulting as an ${invite.role}.\n\nOpen ${config.ADMIN_APP_URL}\nTask Workspace: ${taskWorkspaceUrl}\n\nSign in with Google using exactly this email address: ${invite.email}\n\nThis invitation expires on ${new Date(invite.expires_at).toUTCString()}. Access is available only while the invitation remains active.\n\nIf you were not expecting this invitation, you can ignore this email.`,
+      ...rendered,
     });
   } else if (job.type === "task-assigned-email") {
     const row = await uow.jobs.findAssignmentForAssignedEmail(
@@ -102,15 +138,20 @@ export async function deliverJob(
     if (!row || row.disabled || row.archived_at || row.status === "cancelled") {
       return;
     }
-    const modeLabel = row.auto_award_points
-      ? "Instant point allocation (when submitted on time)"
-      : "Evaluatory review after submission";
+    const rendered = buildTaskAssignedEmail({
+      recipientName: row.name,
+      recipientEmail: row.email,
+      title: row.title,
+      maxPoints: row.max_points,
+      autoAwardPoints: row.auto_award_points,
+      deadline: new Date(row.deadline),
+      taskWorkspaceUrl: tasksAppUrl(),
+    });
     return sendMail({
       id: job.id,
       date: new Date(job.created_at),
       to: [row.email],
-      subject: `New KCF task assigned: ${row.title}`,
-      text: `Hello ${row.name || row.email},\n\nA new task has been assigned to you in KCF Consulting.\n\nTask: ${row.title}\nMax points: ${row.max_points}\nCompletion mode: ${modeLabel}\nDeadline: ${new Date(row.deadline).toUTCString()}\n\nView and complete this task: ${tasksAppUrl()}/my-tasks`,
+      ...rendered,
     });
   } else if (job.type === "task-reviewed-email") {
     const row = await uow.jobs.findAssignmentForReviewedEmail(
@@ -120,16 +161,77 @@ export async function deliverJob(
     const approved = row.status === "completed";
     const revision = row.status === "revision_requested";
     if (!approved && !revision) return;
+    const rendered = approved
+      ? buildTaskEvaluatedEmail({
+          recipientName: row.name,
+          recipientEmail: row.email,
+          title: row.title,
+          awardedPoints: row.awarded_points ?? 0,
+          maxPoints: row.max_points,
+          feedback: row.evaluation_feedback,
+          taskWorkspaceUrl: tasksAppUrl(),
+        })
+      : buildTaskRevisionEmail({
+          recipientName: row.name,
+          recipientEmail: row.email,
+          title: row.title,
+          feedback: row.evaluation_feedback ?? "",
+          taskWorkspaceUrl: tasksAppUrl(),
+        });
     return sendMail({
       id: job.id,
       date: new Date(job.created_at),
       to: [row.email],
-      subject: approved
-        ? `Task evaluated: ${row.title} (${row.awarded_points}/${row.max_points} pts)`
-        : `Revision requested: ${row.title}`,
-      text: approved
-        ? `Hello ${row.name || row.email},\n\nYour submission for "${row.title}" has been evaluated.\n\nPoints awarded: ${row.awarded_points} / ${row.max_points}\n${row.evaluation_feedback ? `\nFeedback:\n${row.evaluation_feedback}\n` : ""}\nView your workspace: ${tasksAppUrl()}/my-tasks`
-        : `Hello ${row.name || row.email},\n\nA revision was requested on your submission for "${row.title}".\n\nFeedback:\n${row.evaluation_feedback}\n\nUpdate and resubmit in your workspace: ${tasksAppUrl()}/my-tasks`,
+      ...rendered,
+    });
+  } else if (job.type === "event-registration-email") {
+    const reg = await uow.events.findRegistrationById(
+      job.payload.registrationId,
+    );
+    if (!reg) return;
+    const qrCid = `event-qr-${reg.shortCode.toLowerCase()}@kcfkiit.in`;
+    const qrPng = renderQrPngBuffer(reg.qrToken);
+    const rendered = buildEventRegistrationEmail({
+      campaignTitle: job.payload.campaignTitle || "KCF Recruitment 2026",
+      fullName: reg.fullName,
+      rollNo: reg.rollNo,
+      domain: reg.domain,
+      yearOfStudy: reg.yearOfStudy,
+      shortCode: reg.shortCode,
+      qrCid,
+    });
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: [reg.email],
+      ...rendered,
+      attachments: [
+        {
+          cid: qrCid,
+          filename: `${reg.shortCode}-pass.png`,
+          contentType: "image/png",
+          content: qrPng,
+        },
+      ],
+    });
+  } else if (job.type === "event-nomination-invite-email") {
+    const reg = await uow.events.findRegistrationById(
+      job.payload.registrationId,
+    );
+    if (!reg) return;
+    const rendered = buildEventNominationInviteEmail({
+      campaignTitle: job.payload.campaignTitle || "KCF Recruitment 2026",
+      fullName: reg.fullName,
+      domain: reg.domain,
+      shortCode: reg.shortCode,
+      subject: job.payload.subject || "Welcome to KCF KIIT",
+      message: job.payload.message || "Congratulations on your selection!",
+    });
+    return sendMail({
+      id: job.id,
+      date: new Date(job.created_at),
+      to: [reg.email],
+      ...rendered,
     });
   } else {
     throw new Error("Unknown outbox job");

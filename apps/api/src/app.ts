@@ -18,6 +18,7 @@ import {
 import { createAuthRoutes } from "./modules/auth/auth.routes.js";
 import type { AuthAdapter } from "./modules/auth/auth.types.js";
 import { createHealthRoutes } from "./modules/health/health.routes.js";
+import { createStaffEventsRoutes } from "./modules/events/events.routes.js";
 import { createTasksRoutes } from "./modules/tasks/tasks.routes.js";
 import { resolveUnitOfWork, type StoreInput } from "./uow.js";
 
@@ -37,12 +38,14 @@ export function createHonoApp(
   app.use("/api/v1/public/*", jsonBodyLimit());
   app.use("/api/v1/admin/*", jsonBodyLimit());
   app.use("/api/v1/tasks/*", jsonBodyLimit());
+  app.use("/api/v1/events/*", jsonBodyLimit());
 
   app.route("/", createAuthRoutes(uow, auth, verify));
   app.route("/", createHealthRoutes(uow));
   app.route("/api/v1/public", createPublicRouter(uow, verify));
   app.route("/api/v1/admin", createAdminRouter(uow, auth));
   app.route("/api/v1/tasks", createTasksRoutes(uow, auth));
+  app.route("/api/v1/events", createStaffEventsRoutes(uow, auth));
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler);

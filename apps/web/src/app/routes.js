@@ -3,3 +3,6 @@ export const isAdminPath = (pathname) =>
 
 export const isTasksPath = (pathname) =>
   pathname === "/tasks" || pathname.startsWith("/tasks/");
+
+export const isEventPath = (pathname) =>
+  pathname === "/event" || pathname.startsWith("/event/");

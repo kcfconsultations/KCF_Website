@@ -29,7 +29,7 @@ export default function ScalarContentField({ value, onChange, label, media }) {
         </select>
       </label>
     );
-  if (["logoUrl", "socialImageUrl", "photo", "cover"].includes(label))
+  if (["logoUrl", "socialImageUrl", "photo"].includes(label))
     return (
       <label className="admin-media-field">
         {readable(label)}
@@ -44,7 +44,7 @@ export default function ScalarContentField({ value, onChange, label, media }) {
             .filter((m) => m.status === "ready")
             .map((m) => (
               <option key={m.id} value={m.url}>
-                {m.name} — {m.alt || "missing alt text"}
+                {m.name} ({m.alt || "missing alt text"})
               </option>
             ))}
         </select>

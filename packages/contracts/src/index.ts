@@ -5,3 +5,4 @@ export * from "./content.contracts.ts";
 export * from "./inquiries.contracts.ts";
 export * from "./media.contracts.ts";
 export * from "./tasks.contracts.ts";
+export * from "./events.contracts.ts";
