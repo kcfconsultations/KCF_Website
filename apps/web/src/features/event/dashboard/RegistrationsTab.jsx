@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Download, RefreshCw, Search, UserCheck } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Download, RefreshCw, Search, Trash2, UserCheck } from "lucide-react";
 import {
   EVENT_DOMAINS,
   EVENT_REGISTRATION_STATUSES,
@@ -7,41 +7,73 @@ import {
 } from "@kcf/contracts";
 import {
   checkInRegistration,
+  deleteEventRegistration,
   fetchRegistrationDetail,
   fetchRegistrations,
   getEventCsvExportUrl,
 } from "../services/recruitment-client.js";
+import DeleteRegistrationDialog from "./DeleteRegistrationDialog.jsx";
 import StudentDossierModal, { StatusPill } from "./StudentDossierModal.jsx";
 
-export default function RegistrationsTab() {
+export default function RegistrationsTab({ isOffice = false }) {
   const [filters, setFilters] = useState({
     domain: "",
     year: "",
     status: "",
     q: "",
   });
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [refreshTick, setRefreshTick] = useState(0);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedDetail, setSelectedDetail] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [busyId, setBusyId] = useState("");
+  const reqSeqRef = useRef(0);
 
-  const load = useCallback(async () => {
+  // Debounce search query so typing doesn't hammer the API on every keystroke
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQ(filters.q);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [filters.q]);
+
+  // Race-safe registrations fetch (ignores stale out-of-order responses)
+  useEffect(() => {
+    const seq = ++reqSeqRef.current;
+    let active = true;
+    const query = {
+      domain: filters.domain,
+      year: filters.year,
+      status: filters.status,
+      q: debouncedQ,
+    };
+
+    fetchRegistrations(query)
+      .then((res) => {
+        if (!active || seq !== reqSeqRef.current) return;
+        setData(res);
+        setError("");
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || seq !== reqSeqRef.current) return;
+        setError(err?.message || "Failed to load registrations");
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [filters.domain, filters.year, filters.status, debouncedQ, refreshTick]);
+
+  function triggerRefresh() {
     setLoading(true);
     setError("");
-    try {
-      const res = await fetchRegistrations(filters);
-      setData(res);
-    } catch (err) {
-      setError(err?.message || "Failed to load registrations");
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    setRefreshTick((t) => t + 1);
+  }
 
   async function handleInspect(id) {
     try {
@@ -57,12 +89,20 @@ export default function RegistrationsTab() {
     setBusyId(id);
     try {
       await checkInRegistration(id);
-      await load();
+      triggerRefresh();
     } catch (err) {
       setError(err?.message || "Could not mark present");
     } finally {
       setBusyId("");
     }
+  }
+
+  async function handleConfirmDelete(reg) {
+    await deleteEventRegistration(reg.id);
+    if (selectedDetail?.registration?.id === reg.id) {
+      setSelectedDetail(null);
+    }
+    triggerRefresh();
   }
 
   const counts = data?.counts || { total: 0, byDomain: {}, byStatus: {} };
@@ -82,6 +122,7 @@ export default function RegistrationsTab() {
           <button
             key={domain}
             type="button"
+            aria-pressed={filters.domain === domain}
             onClick={() =>
               setFilters((f) => ({
                 ...f,
@@ -91,11 +132,11 @@ export default function RegistrationsTab() {
             className={`cursor-pointer rounded-2xl border p-4 text-left transition-colors ${
               filters.domain === domain
                 ? "border-red-500/50 bg-red-600/15"
-                : "border-white/[0.08] bg-[#111115] hover:border-white/20"
+                : "border-white/[0.08] bg-[var(--ev-dash-surface)] hover:border-white/20"
             }`}
           >
-            <p className="truncate text-xs text-[#94a3b8]">{domain}</p>
-            <p className="ev-heading-font mt-1 text-xl font-semibold text-[#fafafa]">
+            <p className="truncate text-xs text-[var(--ev-dash-muted)]">{domain}</p>
+            <p className="ev-heading-font mt-1 text-xl font-semibold text-[var(--ev-dash-ink)]">
               {counts.byDomain[domain] || 0}
             </p>
           </button>
@@ -103,7 +144,7 @@ export default function RegistrationsTab() {
       </div>
 
       {/* Filters & CSV Export Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[var(--ev-dash-surface)] p-4">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative min-w-[200px] flex-1">
             <Search
@@ -112,6 +153,7 @@ export default function RegistrationsTab() {
             />
             <input
               type="search"
+              aria-label="Search registrations"
               value={filters.q}
               onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
               placeholder="Search name, roll no., email, code..."
@@ -165,7 +207,7 @@ export default function RegistrationsTab() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={triggerRefresh}
             className="ev-btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -190,9 +232,9 @@ export default function RegistrationsTab() {
       ) : null}
 
       {/* Live Registrations Table */}
-      <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#111115]">
+      <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[var(--ev-dash-surface)]">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-white/[0.08] bg-[#0b0b0f] text-xs text-[#94a3b8]">
+          <thead className="border-b border-white/[0.08] bg-[var(--ev-dash-well)] text-xs text-[var(--ev-dash-muted)]">
             <tr>
               <th className="px-4 py-3 font-medium">Name</th>
               <th className="px-4 py-3 font-medium">Roll No.</th>
@@ -205,13 +247,13 @@ export default function RegistrationsTab() {
           <tbody className="divide-y divide-white/[0.06]">
             {loading && items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-[#94a3b8]">
+                <td colSpan={6} className="px-4 py-8 text-center text-[var(--ev-dash-muted)]">
                   Loading registrations...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-[#94a3b8]">
+                <td colSpan={6} className="px-4 py-8 text-center text-[var(--ev-dash-muted)]">
                   No registered students match the current filters.
                 </td>
               </tr>
@@ -223,29 +265,62 @@ export default function RegistrationsTab() {
                   className="cursor-pointer transition-colors hover:bg-white/[0.03]"
                 >
                   <td className="px-4 py-3.5">
-                    <p className="font-medium text-[#fafafa]">{row.fullName}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleInspect(row.id);
+                      }}
+                      className="cursor-pointer text-left font-medium text-[var(--ev-dash-ink)] hover:underline focus-visible:outline-none focus-visible:underline"
+                    >
+                      {row.fullName}
+                    </button>
                     <p className="ev-mono text-xs text-[#71717a]">{row.shortCode}</p>
                   </td>
                   <td className="ev-mono px-4 py-3.5 text-[#cbd5e1]">{row.rollNo}</td>
-                  <td className="px-4 py-3.5 text-[#fafafa]">{row.domain}</td>
-                  <td className="px-4 py-3.5 text-[#94a3b8]">{row.yearOfStudy}</td>
+                  <td className="px-4 py-3.5 text-[var(--ev-dash-ink)]">{row.domain}</td>
+                  <td className="px-4 py-3.5 text-[var(--ev-dash-muted)]">{row.yearOfStudy}</td>
                   <td className="px-4 py-3.5">
                     <StatusPill status={row.status} />
                   </td>
                   <td className="px-4 py-3.5 text-right">
-                    {row.status === "registered" ? (
-                      <button
-                        type="button"
-                        disabled={busyId === row.id}
-                        onClick={(e) => void handleQuickCheckIn(e, row.id)}
-                        className="ev-btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs"
-                      >
-                        <UserCheck className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
-                        <span>{busyId === row.id ? "..." : "Mark present"}</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs text-[#71717a]">View details</span>
-                    )}
+                    <div className="inline-flex items-center justify-end gap-2">
+                      {row.status === "registered" ? (
+                        <button
+                          type="button"
+                          disabled={busyId === row.id}
+                          onClick={(e) => void handleQuickCheckIn(e, row.id)}
+                          className="ev-btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs"
+                        >
+                          <UserCheck className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
+                          <span>{busyId === row.id ? "..." : "Mark present"}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleInspect(row.id);
+                          }}
+                          className="cursor-pointer text-xs text-[#94a3b8] hover:text-white"
+                        >
+                          View details
+                        </button>
+                      )}
+                      {isOffice ? (
+                        <button
+                          type="button"
+                          aria-label={`Delete registration for ${row.fullName}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteTarget(row);
+                          }}
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-red-500/30 bg-red-600/10 text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -258,8 +333,21 @@ export default function RegistrationsTab() {
         open={Boolean(selectedDetail)}
         detail={selectedDetail}
         formSchema={data?.campaign?.formSchema || []}
+        isOffice={isOffice}
+        onRequestDelete={(reg) => {
+          setSelectedDetail(null);
+          setDeleteTarget(reg);
+        }}
         onClose={() => setSelectedDetail(null)}
       />
+
+      {isOffice ? (
+        <DeleteRegistrationDialog
+          registration={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
     </div>
   );
 }

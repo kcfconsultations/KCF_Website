@@ -216,6 +216,36 @@ export const yearOfStudySchema = z
     "Choose a valid year of study",
   );
 
+export const KIIT_EMAIL_DOMAIN = "kiit.ac.in";
+
+export function isKiitEmail(raw: string): boolean {
+  const cleaned = sanitizeEventText(raw).toLowerCase();
+  const parts = cleaned.split("@");
+  if (parts.length !== 2) return false;
+  const [localPart, domain] = parts;
+  return Boolean(localPart && localPart.length > 0 && domain === KIIT_EMAIL_DOMAIN);
+}
+
+export function extractRollNoFromEmail(raw: string): string {
+  const cleaned = sanitizeEventText(raw);
+  const [localPart = ""] = cleaned.split("@");
+  return localPart.trim().toUpperCase();
+}
+
+export const applicantRegistrationInputSchema = z.strictObject({
+  fullName: safePlainText(2, 120, "Full name"),
+  email: studentEmailSchema.refine(
+    (v) => isKiitEmail(v),
+    `Only @${KIIT_EMAIL_DOMAIN} email addresses are allowed`,
+  ),
+  yearOfStudy: yearOfStudySchema,
+  domain: domainNameSchema,
+  extraFields: z.record(z.string().max(60), z.string().max(4000)).default({}),
+  website: z.string().max(200).default(""),
+  turnstileToken: z.string().max(2048).default(""),
+  requestId: z.string().uuid(),
+});
+
 export const baseRegistrationCoreSchema = z.strictObject({
   fullName: safePlainText(2, 120, "Full name"),
   rollNo: rollNoSchema,

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   Search,
+  Trash2,
   UserPlus,
 } from "lucide-react";
 import {
@@ -14,21 +15,20 @@ import {
 import {
   checkInRegistration,
   createWalkInRegistration,
+  deleteEventRegistration,
   getEventCsvExportUrl,
   lookupRegistrationByCode,
 } from "../services/recruitment-client.js";
 import QrCodeCanvas from "../components/QrCodeCanvas.jsx";
+import { createRequestId } from "../lib/request-id.js";
+import DeleteRegistrationDialog from "./DeleteRegistrationDialog.jsx";
 import QrScannerModal from "./QrScannerModal.jsx";
 import { StatusPill } from "./StudentDossierModal.jsx";
 
-function newUuid() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "00000000-0000-4000-8000-000000000000";
-}
-
-export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS }) {
+export default function AttendanceTab({
+  formSchema = DEFAULT_EVENT_EXTRA_FIELDS,
+  isOffice = false,
+}) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lookupInput, setLookupInput] = useState("");
   const [found, setFound] = useState(null);
@@ -41,6 +41,16 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
   const [walkInSubmitting, setWalkInSubmitting] = useState(false);
   const [walkInError, setWalkInError] = useState("");
   const [walkInReceipt, setWalkInReceipt] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  async function handleConfirmDelete(reg) {
+    await deleteEventRegistration(reg.id);
+    if (found?.id === reg.id) setFound(null);
+    if (walkInReceipt?.id === reg.id) setWalkInReceipt(null);
+    setCheckInMessage(
+      `Deleted registration for ${reg.fullName} (${reg.rollNo}).`,
+    );
+  }
 
   async function runLookup(code) {
     const cleaned = code.trim();
@@ -92,7 +102,7 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
         domain: String(fd.get("domain") || ""),
         extraFields,
         markPresent: fd.get("markPresent") === "on",
-        requestId: newUuid(),
+        requestId: createRequestId(),
       });
       setWalkInReceipt(created);
       setFound(created);
@@ -206,7 +216,7 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {found.status === "registered" ? (
               <button
                 type="button"
@@ -224,6 +234,16 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
                 Already checked in
               </span>
             )}
+            {isOffice ? (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(found)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/35 bg-red-600/12 px-4 py-2 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Delete</span>
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -312,18 +332,46 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
                 </select>
               </div>
               {formSchema.map((f) => (
-                <div key={f.key}>
+                <div key={f.key} className={f.type === "textarea" ? "sm:col-span-2 lg:col-span-3" : ""}>
                   <label htmlFor={`walkin-${f.key}`} className="mb-1 block text-xs font-medium text-[#cbd5e1]">
                     {f.label} {f.required ? "*" : "(optional)"}
                   </label>
-                  <input
-                    id={`walkin-${f.key}`}
-                    name={`walkin_${f.key}`}
-                    type={f.type === "drive_url" ? "url" : "text"}
-                    required={f.required}
-                    placeholder={f.placeholder}
-                    className="ev-field-input"
-                  />
+                  {f.type === "textarea" ? (
+                    <textarea
+                      id={`walkin-${f.key}`}
+                      name={`walkin_${f.key}`}
+                      required={f.required}
+                      maxLength={f.maxLength}
+                      rows={2}
+                      placeholder={f.placeholder}
+                      className="ev-field-input resize-y"
+                    />
+                  ) : f.type === "select" && f.options?.length ? (
+                    <select
+                      id={`walkin-${f.key}`}
+                      name={`walkin_${f.key}`}
+                      required={f.required}
+                      defaultValue=""
+                      className="ev-field-input"
+                    >
+                      <option value="">Select an option</option>
+                      {f.options.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id={`walkin-${f.key}`}
+                      name={`walkin_${f.key}`}
+                      type={f.type === "drive_url" ? "url" : "text"}
+                      required={f.required}
+                      maxLength={f.maxLength}
+                      placeholder={f.placeholder}
+                      className="ev-field-input"
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -360,6 +408,14 @@ export default function AttendanceTab({ formSchema = DEFAULT_EVENT_EXTRA_FIELDS 
           void runLookup(code);
         }}
       />
+
+      {isOffice ? (
+        <DeleteRegistrationDialog
+          registration={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
     </div>
   );
 }

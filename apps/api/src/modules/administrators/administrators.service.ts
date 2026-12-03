@@ -1,21 +1,28 @@
 import { z } from "zod";
 import {
+  assignableRoleSchema,
   bulkInviteInput,
-  roleSchema,
+  kiitWorkspaceEmailSchema,
+  OFFICE_ROLE,
 } from "@kcf/contracts";
-import { conflict, notFound, unprocessable } from "../../shared/errors.js";
+import {
+  conflict,
+  forbidden,
+  notFound,
+  unprocessable,
+} from "../../shared/errors.js";
 import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
 import type { Actor } from "../auth/auth.types.js";
 import { requireOwner } from "../auth/authorization.js";
 
 const inviteAdminSchema = z.strictObject({
-  email: z.string().trim().toLowerCase().email(),
+  email: kiitWorkspaceEmailSchema,
   rejectPending: z.boolean().optional(),
-  role: roleSchema,
+  role: assignableRoleSchema,
 });
 
 const updateAdminAccessSchema = z.strictObject({
-  role: roleSchema,
+  role: assignableRoleSchema,
   disabled: z.boolean(),
 });
 
@@ -102,6 +109,10 @@ export async function revokeAdministratorInvite(
   requireOwner(actor);
   const uow = resolveUnitOfWork(store);
   await uow.transaction(async (tx) => {
+    const existingInvite = await tx.administrators.findInviteById(inviteId);
+    if (existingInvite?.role === OFFICE_ROLE) {
+      throw forbidden("The KCF Office invitation cannot be revoked via the API");
+    }
     await tx.administrators.deleteInvite(inviteId);
     await tx.recordAudit(
       actor.id,
@@ -133,6 +144,11 @@ export async function updateAdministratorAccess(
       await tx.administrators.findUserAccessForUpdate(targetUserId);
     if (!before) {
       throw notFound("Administrator not found");
+    }
+    if (before.role === OFFICE_ROLE) {
+      throw forbidden(
+        "The KCF Office account is immutable and cannot be modified or disabled via the API",
+      );
     }
     if (
       before.role === "owner" &&

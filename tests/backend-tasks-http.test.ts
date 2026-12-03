@@ -39,6 +39,7 @@ const noStore: UnitOfWork = {
   content: unimplementedRepo("content"),
   dashboard: unimplementedRepo("dashboard"),
   events: unimplementedRepo("events"),
+  eventAuth: unimplementedRepo("eventAuth"),
   inquiries: unimplementedRepo("inquiries"),
   jobs: unimplementedRepo("jobs"),
   media: unimplementedRepo("media"),

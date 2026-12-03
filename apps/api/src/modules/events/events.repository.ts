@@ -65,6 +65,11 @@ export interface EventsRepository {
   findOrCreateCampaign(slug: string): Promise<EventCampaignRecord>;
   findCampaignBySlug(slug: string): Promise<EventCampaignRecord | undefined>;
   findByRequestId(requestId: string): Promise<EventRegistrationRecord | undefined>;
+  findRegistrationByEmailOrRoll(
+    campaignId: string,
+    email: string,
+    rollNo: string,
+  ): Promise<EventRegistrationRecord | undefined>;
   findConflictByRollOrEmail(
     campaignId: string,
     rollNo: string,
@@ -146,6 +151,10 @@ export interface EventsRepository {
     registrationIds?: string[],
   ): Promise<EventRegistrationRecord[]>;
   markInviteQueued(id: string): Promise<void>;
+  deleteRegistrationById(
+    campaignId: string,
+    id: string,
+  ): Promise<EventRegistrationRecord | undefined>;
 }
 
 const registrationSelect = {
@@ -271,6 +280,23 @@ export function createDrizzleEventsRepository(
         .select(registrationSelect)
         .from(eventRegistrations)
         .where(eq(eventRegistrations.requestId, requestId))
+        .limit(1);
+      return row ? mapReg(row) : undefined;
+    },
+
+    async findRegistrationByEmailOrRoll(campaignId, email, rollNo) {
+      const [row] = await orm
+        .select(registrationSelect)
+        .from(eventRegistrations)
+        .where(
+          and(
+            eq(eventRegistrations.campaignId, campaignId),
+            or(
+              sql`lower(${eventRegistrations.email}) = ${email.toLowerCase()}`,
+              sql`lower(${eventRegistrations.rollNo}) = ${rollNo.toLowerCase()}`,
+            ),
+          ),
+        )
         .limit(1);
       return row ? mapReg(row) : undefined;
     },
@@ -575,6 +601,19 @@ export function createDrizzleEventsRepository(
           updatedAt: new Date(),
         })
         .where(eq(eventRegistrations.id, id));
+    },
+
+    async deleteRegistrationById(campaignId, id) {
+      const [row] = await orm
+        .delete(eventRegistrations)
+        .where(
+          and(
+            eq(eventRegistrations.id, id),
+            eq(eventRegistrations.campaignId, campaignId),
+          ),
+        )
+        .returning(registrationSelect);
+      return row ? mapReg(row) : undefined;
     },
   };
 }

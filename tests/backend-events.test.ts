@@ -13,6 +13,10 @@ import {
 } from "../apps/api/src/integrations/gmail.js";
 import { deliverJob } from "../apps/api/src/modules/jobs/jobs.handlers.js";
 import {
+  EVENT_SESSION_COOKIE,
+  sha256Hex,
+} from "../apps/api/src/modules/events/event-auth.service.js";
+import {
   createDatabase,
   HttpError,
   type Database,
@@ -34,6 +38,18 @@ const origin = "http://localhost:5173";
 let db: Database;
 let app: ReturnType<typeof createApp>;
 
+const office = {
+  id: "kcf-office-1",
+  role: "office" as const,
+  name: "KCF Office",
+  email: "kcf.office@gmail.com",
+};
+const owner = {
+  id: "club-owner-1",
+  role: "owner" as const,
+  name: "Siddharth Owner",
+  email: "owner@kiit.ac.in",
+};
 const editor = {
   id: "lead-editor-1",
   role: "editor" as const,
@@ -60,7 +76,7 @@ before(async () => {
   await pool.end();
   db = createDatabase(url.href);
 
-  for (const u of [editor, member]) {
+  for (const u of [office, owner, editor, member]) {
     await db.query(
       `INSERT INTO "user" (id, name, email, "emailVerified", role, disabled)
        VALUES ($1, $2, $3, true, $4, false)`,
@@ -74,6 +90,8 @@ before(async () => {
       handler: async () => new Response(null, { status: 404 }),
       resolve: async (req) => {
         const r = req.headers.get("x-test-role");
+        if (r === "office") return office;
+        if (r === "owner") return owner;
         if (r === "editor") return editor;
         if (r === "member") return member;
         throw new HttpError(401, "Sign in required");
@@ -102,14 +120,100 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
   assert.ok(Array.isArray(cfg.body.formSchema));
   assert.ok(cfg.body.formSchema.some((f: any) => f.key === "driveLink"));
 
-  // 2. Reject abusive / malformed student inputs
+  // 1b. Unauthenticated registration & QR endpoints are rejected
+  await request(app)
+    .get("/api/v1/event-applicant/recruitment-2026/me")
+    .expect(401);
+
+  await request(app)
+    .post("/api/v1/event-applicant/recruitment-2026/register")
+    .set("Origin", origin)
+    .send({
+      fullName: "Ananya Mohanty",
+      email: "23051234@kiit.ac.in",
+      yearOfStudy: "2nd Year",
+      domain: "Tech",
+      extraFields: { branch: "CSE", expectations: "Build cool stuff" },
+      turnstileToken: "ok",
+      requestId: randomUUID(),
+    })
+    .expect(401);
+
+  // Old unauthenticated public register endpoint is removed
   await request(app)
     .post("/api/v1/public/events/recruitment-2026/register")
     .set("Origin", origin)
+    .send({})
+    .expect(404);
+
+  // Seed an isolated event_applicants account + session cookie for 23051234@kiit.ac.in
+  const rawSessionToken = `test-applicant-token-${randomUUID()}`;
+  const tokenHash = await sha256Hex(rawSessionToken);
+  const applicantCookie = `${EVENT_SESSION_COOKIE}=${rawSessionToken}`;
+  const insertedApplicant = await db.query(
+    `INSERT INTO event_applicants (google_sub, email, name)
+     VALUES ($1, $2, $3) RETURNING id`,
+    ["google-sub-23051234", "23051234@kiit.ac.in", "Ananya Mohanty"],
+  );
+  await db.query(
+    `INSERT INTO event_applicant_sessions (applicant_id, token_hash, expires_at)
+     VALUES ($1, $2, now() + interval '1 day')`,
+    [insertedApplicant.rows[0].id, tokenHash],
+  );
+
+  // Isolated applicant cookie has zero access to staff/admin routes
+  await request(app)
+    .get("/api/v1/events/me")
+    .set("Cookie", applicantCookie)
+    .expect(401);
+
+  // Authenticated applicant state before registration
+  const meBefore = await request(app)
+    .get("/api/v1/event-applicant/recruitment-2026/me")
+    .set("Cookie", applicantCookie)
+    .expect(200);
+  assert.equal(meBefore.body.applicant.email, "23051234@kiit.ac.in");
+  assert.equal(meBefore.body.registration, null);
+
+  // 2. Reject rollNo field in POST body (422), mismatched email (403), and abusive/malformed inputs (422)
+  await request(app)
+    .post("/api/v1/event-applicant/recruitment-2026/register")
+    .set("Origin", origin)
+    .set("Cookie", applicantCookie)
+    .send({
+      fullName: "Ananya Mohanty",
+      rollNo: "99999999",
+      email: "23051234@kiit.ac.in",
+      yearOfStudy: "2nd Year",
+      domain: "Tech",
+      extraFields: { branch: "CSE", expectations: "Should reject rollNo field" },
+      turnstileToken: "ok",
+      requestId: randomUUID(),
+    })
+    .expect(422);
+
+  await request(app)
+    .post("/api/v1/event-applicant/recruitment-2026/register")
+    .set("Origin", origin)
+    .set("Cookie", applicantCookie)
+    .send({
+      fullName: "Ananya Mohanty",
+      email: "other9999@kiit.ac.in",
+      yearOfStudy: "2nd Year",
+      domain: "Tech",
+      extraFields: { branch: "CSE", expectations: "Spoofed email" },
+      turnstileToken: "ok",
+      requestId: randomUUID(),
+    })
+    .expect(403);
+
+  await request(app)
+    .post("/api/v1/event-applicant/recruitment-2026/register")
+    .set("Origin", origin)
+    .set("Cookie", applicantCookie)
     .send({
       fullName: "<script>alert(1)</script>",
-      rollNo: "23051234",
-      email: "bad@kiit.ac.in",
+      email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
       domain: "Tech",
       extraFields: { expectations: "Build cool stuff" },
@@ -119,15 +223,16 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(422);
 
   await request(app)
-    .post("/api/v1/public/events/recruitment-2026/register")
+    .post("/api/v1/event-applicant/recruitment-2026/register")
     .set("Origin", origin)
+    .set("Cookie", applicantCookie)
     .send({
       fullName: "Rohan Das",
-      rollNo: "23051234",
-      email: "rohan@kiit.ac.in",
+      email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
       domain: "Tech",
       extraFields: {
+        branch: "CSE",
         expectations: "Want to build KCF tools",
         driveLink: "javascript:alert(1)",
       },
@@ -136,15 +241,15 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     })
     .expect(422);
 
-  // 3. Valid public registration (with CSV formula payload in expectations to test export neutralization)
+  // 3. Valid authenticated registration (NO rollNo in body; backend extracts 23051234 from 23051234@kiit.ac.in)
   const reqId = randomUUID();
   const regRes = await request(app)
-    .post("/api/v1/public/events/recruitment-2026/register")
+    .post("/api/v1/event-applicant/recruitment-2026/register")
     .set("Origin", origin)
+    .set("Cookie", applicantCookie)
     .send({
       fullName: "  Ananya Mohanty  ",
-      rollNo: "  23051234  ",
-      email: "  ANANYA@KIIT.AC.IN ",
+      email: "  23051234@KIIT.AC.IN ",
       yearOfStudy: "2nd Year",
       domain: "tech",
       extraFields: {
@@ -159,19 +264,28 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(201);
 
   assert.equal(regRes.body.rollNo, "23051234");
-  assert.equal(regRes.body.email, "ananya@kiit.ac.in");
+  assert.equal(regRes.body.email, "23051234@kiit.ac.in");
   assert.equal(regRes.body.domain, "Tech");
   assert.match(regRes.body.shortCode, /^KCF-26-[A-Z0-9]{4}$/);
   assert.match(regRes.body.qrToken, /^kcf:ev:[A-Za-z0-9_-]+$/);
 
+  // Authenticated /me now returns the persisted QR pass
+  const meAfter = await request(app)
+    .get("/api/v1/event-applicant/recruitment-2026/me")
+    .set("Cookie", applicantCookie)
+    .expect(200);
+  assert.equal(meAfter.body.registration.registrationId, regRes.body.registrationId);
+  assert.equal(meAfter.body.registration.qrToken, regRes.body.qrToken);
+  assert.equal(meAfter.body.registration.rollNo, "23051234");
+
   // Idempotent retry returns same registration
   const retryRes = await request(app)
-    .post("/api/v1/public/events/recruitment-2026/register")
+    .post("/api/v1/event-applicant/recruitment-2026/register")
     .set("Origin", origin)
+    .set("Cookie", applicantCookie)
     .send({
       fullName: "Ananya Mohanty",
-      rollNo: "23051234",
-      email: "ananya@kiit.ac.in",
+      email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
       domain: "Tech",
       extraFields: { branch: "CSE", expectations: "Same request" },
@@ -181,14 +295,14 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(201);
   assert.equal(retryRes.body.registrationId, regRes.body.registrationId);
 
-  // Duplicate roll number rejected with 409
+  // Duplicate submission with new requestId rejected with 409 (no updates allowed)
   await request(app)
-    .post("/api/v1/public/events/recruitment-2026/register")
+    .post("/api/v1/event-applicant/recruitment-2026/register")
     .set("Origin", origin)
+    .set("Cookie", applicantCookie)
     .send({
       fullName: "Duplicate Student",
-      rollNo: "23051234",
-      email: "other@kiit.ac.in",
+      email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
       domain: "Marketing",
       extraFields: { branch: "CSE", expectations: "Trying to register twice" },
@@ -196,6 +310,19 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       requestId: randomUUID(),
     })
     .expect(409);
+
+  // Sign out invalidates the session cookie
+  await request(app)
+    .post("/api/v1/event-auth/sign-out")
+    .set("Origin", origin)
+    .set("Cookie", applicantCookie)
+    .send({})
+    .expect(200);
+
+  await request(app)
+    .get("/api/v1/event-applicant/recruitment-2026/me")
+    .set("Cookie", applicantCookie)
+    .expect(401);
 
   // 4. Verify QR confirmation email outbox job with inline CID PNG attachment
   const qrJobRow = (
@@ -400,4 +527,80 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(200);
   assert.match(nomCsv.text, /23051234/);
   assert.match(nomCsv.text, /23059999/);
+
+  // 10. Office-only single registration delete + cascade + audit + student re-registration
+  // Non-office roles (member, editor, owner) are strictly rejected with 403
+  for (const deniedRole of ["member", "editor", "owner"]) {
+    await request(app)
+      .delete(`/api/v1/events/recruitment-2026/registrations/${regRes.body.registrationId}`)
+      .set("Origin", origin)
+      .set("x-test-role", deniedRole)
+      .expect(403);
+  }
+
+  // Office role deletes the single registration cleanly
+  const delRes = await request(app)
+    .delete(`/api/v1/events/recruitment-2026/registrations/${regRes.body.registrationId}`)
+    .set("Origin", origin)
+    .set("x-test-role", "office")
+    .expect(200);
+  assert.equal(delRes.body.deletedId, regRes.body.registrationId);
+  assert.equal(delRes.body.rollNo, "23051234");
+
+  // Second delete of the same ID returns 404
+  await request(app)
+    .delete(`/api/v1/events/recruitment-2026/registrations/${regRes.body.registrationId}`)
+    .set("Origin", origin)
+    .set("x-test-role", "office")
+    .expect(404);
+
+  // Associated evaluations were cascaded and audit log was recorded
+  const remainingEvals = await db.query(
+    `SELECT id FROM event_evaluations WHERE registration_id = $1`,
+    [regRes.body.registrationId],
+  );
+  assert.equal(remainingEvals.rows.length, 0);
+
+  const deleteAudit = await db.query(
+    `SELECT * FROM audit_logs WHERE action = 'event-delete-registration' AND resource = $1`,
+    [regRes.body.registrationId],
+  );
+  assert.equal(deleteAudit.rows.length, 1);
+
+  // Re-registration feature: create a fresh session for the same existing event_applicants row
+  // and verify the student sees registration=null and can cleanly re-register
+  const reregToken = `test-rereg-token-${randomUUID()}`;
+  const reregCookie = `${EVENT_SESSION_COOKIE}=${reregToken}`;
+  await db.query(
+    `INSERT INTO event_applicant_sessions (applicant_id, token_hash, expires_at)
+     VALUES ($1, $2, now() + interval '1 day')`,
+    [insertedApplicant.rows[0].id, await sha256Hex(reregToken)],
+  );
+
+  const meAfterDelete = await request(app)
+    .get("/api/v1/event-applicant/recruitment-2026/me")
+    .set("Cookie", reregCookie)
+    .expect(200);
+  assert.equal(meAfterDelete.body.registration, null);
+
+  const reregRes = await request(app)
+    .post("/api/v1/event-applicant/recruitment-2026/register")
+    .set("Origin", origin)
+    .set("Cookie", reregCookie)
+    .send({
+      fullName: "Ananya Mohanty",
+      email: "23051234@kiit.ac.in",
+      yearOfStudy: "2nd Year",
+      domain: "Marketing",
+      extraFields: {
+        branch: "CSE",
+        expectations: "Re-registered after POC reset",
+      },
+      turnstileToken: "ok",
+      requestId: randomUUID(),
+    })
+    .expect(201);
+  assert.notEqual(reregRes.body.registrationId, regRes.body.registrationId);
+  assert.equal(reregRes.body.rollNo, "23051234");
+  assert.equal(reregRes.body.domain, "Marketing");
 });

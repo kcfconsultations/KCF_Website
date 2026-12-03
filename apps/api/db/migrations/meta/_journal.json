@@ -50,6 +50,20 @@
       "when": 1796057000000,
       "tag": "0006_event_recruitment",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0007_event_applicant_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0008_office_singleton_role",
+      "breakpoints": true
     }
   ]
 }

@@ -16,11 +16,31 @@ import RecruitmentFaqSection from "../components/RecruitmentFaqSection.jsx";
 import ApplicationDialog from "../components/ApplicationDialog.jsx";
 import Footer from "../../public-website/layout/Footer.jsx";
 
+function readInitialOAuthParams() {
+  if (typeof window === "undefined") {
+    return { shouldOpen: false, roleId: CREW_ROLES[0].id, authError: "" };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const shouldOpen = params.get("apply") === "1" || Boolean(params.get("authError"));
+  const roleParam = params.get("role");
+  const roleId =
+    roleParam && CREW_ROLES.some((r) => r.id === roleParam)
+      ? roleParam
+      : CREW_ROLES[0].id;
+  return {
+    shouldOpen,
+    roleId,
+    authError: params.get("authError") || "",
+  };
+}
+
 export default function RecruitmentPage() {
   const { hash, key: locationKey } = useLocation();
-  const [selectedRoleId, setSelectedRoleId] = useState(CREW_ROLES[0].id);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [portalDismissed, setPortalDismissed] = useState(false);
+  const [initialOAuth] = useState(readInitialOAuthParams);
+  const [selectedRoleId, setSelectedRoleId] = useState(initialOAuth.roleId);
+  const [dialogOpen, setDialogOpen] = useState(initialOAuth.shouldOpen);
+  const [authErrorCode, setAuthErrorCode] = useState(initialOAuth.authError);
+  const [portalDismissed, setPortalDismissed] = useState(initialOAuth.shouldOpen);
   const headerRef = useRef(null);
   const resetScrollOnMount = locationKey !== "default" && !hash;
   const [portalActive, setPortalActive] = useState(() => {
@@ -28,6 +48,13 @@ export default function RecruitmentPage() {
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   const effectivePortalActive = portalActive && !portalDismissed;
+
+  // Clean OAuth return query params from URL without triggering extra renders
+  useEffect(() => {
+    if (typeof window === "undefined" || !initialOAuth.shouldOpen) return;
+    const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
+    window.history.replaceState(null, "", cleanUrl);
+  }, [initialOAuth.shouldOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -188,6 +215,8 @@ export default function RecruitmentPage() {
         open={dialogOpen}
         roleId={selectedRoleId}
         onRoleChange={setSelectedRoleId}
+        initialAuthError={authErrorCode}
+        onClearAuthError={() => setAuthErrorCode("")}
         onClose={() => setDialogOpen(false)}
       />
     </div>

@@ -24,6 +24,7 @@ export default defineConfig(() => ({
     },
   },
   server: {
+    allowedHosts: [".trycloudflare.com"],
     proxy: { "/api": process.env.API_PROXY_TARGET || "http://localhost:3001" },
   },
   build: { outDir: "dist", emptyOutDir: true },

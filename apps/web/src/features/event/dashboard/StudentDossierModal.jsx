@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useRef } from "react";
-import { ExternalLink, X } from "lucide-react";
+import React, { useId, useRef } from "react";
+import { ExternalLink, Trash2, X } from "lucide-react";
 import QrCodeCanvas from "../components/QrCodeCanvas.jsx";
+import { useNativeDialog } from "../hooks/useNativeDialog.js";
 
 export function StatusPill({ status }) {
   const styles = {
@@ -30,17 +31,14 @@ export default function StudentDossierModal({
   open,
   detail,
   formSchema = [],
+  isOffice = false,
+  onRequestDelete,
   onClose,
 }) {
   const dialogRef = useRef(null);
   const titleId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+  useNativeDialog(dialogRef, open);
 
   const reg = detail?.registration;
   const evaluations = detail?.evaluations || [];
@@ -188,6 +186,19 @@ export default function StudentDossierModal({
                   ) : null}
                 </div>
               ))}
+            </div>
+          ) : null}
+
+          {isOffice && onRequestDelete ? (
+            <div className="flex items-center justify-end border-t border-white/[0.08] pt-4">
+              <button
+                type="button"
+                onClick={() => onRequestDelete(reg)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/35 bg-red-600/12 px-4 py-1.5 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Delete registration</span>
+              </button>
             </div>
           ) : null}
         </div>

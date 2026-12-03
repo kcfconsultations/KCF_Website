@@ -14,6 +14,6 @@ export function createPublicRouter(store: StoreInput, verify: VerifyChallenge) {
   router.route("/", createPublicContentRoutes(store));
   router.route("/", createTickerRoutes(store));
   router.route("/", createPublicInquiriesRoutes(store, verify));
-  router.route("/", createPublicEventsRoutes(store, verify));
+  router.route("/", createPublicEventsRoutes(store));
   return router;
 }

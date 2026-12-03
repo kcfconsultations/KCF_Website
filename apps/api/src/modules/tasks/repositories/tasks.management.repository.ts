@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { OFFICE_ROLE } from "@kcf/contracts";
 import { getDrizzle, schema, type Queryable } from "../../../db/index.js";
 import { selectTaskColumns } from "./tasks.repository.columns.js";
 import type { TasksRepository } from "./tasks.repository.js";
@@ -29,7 +30,7 @@ export function createTasksManagementRepository(
           role: user.role,
         })
         .from(user)
-        .where(eq(user.disabled, false))
+        .where(and(eq(user.disabled, false), ne(user.role, OFFICE_ROLE)))
         .orderBy(
           sql`case ${user.role} when 'member' then 0 when 'editor' then 1 else 2 end`,
           sql`lower(${user.name}) asc`,
@@ -39,7 +40,7 @@ export function createTasksManagementRepository(
 
     async listActiveUserIds(filterIds) {
       if (filterIds && filterIds.length === 0) return [];
-      const conditions = [eq(user.disabled, false)];
+      const conditions = [eq(user.disabled, false), ne(user.role, OFFICE_ROLE)];
       if (filterIds) conditions.push(inArray(user.id, filterIds));
       const rows = await orm
         .select({ id: user.id })

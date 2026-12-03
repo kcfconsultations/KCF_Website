@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { conflict } from "../../shared/errors.js";
-import type { WorkspaceRole } from "@kcf/contracts";
+import { OFFICE_ROLE, type WorkspaceRole } from "@kcf/contracts";
 import { getDrizzle, schema, type Queryable } from "../../db/index.js";
 
 export interface AdminInviteRecord {
@@ -23,6 +23,7 @@ export interface AdminUserRecord {
 
 export interface AdministratorsRepository {
   listInvites(): Promise<AdminInviteRecord[]>;
+  findInviteById(id: string): Promise<{ id: string; email: string; role: string } | undefined>;
   listUsers(): Promise<AdminUserRecord[]>;
   userExistsByEmail(email: string): Promise<boolean>;
   findExistingLowerEmails(lowerEmails: string[]): Promise<Set<string>>;
@@ -109,6 +110,19 @@ export function createDrizzleAdministratorsRepository(
         .orderBy(desc(adminInvites.createdAt));
     },
 
+    async findInviteById(id) {
+      const [row] = await orm
+        .select({
+          id: adminInvites.id,
+          email: adminInvites.email,
+          role: adminInvites.role,
+        })
+        .from(adminInvites)
+        .where(eq(adminInvites.id, id))
+        .limit(1);
+      return row;
+    },
+
     async listUsers() {
       return orm
         .select({
@@ -120,7 +134,7 @@ export function createDrizzleAdministratorsRepository(
         })
         .from(user)
         .orderBy(
-          sql`CASE ${user.role} WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END`,
+          sql`CASE ${user.role} WHEN 'office' THEN 0 WHEN 'owner' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END`,
           asc(sql`lower(${user.email})`),
         );
     },
@@ -155,7 +169,7 @@ export function createDrizzleAdministratorsRepository(
       await orm
         .select({ id: user.id })
         .from(user)
-        .where(eq(user.role, "owner"))
+        .where(inArray(user.role, [OFFICE_ROLE, "owner"]))
         .for("update");
     },
 
@@ -174,7 +188,7 @@ export function createDrizzleAdministratorsRepository(
         .from(user)
         .where(
           and(
-            eq(user.role, "owner"),
+            inArray(user.role, [OFFICE_ROLE, "owner"]),
             eq(user.disabled, false),
             ne(user.id, excludeUserId),
           ),

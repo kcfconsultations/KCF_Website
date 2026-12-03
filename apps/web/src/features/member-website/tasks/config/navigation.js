@@ -1,3 +1,4 @@
+import { isCmsRole } from "@kcf/contracts";
 import {
   Award,
   BarChart3,
@@ -52,7 +53,7 @@ export function buildTaskTopbarSwitchLink(user) {
       className: "tasks-nav-link-cms",
     };
   }
-  if (user.role !== "owner" && user.role !== "editor") {
+  if (!isCmsRole(user.role)) {
     return null;
   }
   return {

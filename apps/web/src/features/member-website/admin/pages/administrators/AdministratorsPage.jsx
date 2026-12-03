@@ -10,6 +10,7 @@ import PanelHeading from "../../../components/PanelHeading.jsx";
 
 const ROLE_FILTERS = [
   ["all", "All roles"],
+  ["office", "KCF Office"],
   ["owner", "Owners"],
   ["editor", "Editors"],
   ["member", "Members"],

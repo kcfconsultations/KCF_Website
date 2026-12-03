@@ -1,13 +1,11 @@
 import "dotenv/config";
-import { z } from "zod";
+import { isOwnerRole, kiitWorkspaceEmailSchema } from "@kcf/contracts";
 import { createDatabase } from "../src/db/index.js";
 import { resolveUnitOfWork } from "../src/uow.js";
 
-const email = z
-  .string()
-  .email()
-  .parse(process.argv[2] || process.env.OWNER_EMAIL)
-  .toLowerCase();
+const email = kiitWorkspaceEmailSchema.parse(
+  process.argv[2] || process.env.OWNER_EMAIL,
+);
 
 const db = createDatabase(
   process.env.DATABASE_URL ||
@@ -18,7 +16,7 @@ try {
   const uow = resolveUnitOfWork(db);
   await uow.transaction(async (tx) => {
     const users = await tx.administrators.listUsers();
-    if (users.some((u) => u.role === "owner")) {
+    if (users.some((u) => isOwnerRole(u.role))) {
       throw new Error(
         "An owner already exists; use the administrator invitation screen.",
       );

@@ -1,9 +1,10 @@
-import React, { useEffect } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./styles/event.css";
 import { EVENT_BASE_PATH, eventRouteManifest } from "./event.manifest.js";
 import RecruitmentPage from "./pages/RecruitmentPage.jsx";
-import EventDashboardPage from "./pages/EventDashboardPage.jsx";
+
+const EventDashboardPage = lazy(() => import("./pages/EventDashboardPage.jsx"));
 
 function EventRouteHead() {
   const { pathname } = useLocation();
@@ -30,6 +31,17 @@ function EventRouteHead() {
   return null;
 }
 
+function DashboardFallback() {
+  return (
+    <div
+      data-page="event-dashboard"
+      className="flex min-h-dvh items-center justify-center bg-[var(--ev-dash-canvas)] text-sm text-[var(--ev-dash-muted)]"
+    >
+      <main id="event-dashboard-main">Loading Event Operations Console…</main>
+    </div>
+  );
+}
+
 /**
  * EventApp
  * Isolated microsite root for `/event` and `/event/*`.
@@ -42,8 +54,22 @@ export default function EventApp() {
       <EventRouteHead />
       <Routes>
         <Route path="/event" element={<RecruitmentPage />} />
-        <Route path="/event/dashboard" element={<EventDashboardPage />} />
-        <Route path="/event/dashboard/*" element={<EventDashboardPage />} />
+        <Route
+          path="/event/dashboard"
+          element={
+            <Suspense fallback={<DashboardFallback />}>
+              <EventDashboardPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/event/dashboard/*"
+          element={
+            <Suspense fallback={<DashboardFallback />}>
+              <EventDashboardPage />
+            </Suspense>
+          }
+        />
         <Route path="/event/*" element={<Navigate to="/event" replace />} />
       </Routes>
     </div>

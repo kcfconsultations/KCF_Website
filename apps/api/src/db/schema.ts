@@ -10,17 +10,25 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-export const user = pgTable("user", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  email: text().notNull().unique(),
-  emailVerified: boolean().notNull().default(false),
-  image: text(),
-  role: text().notNull().default("editor"),
-  disabled: boolean().notNull().default(false),
-  createdAt: timestamp().notNull().defaultNow(),
-  updatedAt: timestamp().notNull().defaultNow(),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull().unique(),
+    emailVerified: boolean().notNull().default(false),
+    image: text(),
+    role: text().notNull().default("editor"),
+    disabled: boolean().notNull().default(false),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("user_singleton_office_unique")
+      .on(t.role)
+      .where(sql`${t.role} = 'office'`),
+  ],
+);
 export const session = pgTable(
   "session",
   {
@@ -73,17 +81,25 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
-export const adminInvites = pgTable("admin_invites", {
-  id: uuid().defaultRandom().primaryKey(),
-  email: text().notNull().unique(),
-  role: text().notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  inviter: text(),
-  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const adminInvites = pgTable(
+  "admin_invites",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    email: text().notNull().unique(),
+    role: text().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    inviter: text(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("admin_invites_singleton_office_unique")
+      .on(t.role)
+      .where(sql`${t.role} = 'office' AND ${t.acceptedAt} IS NULL`),
+  ],
+);
 export const contentEntries = pgTable(
   "content_entries",
   {
@@ -411,5 +427,44 @@ export const eventEvaluations = pgTable(
       t.proctorUserId,
     ),
     index("event_eval_registration_idx").on(t.registrationId),
+  ],
+);
+
+export const eventApplicants = pgTable(
+  "event_applicants",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    googleSub: text("google_sub").notNull().unique(),
+    email: text().notNull(),
+    name: text().notNull(),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("event_applicants_email_lower_unique").on(sql`lower(${t.email})`),
+  ],
+);
+
+export const eventApplicantSessions = pgTable(
+  "event_applicant_sessions",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    applicantId: uuid("applicant_id")
+      .notNull()
+      .references(() => eventApplicants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("event_applicant_sessions_applicant_idx").on(t.applicantId),
+    index("event_applicant_sessions_expires_idx").on(t.expiresAt),
   ],
 );

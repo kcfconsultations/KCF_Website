@@ -1,3 +1,4 @@
+import { isOwnerRole } from "@kcf/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../../shared/api/client.js";
@@ -25,7 +26,7 @@ export default function useAdminWorkspace() {
     contentLeaveGuard.current = guard;
   }, []);
 
-  const isOwner = user?.role === "owner";
+  const isOwner = isOwnerRole(user?.role);
   const allowed = Boolean(page && (!page.ownerOnly || isOwner));
   const requestKey = `${tab}:${offset}`;
   const data = response?.key === requestKey ? response.value : null;

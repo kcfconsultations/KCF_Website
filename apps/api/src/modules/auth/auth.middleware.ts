@@ -1,3 +1,4 @@
+import { isWorkspaceRole } from "@kcf/contracts";
 import type { MiddlewareHandler } from "hono";
 import type { ApiEnv } from "../../http/types.js";
 import { requestIp } from "../../http/types.js";
@@ -55,7 +56,7 @@ export function authenticateMember(
   auth: AuthAdapter,
 ): MiddlewareHandler<ApiEnv> {
   return createSessionMiddleware(auth, (resolved) => {
-    if (!["owner", "editor", "member"].includes(resolved.role)) {
+    if (!isWorkspaceRole(resolved.role)) {
       throw forbidden("Workspace access is disabled");
     }
   });

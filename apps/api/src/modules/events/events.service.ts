@@ -1,6 +1,7 @@
 import {
-  baseRegistrationCoreSchema,
+  applicantRegistrationInputSchema,
   DEFAULT_EVENT_SLUG,
+  extractRollNoFromEmail,
   massInviteInputSchema,
   nominationCsvImportSchema,
   nominationToggleSchema,
@@ -12,6 +13,7 @@ import type { VerifyChallenge } from "../../integrations/turnstile.js";
 import { formatCsv } from "../../shared/csv.js";
 import {
   conflict,
+  forbidden,
   notFound,
   unprocessable,
 } from "../../shared/errors.js";
@@ -19,7 +21,8 @@ import { generateQrToken, generateShortCode } from "../../shared/qr.js";
 import { hashIp, rateLimit } from "../../shared/security.js";
 import { resolveUnitOfWork, type StoreInput } from "../../uow.js";
 import type { Actor } from "../auth/auth.types.js";
-import { requireCmsAccess } from "../auth/authorization.js";
+import { requireCmsAccess, requireOffice } from "../auth/authorization.js";
+import type { AuthenticatedApplicant } from "./event-auth.service.js";
 import type {
   EventCampaignRecord,
   EventEvaluationRecord,
@@ -69,16 +72,66 @@ export async function getPublicEventConfig(
   };
 }
 
-export async function submitPublicRegistration(
+function toApplicantReceipt(row: EventRegistrationRecord) {
+  return {
+    registrationId: row.id,
+    shortCode: row.shortCode,
+    qrToken: row.qrToken,
+    fullName: row.fullName,
+    rollNo: row.rollNo,
+    email: row.email,
+    yearOfStudy: row.yearOfStudy,
+    domain: row.domain,
+    status: row.status,
+    createdAt: row.createdAt,
+  };
+}
+
+export async function getApplicantEventState(
   store: StoreInput,
   slugInput: string,
+  applicant: AuthenticatedApplicant,
+) {
+  const uow = resolveUnitOfWork(store);
+  const slug = normalizeSlug(slugInput);
+  const campaign = await uow.events.findOrCreateCampaign(slug);
+  const rollNo = extractRollNoFromEmail(applicant.email);
+  const existing = await uow.events.findRegistrationByEmailOrRoll(
+    campaign.id,
+    applicant.email,
+    rollNo,
+  );
+  return {
+    applicant: {
+      email: applicant.email,
+      name: applicant.name,
+      avatarUrl: applicant.avatarUrl,
+    },
+    registration: existing ? toApplicantReceipt(existing) : null,
+  };
+}
+
+export async function submitApplicantRegistration(
+  store: StoreInput,
+  slugInput: string,
+  applicant: AuthenticatedApplicant,
   rawInput: unknown,
   ip: string,
   verify: VerifyChallenge,
 ) {
   const uow = resolveUnitOfWork(store);
   const slug = normalizeSlug(slugInput);
-  const input = baseRegistrationCoreSchema.parse(rawInput);
+  const input = applicantRegistrationInputSchema.parse(rawInput);
+
+  if (input.email.toLowerCase() !== applicant.email.toLowerCase()) {
+    throw forbidden("Email must match your signed-in @kiit.ac.in account");
+  }
+
+  const verifiedEmail = applicant.email.toLowerCase();
+  const rollNo = extractRollNoFromEmail(verifiedEmail);
+  if (!rollNo) {
+    throw unprocessable("Could not extract roll number from your KIIT email");
+  }
 
   const ipHash = hashIp(ip);
   await rateLimit(uow.security, `event-reg:${slug}:${ipHash}`, 8, 3600);
@@ -99,20 +152,13 @@ export async function submitPublicRegistration(
     );
   }
 
-  // Idempotent retry check before Turnstile / insert
+  // Idempotent retry check before Turnstile / insert (scoped to this applicant)
   const existingByReq = await uow.events.findByRequestId(input.requestId);
-  if (existingByReq) {
-    return {
-      registrationId: existingByReq.id,
-      shortCode: existingByReq.shortCode,
-      qrToken: existingByReq.qrToken,
-      fullName: existingByReq.fullName,
-      rollNo: existingByReq.rollNo,
-      email: existingByReq.email,
-      yearOfStudy: existingByReq.yearOfStudy,
-      domain: existingByReq.domain,
-      status: existingByReq.status,
-    };
+  if (
+    existingByReq &&
+    existingByReq.email.toLowerCase() === verifiedEmail
+  ) {
+    return toApplicantReceipt(existingByReq);
   }
 
   await verify(input.turnstileToken);
@@ -120,8 +166,8 @@ export async function submitPublicRegistration(
   const created = await uow.transaction(async (tx) => {
     const dup = await tx.events.findConflictByRollOrEmail(
       campaign.id,
-      input.rollNo,
-      input.email,
+      rollNo,
+      verifiedEmail,
     );
     if (dup) {
       throw conflict(
@@ -135,8 +181,8 @@ export async function submitPublicRegistration(
       campaignId: campaign.id,
       requestId: input.requestId,
       fullName: input.fullName,
-      rollNo: input.rollNo,
-      email: input.email,
+      rollNo,
+      email: verifiedEmail,
       yearOfStudy: input.yearOfStudy,
       domain: input.domain,
       extraFields: extraCheck.data,
@@ -157,17 +203,7 @@ export async function submitPublicRegistration(
     return row;
   });
 
-  return {
-    registrationId: created.id,
-    shortCode: created.shortCode,
-    qrToken: created.qrToken,
-    fullName: created.fullName,
-    rollNo: created.rollNo,
-    email: created.email,
-    yearOfStudy: created.yearOfStudy,
-    domain: created.domain,
-    status: created.status,
-  };
+  return toApplicantReceipt(created);
 }
 
 export async function listStaffRegistrations(
@@ -762,4 +798,46 @@ export async function exportEventCsv(
     actor.ipHash,
   );
   return registrationCsvRows(campaign, rows);
+}
+
+export async function deleteStaffRegistration(
+  store: StoreInput,
+  actor: Actor,
+  slugInput: string,
+  registrationId: string,
+) {
+  requireOffice(actor);
+  const uow = resolveUnitOfWork(store);
+  const slug = normalizeSlug(slugInput);
+
+  return uow.transaction(async (tx) => {
+    const campaign = await tx.events.findCampaignBySlug(slug);
+    if (!campaign) {
+      throw notFound("Event campaign not found");
+    }
+
+    const deleted = await tx.events.deleteRegistrationById(
+      campaign.id,
+      registrationId,
+    );
+    if (!deleted) {
+      throw notFound("Registration not found");
+    }
+
+    await tx.recordAudit(
+      actor.id,
+      "event-delete-registration",
+      deleted.id,
+      deleted,
+      null,
+      actor.ipHash,
+    );
+
+    return {
+      deletedId: deleted.id,
+      shortCode: deleted.shortCode,
+      rollNo: deleted.rollNo,
+      fullName: deleted.fullName,
+    };
+  });
 }

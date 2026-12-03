@@ -23,6 +23,11 @@
   --ev-success-ink: #4ade80;
   --ev-success-border: rgba(74, 222, 128, 0.35);
   --ev-danger-bg: rgba(237, 35, 56, 0.14);
+  --ev-dash-canvas: #09090b;
+  --ev-dash-surface: #121215;
+  --ev-dash-well: #0b0b0e;
+  --ev-dash-ink: #f4f2ec;
+  --ev-dash-muted: #94a3b8;
   --ev-font-main-heading: 'Oswald', 'Arial Narrow', sans-serif;
   --ev-font-heading: 'Barlow Condensed', 'Oswald', sans-serif;
   --ev-font-body: 'Inter', 'Segoe UI', sans-serif;
@@ -434,6 +439,47 @@
 
 .kcf-event .ev-field-input:focus {
   border-color: var(--ev-link);
+}
+
+.kcf-event .ev-field-input.ev-field-locked,
+.kcf-event .ev-field-input:disabled,
+.kcf-event .ev-field-input[readonly] {
+  background-color: rgba(255, 255, 255, 0.035);
+  border-color: rgba(240, 237, 229, 0.09);
+  color: rgba(240, 237, 229, 0.62);
+  cursor: not-allowed;
+  user-select: all;
+}
+
+.kcf-event .ev-field-input.ev-field-locked:focus,
+.kcf-event .ev-field-input[readonly]:focus {
+  border-color: rgba(240, 237, 229, 0.16);
+}
+
+.kcf-event .ev-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: #F0EDE5;
+  color: #111111;
+  font-weight: 600;
+  padding: 0.85rem 1.5rem;
+  font-size: 0.95rem;
+  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 10px 28px -12px rgba(240, 237, 229, 0.35);
+}
+
+.kcf-event .ev-google-btn:hover:not(:disabled) {
+  background-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.kcf-event .ev-google-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .kcf-event .ev-error-msg {

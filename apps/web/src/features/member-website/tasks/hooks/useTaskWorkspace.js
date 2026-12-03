@@ -1,3 +1,4 @@
+import { isCmsRole, isOwnerRole } from "@kcf/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../../../../shared/api/client.js";
@@ -19,8 +20,8 @@ export default function useTaskWorkspace() {
   const [sessionError, setSessionError] = useState("");
 
   const user = meData?.user || null;
-  const isOwner = user?.role === "owner";
-  const canAssign = user?.role === "owner" || user?.role === "editor";
+  const isOwner = isOwnerRole(user?.role);
+  const canAssign = isCmsRole(user?.role);
   const allowed = Boolean(
     page &&
       (!page.ownerOnly || isOwner) &&

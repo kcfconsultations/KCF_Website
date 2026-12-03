@@ -58,7 +58,8 @@ export default function QrCodeCanvas({
         <canvas
           ref={canvasRef}
           aria-label="Scannable recruitment QR code pass"
-          className="block h-[184px] w-[184px]"
+          style={{ width: size, height: size }}
+          className="block"
         />
       </div>
       {showDownload ? (

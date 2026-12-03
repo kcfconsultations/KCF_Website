@@ -19,7 +19,7 @@ export default function InvitationForm({ busy, run }) {
     >
       <PanelHeading
         title="Invite a collaborator"
-        description="Access is linked to their Google account."
+        description="Restricted to official @kiit.ac.in Google accounts."
       />
       <form
         onSubmit={(e) => {
@@ -36,13 +36,13 @@ export default function InvitationForm({ busy, run }) {
       >
         <fieldset disabled={busy}>
           <label htmlFor={emailId}>
-            Google email
+            KIIT Google email
             <input
               id={emailId}
               type="email"
               name="email"
               required
-              placeholder="colleague@example.com"
+              placeholder="member@kiit.ac.in"
               autoComplete="email"
               autoCorrect="off"
               autoCapitalize="off"
@@ -101,9 +101,9 @@ export default function InvitationForm({ busy, run }) {
             }}
           >
             <fieldset disabled={busy}>
-              <label htmlFor={bulkEmailsId}>Cohort Google emails</label>
+              <label htmlFor={bulkEmailsId}>Cohort KIIT Google emails</label>
               <span id={bulkHintId} className="admin-field-hint">
-                Paste up to 100 emails separated by commas, spaces, or newlines.
+                Paste up to 100 @kiit.ac.in emails separated by commas, spaces, or newlines.
               </span>
               <textarea
                 id={bulkEmailsId}

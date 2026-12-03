@@ -12,11 +12,15 @@ const SAMPLE_FONT_PX = 160;
 const SAMPLE_ORIGIN_X = 30;
 const SAMPLE_ORIGIN_Y = 190;
 
+let cachedDeepestGlyphPoint = null;
+
 /**
  * Finds the deepest interior point (largest inscribed circle) inside glyph "A"
  * at SAMPLE_FONT_PX so scaling can target that coordinate at any font size.
+ * Cached at module scope to avoid repeating the O(N^2) scan on remounts.
  */
 function measureDeepestGlyphPoint() {
+  if (cachedDeepestGlyphPoint) return cachedDeepestGlyphPoint;
   const canvas = document.createElement("canvas");
   canvas.width = SAMPLE_SIZE;
   canvas.height = SAMPLE_SIZE;
@@ -58,14 +62,20 @@ function measureDeepestGlyphPoint() {
   }
 
   if (!best || bestDistSq <= 0) {
-    return { dx: SAMPLE_FONT_PX * 0.35, dy: -SAMPLE_FONT_PX * 0.35, r: 8 };
+    cachedDeepestGlyphPoint = {
+      dx: SAMPLE_FONT_PX * 0.35,
+      dy: -SAMPLE_FONT_PX * 0.35,
+      r: 8,
+    };
+    return cachedDeepestGlyphPoint;
   }
 
-  return {
+  cachedDeepestGlyphPoint = {
     dx: best[0] - SAMPLE_ORIGIN_X,
     dy: best[1] - SAMPLE_ORIGIN_Y,
     r: Math.sqrt(bestDistSq),
   };
+  return cachedDeepestGlyphPoint;
 }
 
 /**

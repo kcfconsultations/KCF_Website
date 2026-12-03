@@ -1,8 +1,6 @@
 import { DEFAULT_EVENT_SLUG } from "@kcf/contracts";
 import { api, API_BASE } from "../../../shared/api/client.js";
 
-const RECEIPT_STORAGE_KEY = "kcf_event_recruitment_receipt_v2";
-
 function buildQuery(params = {}) {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -14,49 +12,42 @@ function buildQuery(params = {}) {
   return str ? `?${str}` : "";
 }
 
-export function getSavedReceipt() {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(RECEIPT_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveReceipt(receipt) {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
-  } catch {
-    // Non-fatal in private browsing
-  }
-}
-
-export function clearSavedReceipt() {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(RECEIPT_STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-// Public API
+// Public API (config only — no auth required)
 export async function fetchEventConfig(slug = DEFAULT_EVENT_SLUG) {
   return api(`/public/events/${encodeURIComponent(slug)}/config`);
+}
+
+// Isolated Event Applicant Auth & Registration API (@kiit.ac.in Google OAuth)
+export async function fetchApplicantEventState(slug = DEFAULT_EVENT_SLUG) {
+  return api(`/event-applicant/${encodeURIComponent(slug)}/me`);
+}
+
+export async function startApplicantGoogleSignIn({
+  roleId,
+  turnstileToken,
+} = {}) {
+  return api("/event-auth/google/start", {
+    method: "POST",
+    headers: turnstileToken ? { "X-Turnstile-Token": turnstileToken } : {},
+    body: JSON.stringify({ roleId: roleId || "" }),
+  });
+}
+
+export async function signOutApplicant() {
+  return api("/event-auth/sign-out", {
+    method: "POST",
+    body: "{}",
+  });
 }
 
 export async function submitRecruitmentApplication(
   payload,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  const result = await api(`/public/events/${encodeURIComponent(slug)}/register`, {
+  return api(`/event-applicant/${encodeURIComponent(slug)}/register`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
-  saveReceipt(result);
-  return result;
 }
 
 // Staff Event Operations API (requires KCF Google workspace session)
@@ -76,6 +67,13 @@ export async function fetchRegistrations(
 export async function fetchRegistrationDetail(id, slug = DEFAULT_EVENT_SLUG) {
   return api(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(id)}`,
+  );
+}
+
+export async function deleteEventRegistration(id, slug = DEFAULT_EVENT_SLUG) {
+  return api(
+    `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
   );
 }
 

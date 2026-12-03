@@ -214,8 +214,96 @@ test("only active unaccepted invitations can create administrators", async () =>
   );
   assert.equal(await invitedRole(db, "active@example.com"), undefined);
 });
+test("singleton office role is immutable via API, excluded from task assignments, and other roles require @kiit.ac.in", async () => {
+  // 1. Non-@kiit.ac.in invitations are rejected on single and bulk endpoints
+  await request(app)
+    .post("/api/v1/admin/invites")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ email: "outsider@gmail.com", role: "editor" })
+    .expect(422);
+
+  await request(app)
+    .post("/api/v1/admin/invites/bulk")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ emails: ["valid@kiit.ac.in", "outsider@gmail.com"], role: "member" })
+    .expect(422);
+
+  // 2. "office" role cannot be invited via API
+  await request(app)
+    .post("/api/v1/admin/invites")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ email: "office-try@kiit.ac.in", role: "office" })
+    .expect(422);
+
+  // 3. Seed singleton office account with non-@kiit.ac.in official mail
+  const officeId = "office-singleton-test";
+  await db.query(
+    `INSERT INTO "user" (id, name, email, "emailVerified", role, disabled)
+     VALUES ($1, 'KCF Office', 'kcf.official@gmail.com', true, 'office', false)`,
+    [officeId],
+  );
+
+  // 4. DB partial unique index blocks a second "office" user
+  await assert.rejects(
+    db.query(
+      `INSERT INTO "user" (id, name, email, "emailVerified", role, disabled)
+       VALUES ('office-second-test', 'Second Office', 'kcf2@gmail.com', true, 'office', false)`,
+    ),
+  );
+
+  // 5. Office account is immutable via PATCH /admin/users/:id
+  await request(app)
+    .patch(`/api/v1/admin/users/${officeId}`)
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ role: "editor", disabled: false })
+    .expect(403);
+
+  await request(app)
+    .patch(`/api/v1/admin/users/${officeId}`)
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ role: "owner", disabled: true })
+    .expect(403);
+
+  // 6. Cannot promote another user to "office" via API
+  await request(app)
+    .patch("/api/v1/admin/users/editor-1")
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .send({ role: "office", disabled: false })
+    .expect(422);
+
+  // 7. Pending "office" invite cannot be revoked via API
+  const officeInviteRes = await db.query(
+    `INSERT INTO admin_invites (email, role, expires_at, inviter)
+     VALUES ('kcf.office.pending@gmail.com', 'office', now() + interval '7 days', 'bootstrap-office')
+     RETURNING id`,
+  );
+  await request(app)
+    .delete(`/api/v1/admin/invites/${officeInviteRes.rows[0].id}`)
+    .set("x-test-role", "owner")
+    .set("Origin", origin)
+    .expect(403);
+
+  // 8. "office" account is excluded from task assignees
+  const assigneesRes = await request(app)
+    .get("/api/v1/tasks/assignees")
+    .set("x-test-role", "owner")
+    .expect(200);
+  const assignees = Array.isArray(assigneesRes.body)
+    ? assigneesRes.body
+    : assigneesRes.body.assignees || [];
+  assert.ok(
+    !assignees.some((u: any) => u.id === officeId || u.role === "office"),
+    "Office account must never appear in task assignees",
+  );
+});
 test("invitations queue atomically and only the current active invitation is mailed", async () => {
-  const email = "mail-invite@example.com";
+  const email = "mail-invite@kiit.ac.in";
   const invite = (role: string) => request(app).post("/api/v1/admin/invites")
     .set("x-test-role", role).set("Origin", origin).send({ email, role: "editor" });
   await invite("editor").expect(403);
@@ -237,7 +325,7 @@ test("invitations queue atomically and only the current active invitation is mai
   assert.ok(sent[0].html.includes(email));
 
   // Verify member-role invitation emits HTML + text fallback with Task Workspace only
-  const memberInviteEmail = "member-mail-invite@example.com";
+  const memberInviteEmail = "member-mail-invite@kiit.ac.in";
   await request(app)
     .post("/api/v1/admin/invites")
     .set("x-test-role", "owner")

@@ -9,7 +9,11 @@ import {
   QrCode,
   Users,
 } from "lucide-react";
-import { DEFAULT_EVENT_EXTRA_FIELDS } from "@kcf/contracts";
+import {
+  DEFAULT_EVENT_EXTRA_FIELDS,
+  isCmsRole,
+  OFFICE_ROLE,
+} from "@kcf/contracts";
 import {
   fetchEventConfig,
   fetchEventStaffMe,
@@ -45,7 +49,8 @@ export default function EventDashboardPage() {
     };
   }, []);
 
-  const isLead = actor?.role === "owner" || actor?.role === "editor";
+  const isLead = isCmsRole(actor?.role);
+  const isOffice = actor?.role === OFFICE_ROLE;
 
   const tabs = [
     { id: "registrations", label: "Registrations", icon: Users },
@@ -111,9 +116,16 @@ export default function EventDashboardPage() {
             <h1 className="ev-heading-font text-2xl font-semibold text-[#fafafa]">
               KCF Staff Sign-In Required
             </h1>
-            <p className="mt-2 text-sm text-[#94a3b8]">
+            <p className="mt-2 text-sm text-[var(--ev-dash-muted)]">
               The Event Operations Dashboard is restricted to invited KCF members,
-              proctors, and leads. Students do not need to log in.
+              proctors, and leads. Students registering for recruitment should
+              sign in with their{" "}
+              <span className="ev-mono text-[var(--ev-dash-ink)]">@kiit.ac.in</span>{" "}
+              Google account on{" "}
+              <Link to="/event" className="text-[var(--ev-accent)] underline">
+                /event
+              </Link>
+              .
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
@@ -161,14 +173,22 @@ export default function EventDashboardPage() {
               </div>
             </div>
 
-            {activeTab === "registrations" ? <RegistrationsTab /> : null}
+            {activeTab === "registrations" ? (
+              <RegistrationsTab isOffice={isOffice} />
+            ) : null}
             {activeTab === "attendance" ? (
-              <AttendanceTab formSchema={formSchema} />
+              <AttendanceTab formSchema={formSchema} isOffice={isOffice} />
             ) : null}
             {activeTab === "proctor" ? (
-              <ProctorTerminalTab actor={actor} formSchema={formSchema} />
+              <ProctorTerminalTab
+                actor={actor}
+                formSchema={formSchema}
+                isOffice={isOffice}
+              />
             ) : null}
-            {activeTab === "nominations" && isLead ? <NominationsTab /> : null}
+            {activeTab === "nominations" && isLead ? (
+              <NominationsTab isOffice={isOffice} />
+            ) : null}
           </div>
         )}
       </main>

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Camera, Search, X } from "lucide-react";
 import jsQR from "jsqr";
+import { useNativeDialog } from "../hooks/useNativeDialog.js";
 
 /**
  * Lightweight camera QR scanner using getUserMedia + jsQR (cross-browser).
@@ -10,16 +11,16 @@ export default function QrScannerModal({ open, onClose, onDetected }) {
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const onDetectedRef = useRef(onDetected);
   const titleId = useId();
   const [cameraError, setCameraError] = useState("");
   const [manualCode, setManualCode] = useState("");
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+    onDetectedRef.current = onDetected;
+  }, [onDetected]);
+
+  useNativeDialog(dialogRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -63,7 +64,7 @@ export default function QrScannerModal({ open, onClose, onDetected }) {
               });
               if (hit?.data) {
                 stopped = true;
-                onDetected(hit.data.trim());
+                onDetectedRef.current?.(hit.data.trim());
                 return;
               }
             }
@@ -83,7 +84,7 @@ export default function QrScannerModal({ open, onClose, onDetected }) {
       if (rafId) cancelAnimationFrame(rafId);
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
-  }, [open, onDetected]);
+  }, [open]);
 
   function handleManualSubmit(e) {
     e.preventDefault();

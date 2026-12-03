@@ -25,6 +25,7 @@
     "db:seed": "tsx apps/api/scripts/seed.ts",
     "db:demo": "tsx apps/api/scripts/demo.ts",
     "admin:invite": "tsx apps/api/scripts/invite.ts",
+    "admin:bootstrap-office": "tsx apps/api/scripts/bootstrap-office.ts",
     "preview": "npm run preview -w @kcf/web",
     "deploy:preview": "node apps/web/scripts/deploy-preview.mjs",
     "deploy:web": "npm run build:web && npm run deploy -w @kcf/web",

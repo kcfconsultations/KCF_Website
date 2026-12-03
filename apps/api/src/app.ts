@@ -18,7 +18,11 @@ import {
 import { createAuthRoutes } from "./modules/auth/auth.routes.js";
 import type { AuthAdapter } from "./modules/auth/auth.types.js";
 import { createHealthRoutes } from "./modules/health/health.routes.js";
-import { createStaffEventsRoutes } from "./modules/events/events.routes.js";
+import { createEventAuthRoutes } from "./modules/events/event-auth.routes.js";
+import {
+  createApplicantEventsRoutes,
+  createStaffEventsRoutes,
+} from "./modules/events/events.routes.js";
 import { createTasksRoutes } from "./modules/tasks/tasks.routes.js";
 import { resolveUnitOfWork, type StoreInput } from "./uow.js";
 
@@ -39,10 +43,17 @@ export function createHonoApp(
   app.use("/api/v1/admin/*", jsonBodyLimit());
   app.use("/api/v1/tasks/*", jsonBodyLimit());
   app.use("/api/v1/events/*", jsonBodyLimit());
+  app.use("/api/v1/event-auth/*", jsonBodyLimit());
+  app.use("/api/v1/event-applicant/*", jsonBodyLimit());
 
   app.route("/", createAuthRoutes(uow, auth, verify));
   app.route("/", createHealthRoutes(uow));
   app.route("/api/v1/public", createPublicRouter(uow, verify));
+  app.route("/api/v1/event-auth", createEventAuthRoutes(uow, verify));
+  app.route(
+    "/api/v1/event-applicant",
+    createApplicantEventsRoutes(uow, verify),
+  );
   app.route("/api/v1/admin", createAdminRouter(uow, auth));
   app.route("/api/v1/tasks", createTasksRoutes(uow, auth));
   app.route("/api/v1/events", createStaffEventsRoutes(uow, auth));

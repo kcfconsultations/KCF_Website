@@ -1,4 +1,9 @@
-import { getIstMonthBounds, getIstPeriodMonth } from "@kcf/contracts";
+import {
+  getIstMonthBounds,
+  getIstPeriodMonth,
+  isCmsRole,
+  isOwnerRole,
+} from "@kcf/contracts";
 import { notFound } from "../../../shared/errors.js";
 import { resolveUnitOfWork, type StoreInput } from "../../../uow.js";
 import type { Actor } from "../../auth/auth.types.js";
@@ -12,7 +17,7 @@ export async function getMyWorkspaceSummary(
   const uow = resolveUnitOfWork(store);
   const currentMonth = getIstPeriodMonth(now);
   const bounds = getIstMonthBounds(currentMonth);
-  const canManage = actor.role === "owner" || actor.role === "editor";
+  const canManage = isCmsRole(actor.role);
 
   const [currentMonthPoints, summary, urgentAssignments, pendingReviewsCount] =
     await Promise.all([
@@ -26,7 +31,7 @@ export async function getMyWorkspaceSummary(
       uow.tasks.listMyUrgentAssignments(actor.id),
       canManage
         ? uow.tasks.countPendingEvaluations(
-            actor.role === "owner" ? undefined : actor.id,
+            isOwnerRole(actor.role) ? undefined : actor.id,
           )
         : Promise.resolve(0),
     ]);
@@ -100,7 +105,7 @@ export async function listManagedTasks(
     await resolveUnitOfWork(store).tasks.listManagedTasks(includeArchived);
   return rows.map((row) => ({
     ...row,
-    can_manage: actor.role === "owner" || row.created_by === actor.id,
+    can_manage: isOwnerRole(actor.role) || row.created_by === actor.id,
   }));
 }
 
@@ -114,7 +119,7 @@ export async function getManagedTaskDetail(
   const task = await uow.tasks.findManagedTaskWithCreator(taskId);
   if (!task) throw notFound("Task not found");
 
-  const canEvaluate = actor.role === "owner" || task.created_by === actor.id;
+  const canEvaluate = isOwnerRole(actor.role) || task.created_by === actor.id;
   // Privacy rule: only Owners or the Editor who owns this task see awarded points on individual submissions.
   const assignments = await uow.tasks.listTaskAssignmentsWithPrivacy(
     taskId,
@@ -130,6 +135,6 @@ export async function getManagedTaskDetail(
 export async function listPendingEvaluations(store: StoreInput, actor: Actor) {
   requireTaskAssigner(actor);
   return resolveUnitOfWork(store).tasks.listPendingEvaluations(
-    actor.role === "owner" ? undefined : actor.id,
+    isOwnerRole(actor.role) ? undefined : actor.id,
   );
 }

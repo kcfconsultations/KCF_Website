@@ -10,7 +10,9 @@ import type { AuthAdapter } from "../auth/auth.types.js";
 import {
   checkInRegistration,
   createWalkInRegistration,
+  deleteStaffRegistration,
   exportEventCsv,
+  getApplicantEventState,
   getPublicEventConfig,
   getStaffRegistrationDetail,
   importNominationsCsv,
@@ -19,10 +21,11 @@ import {
   listStaffRegistrations,
   lookupRegistrationByCode,
   sendMassNominationInvites,
+  submitApplicantRegistration,
   submitProctorEvaluation,
-  submitPublicRegistration,
   toggleNomination,
 } from "./events.service.js";
+import { resolveApplicantFromRequest } from "./event-auth.service.js";
 
 function parseRegistrationFilters(c: any) {
   return {
@@ -33,10 +36,7 @@ function parseRegistrationFilters(c: any) {
   };
 }
 
-export function createPublicEventsRoutes(
-  store: StoreInput,
-  verify: VerifyChallenge,
-) {
+export function createPublicEventsRoutes(store: StoreInput) {
   const router = new Hono<ApiEnv>();
 
   router.get("/events/:slug/config", async (c) => {
@@ -44,11 +44,33 @@ export function createPublicEventsRoutes(
     return c.json(await getPublicEventConfig(store, c.req.param("slug")));
   });
 
-  router.post("/events/:slug/register", async (c) => {
+  return router;
+}
+
+export function createApplicantEventsRoutes(
+  store: StoreInput,
+  verify: VerifyChallenge,
+) {
+  const router = new Hono<ApiEnv>();
+
+  router.use("*", async (c, next) => {
     c.header("Cache-Control", "no-store");
-    const result = await submitPublicRegistration(
+    await next();
+  });
+
+  router.get("/:slug/me", async (c) => {
+    const applicant = await resolveApplicantFromRequest(store, c.req.raw);
+    return c.json(
+      await getApplicantEventState(store, c.req.param("slug"), applicant),
+    );
+  });
+
+  router.post("/:slug/register", async (c) => {
+    const applicant = await resolveApplicantFromRequest(store, c.req.raw);
+    const result = await submitApplicantRegistration(
       store,
       c.req.param("slug"),
+      applicant,
       await c.req.json(),
       requestIp(c.req.raw),
       verify,
@@ -82,6 +104,17 @@ export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
 
   router.get("/:slug/registrations/:id", async (c) =>
     c.json(await getStaffRegistrationDetail(store, parseUuidParam(c))),
+  );
+
+  router.delete("/:slug/registrations/:id", async (c) =>
+    c.json(
+      await deleteStaffRegistration(
+        store,
+        c.get("actor"),
+        c.req.param("slug"),
+        parseUuidParam(c),
+      ),
+    ),
   );
 
   router.get("/:slug/lookup", async (c) =>

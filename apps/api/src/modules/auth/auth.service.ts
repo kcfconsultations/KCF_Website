@@ -1,3 +1,9 @@
+import {
+  isKiitEmail,
+  isWorkspaceRole,
+  KIIT_EMAIL_DOMAIN,
+  OFFICE_ROLE,
+} from "@kcf/contracts";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
@@ -82,6 +88,11 @@ function createBetterAuthInstance(
                 message: "An active workspace invitation is required",
               });
             }
+            if (role !== OFFICE_ROLE && !isKiitEmail(user.email)) {
+              throw new APIError("FORBIDDEN", {
+                message: `Workspace access is restricted to @${KIIT_EMAIL_DOMAIN} Google accounts`,
+              });
+            }
             return {
               data: { ...user, email: user.email.toLowerCase(), role },
             };
@@ -97,10 +108,15 @@ function createBetterAuthInstance(
       session: {
         create: {
           before: async (session) => {
-            const user = await uow.auth.findUserDisabled(session.userId);
-            if (!user || user.disabled) {
+            const user = await uow.auth.findUserById(session.userId);
+            if (!user || user.disabled || !isWorkspaceRole(user.role)) {
               throw new APIError("FORBIDDEN", {
                 message: "Account disabled",
+              });
+            }
+            if (user.role !== OFFICE_ROLE && !isKiitEmail(user.email)) {
+              throw new APIError("FORBIDDEN", {
+                message: `Workspace access is restricted to @${KIIT_EMAIL_DOMAIN} Google accounts`,
               });
             }
             return {
@@ -148,12 +164,13 @@ export function createAuth(
         throw unauthorized("Sign in with an invited Google account");
       }
       const user = await uow.auth.findUserById(result.user.id);
-      if (
-        !user ||
-        user.disabled ||
-        !["owner", "editor", "member"].includes(user.role)
-      ) {
+      if (!user || user.disabled || !isWorkspaceRole(user.role)) {
         throw forbidden("Administrator access is disabled");
+      }
+      if (user.role !== OFFICE_ROLE && !isKiitEmail(user.email)) {
+        throw forbidden(
+          `Workspace access is restricted to @${KIIT_EMAIL_DOMAIN} Google accounts`,
+        );
       }
       return {
         id: user.id,
