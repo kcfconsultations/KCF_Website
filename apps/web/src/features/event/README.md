@@ -22,9 +22,9 @@ Only two files in this folder are referenced from outside `apps/web/src/features
 3. Keep all styles scoped under `.kcf-event` so no rules leak into `.public-site` or `.kcf-member`.
 4. Run `npm run lint`, `npm test`, and `npm run build:web`.
 
-## Future Dashboard Integration
+## Dashboard & Backend Integration
 
-- `/event/dashboard` is already pre-registered in `event.manifest.js` and `EventApp.jsx`
-  (rendering `pages/EventDashboardPage.jsx` in dev phase).
-- Applicant intake is isolated in `services/recruitment-client.js` so wiring a live backend endpoint
-  and dashboard data source later requires changes only inside `apps/web/src/features/event/`.
+- `/event/dashboard` and `/event/dashboard/login` are registered in `event.manifest.js` and `EventApp.jsx`
+  (rendering `pages/EventDashboardPage.jsx` and `pages/EventDashboardLoginPage.jsx`).
+- Applicant intake and operations console requests are isolated in `services/recruitment-client.js`,
+  backed by `/api/v1/event-auth/*`, `/api/v1/public/events/*`, and `/api/v1/events/*`.

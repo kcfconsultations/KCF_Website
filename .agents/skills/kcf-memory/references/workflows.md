@@ -89,3 +89,15 @@ both wrangler.jsonc files, docs/deployment.md, docs/continuous-integration.md.
 
 Source references: docs/operations.md, root SECURITY.md, apps/api/src/worker.ts
 and apps/api/src/modules/jobs/. Consult SECURITY.md for reporting/redaction rules.
+
+## Event Recruitment & Operations Dashboard UI Conventions
+
+- Staff authentication for the event console lives at `/event/dashboard/login` (`apps/web/src/features/event/pages/EventDashboardLoginPage.jsx`, pre-rendered via `event.manifest.js`) and returns directly to `/event/dashboard` rather than routing through `/tasks/login`.
+- Active dashboard tab is synced with the URL hash (`#registrations`, `#attendance`, `#proctor`, `#nominations`) so page reloads preserve the current tab.
+- Dropdowns across `RegistrationForm.jsx`, `RegistrationsTab.jsx`, `NominationsTab.jsx`, and `ProctorTerminalTab.jsx` use the shared matte-dark `EventSelect.jsx` (`38px` height, matching `.ev-field-input`), and `.kcf-event` sets `color-scheme: dark` with `:is(:autofill, :-webkit-autofill)` dark overrides.
+- Dashboard search bars (`RegistrationsTab.jsx`, `AttendanceTab.jsx`, `ProctorTerminalTab.jsx`, `NominationsTab.jsx`) use `"Search name, roll no., email..."` (never advertise searching by operative code in the placeholder).
+- Refresh buttons in dashboard tabs rotate their `RefreshCw` icon 360° over `750ms` (`cubic-bezier(0.22, 1, 0.36, 1)`) on click.
+- `AttendanceTab.jsx` displays a live `"registered"` pending check-in table (`Pending Check-In: {count}` inline) with active search and no filter dropdowns or manual lookup bar. `QrScannerModal.jsx` uses `camera=(self)` in `Permissions-Policy` (from `generate-static-routes.mjs`) with environment-camera fallback and retry.
+- `ProctorTerminalTab.jsx` / `ProctorRubricForm.jsx` start with empty required `Proctored by *`, 1 unnamed criterion, numeric text inputs without leading-zero stickiness, silent pruning of unnamed criteria, and a minimalist send-report confirmation modal that smoothly closes the board on submit.
+- `NominationsTab.jsx` splits candidates into two side-by-side lists (`Evaluated` ↔ `Nominated` via arrow buttons), opens `StudentDossierModal` on row click, and restricts `MassInvitePanel.jsx` (and registration delete) to the singleton `office` role with typed confirmation (`INVITE` / `DELETE`).
+- Dashboard exports use `GET /api/v1/events/:slug/export/:stage.xlsx` (`apps/api/src/shared/xlsx.ts`), generating a two-sheet OOXML workbook (`Registered & Queue` and `Evaluated & Selected` with dynamic criterion columns).

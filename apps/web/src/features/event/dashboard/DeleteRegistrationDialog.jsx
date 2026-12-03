@@ -19,7 +19,6 @@ export default function DeleteRegistrationDialog({
   const dialogRef = useRef(null);
   const titleId = useId();
   const inputId = useId();
-  const hintId = useId();
 
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -107,23 +106,10 @@ export default function DeleteRegistrationDialog({
             </div>
           </div>
 
-          {/* Clear Permanent-Delete Instructions */}
-          <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-600/10 p-4 text-sm text-[#e2e8f0]">
-            <p className="font-medium text-[#fca5a5]">
-              This action is permanent and cannot be undone.
-            </p>
-            <ul className="list-disc space-y-1 pl-5 text-xs text-[#cbd5e1]">
-              <li>
-                This single registration record and all associated proctor
-                evaluations will be permanently erased.
-              </li>
-              <li>
-                The student&apos;s KIIT sign-in session remains intact, allowing
-                them to submit a fresh registration if needed.
-              </li>
-              <li>This deletion will be logged in the KCF audit trail.</li>
-            </ul>
-          </div>
+          {/* Minimal Notice */}
+          <p className="text-xs leading-relaxed text-[#fca5a5]">
+            This permanently deletes this registration and its evaluations.
+          </p>
 
           {error ? (
             <div
@@ -138,34 +124,30 @@ export default function DeleteRegistrationDialog({
             </div>
           ) : null}
 
-          {/* Typed Confirmation Input (plain text, NOT password) */}
+          {/* Typed Confirmation Input */}
           <div>
             <label
               htmlFor={inputId}
-              className="block text-sm font-medium text-[var(--ev-dash-ink)]"
+              className="block text-xs text-[var(--ev-dash-muted)]"
             >
-              Confirm permanent deletion
-            </label>
-            <p id={hintId} className="mt-1 mb-2 text-xs text-[var(--ev-dash-muted)]">
               Type{" "}
               <strong className="ev-mono rounded border border-red-500/35 bg-red-600/15 px-1.5 py-0.5 text-[#fca5a5]">
                 {CONFIRM_WORD}
               </strong>{" "}
-              (in uppercase) in the box below to unlock the delete button.
-            </p>
+              to confirm.
+            </label>
             <input
               id={inputId}
               type="text"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={`Type ${CONFIRM_WORD} to confirm`}
+              placeholder={`Type ${CONFIRM_WORD}`}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="characters"
               spellCheck={false}
-              aria-describedby={hintId}
               disabled={deleting}
-              className="ev-field-input ev-mono"
+              className="ev-field-input ev-mono mt-2"
             />
           </div>
 

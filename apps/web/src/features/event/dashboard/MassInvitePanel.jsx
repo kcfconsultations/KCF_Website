@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useId, useState } from "react";
 import { Send } from "lucide-react";
+
+const CONFIRM_WORD = "INVITE";
 
 export default function MassInvitePanel({
   uninvitedNominatedCount,
@@ -11,27 +13,38 @@ export default function MassInvitePanel({
   onCancel,
   onSubmit,
 }) {
+  const confirmId = useId();
+  const [confirmText, setConfirmText] = useState("");
+  const isConfirmed = confirmText.trim() === CONFIRM_WORD;
+
+  function handleFormSubmit(e) {
+    e.preventDefault();
+    if (!isConfirmed || sendingInvites || uninvitedNominatedCount === 0) return;
+    onSubmit(e);
+  }
+
   return (
     <form
-      onSubmit={onSubmit}
-      className="space-y-4 rounded-2xl border border-red-500/35 bg-[var(--ev-dash-surface)] p-6"
+      onSubmit={handleFormSubmit}
+      className="space-y-4 rounded-2xl border border-red-500/35 bg-[var(--ev-dash-surface)] p-5"
     >
-      <h3 className="ev-heading-font text-lg font-medium text-[var(--ev-dash-ink)]">
-        Send Selection Emails to Nominated Students
-      </h3>
-      <p className="text-sm text-[var(--ev-dash-muted)]">
-        Queues idempotent selection emails via KCF&apos;s Gmail outbox for{" "}
-        <strong className="text-[var(--ev-dash-ink)]">
-          {uninvitedNominatedCount}
-        </strong>{" "}
-        uninvited nominated student(s). Already-invited students are
-        automatically skipped.
-      </p>
+      <div>
+        <h3 className="ev-heading-font text-lg font-medium text-[var(--ev-dash-ink)]">
+          Send Mass Invite
+        </h3>
+        <span className="mt-1 block text-xs text-[var(--ev-dash-muted)]">
+          Sends selection emails to{" "}
+          <strong className="text-[var(--ev-dash-ink)]">
+            {uninvitedNominatedCount}
+          </strong>{" "}
+          nominated student(s). Already invited students are skipped.
+        </span>
+      </div>
 
       <div>
         <label
           htmlFor="mass-invite-subject"
-          className="mb-1 block text-xs font-medium text-[#cbd5e1]"
+          className="mb-1.5 block text-xs font-medium text-[#cbd5e1]"
         >
           Email Subject *
         </label>
@@ -49,13 +62,13 @@ export default function MassInvitePanel({
       <div>
         <label
           htmlFor="mass-invite-message"
-          className="mb-1 block text-xs font-medium text-[#cbd5e1]"
+          className="mb-1.5 block text-xs font-medium text-[#cbd5e1]"
         >
           Selection Email Message *
         </label>
         <textarea
           id="mass-invite-message"
-          rows={5}
+          rows={4}
           required
           minLength={10}
           value={inviteMessage}
@@ -64,24 +77,52 @@ export default function MassInvitePanel({
         />
       </div>
 
-      <div className="flex justify-end gap-3">
+      {/* Typed Confirmation Blocker */}
+      <div>
+        <label
+          htmlFor={confirmId}
+          className="block text-xs text-[var(--ev-dash-muted)]"
+        >
+          Type{" "}
+          <strong className="ev-mono rounded border border-red-500/35 bg-red-600/15 px-1.5 py-0.5 text-[#fca5a5]">
+            {CONFIRM_WORD}
+          </strong>{" "}
+          to confirm.
+        </label>
+        <input
+          id={confirmId}
+          type="text"
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          placeholder={`Type ${CONFIRM_WORD}`}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          disabled={sendingInvites}
+          className="ev-field-input ev-mono mt-2"
+        />
+      </div>
+
+      <div className="flex justify-end gap-2.5 border-t border-white/[0.08] pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="ev-btn-glass cursor-pointer rounded-full px-4 py-2 text-sm"
+          className="ev-btn-glass cursor-pointer rounded-xl px-4 py-2 text-xs"
         >
           Cancel
         </button>
         <button
           type="submit"
-          disabled={sendingInvites || uninvitedNominatedCount === 0}
-          className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2 text-sm disabled:opacity-50"
+          disabled={!isConfirmed || sendingInvites || uninvitedNominatedCount === 0}
+          data-part="confirm-mass-invite"
+          className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Send className="h-4 w-4" aria-hidden="true" />
+          <Send className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
             {sendingInvites
-              ? "Queueing..."
-              : `Queue ${uninvitedNominatedCount} Selection Email(s)`}
+              ? "Sending..."
+              : `Send Invite (${uninvitedNominatedCount})`}
           </span>
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isKiitEmail, KIIT_EMAIL_DOMAIN } from "./events.contracts.js";
+import { isKiitEmail, KIIT_EMAIL_DOMAIN } from "./events.contracts.ts";
 
 export const OFFICE_ROLE = "office" as const;
 

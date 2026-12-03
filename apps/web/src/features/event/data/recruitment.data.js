@@ -6,10 +6,13 @@
 export const RECRUITMENT_BRAND = {
   title: "KCF",
   subtitle: "Katalyst Consulting Forum",
+  whatsappGroupUrl:
+    import.meta.env.VITE_RECRUITMENT_WHATSAPP_URL ||
+    "https://chat.whatsapp.com/DA1mAGNOzwnDoOBTAsL4Ak?s=cl&p=a&iam=2",
   navLinks: [
     { href: "#crew", label: "The crew" },
     { href: "#plan", label: "The plan" },
-    { href: "#join", label: "Join KCF" },
+    { href: "#faq", label: "FAQ" },
   ],
 };
 
@@ -192,5 +195,20 @@ export const RECRUITMENT_FAQS = [
     question: "What happens if I don't make it through this cycle?",
     answer:
       "You can still participate in our open workshops, speaker sessions, and flagship competitions like Katadigm to sharpen your skills, and reapply in the next recruitment drive.",
+  },
+];
+
+export const RECRUITMENT_POCS = [
+  {
+    id: "taruvar-srivastava",
+    name: "Taruvar Srivastava",
+    phone: "8840239944",
+    role: "KCF Vice President",
+  },
+  {
+    id: "kaustaubh-naphade",
+    name: "Kaustaubh Naphade",
+    phone: "7303310739",
+    role: "Operations Team",
   },
 ];

@@ -87,7 +87,7 @@ export const DEFAULT_EVENT_EXTRA_FIELDS: EventFieldDefinition[] = [
     type: "textarea",
     required: false,
     placeholder: "Past projects, society work, competitions, or self-learning...",
-    hint: "Optional — share any prior work or leave blank if you're starting fresh.",
+    hint: "Share any prior work or leave blank if you're starting fresh.",
     maxLength: 1500,
   },
   {
@@ -105,7 +105,7 @@ export const DEFAULT_EVENT_EXTRA_FIELDS: EventFieldDefinition[] = [
     type: "drive_url",
     required: false,
     placeholder: "https://drive.google.com/file/d/...",
-    hint: "Optional — files must be shared via a public Google Drive link (Anyone with the link).",
+    hint: "Files must be shared via a public Google Drive link (Anyone with the link).",
     maxLength: 500,
   },
 ];
@@ -134,6 +134,13 @@ export function sanitizeEventText(raw: string): string {
     .trim();
 }
 
+const HTML_TAG_PATTERN = /<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?>/i;
+const DANGEROUS_SCHEME_PATTERN = /\b(?:javascript|vbscript|data)\s*:/i;
+
+export function containsDisallowedMarkup(value: string): boolean {
+  return HTML_TAG_PATTERN.test(value) || DANGEROUS_SCHEME_PATTERN.test(value);
+}
+
 const safePlainText = (min: number, max: number, label: string) =>
   z
     .string()
@@ -145,8 +152,8 @@ const safePlainText = (min: number, max: number, label: string) =>
         .max(max, `${label} must be at most ${max} characters`),
     )
     .refine(
-      (v) => !/<\s*script\b/i.test(v),
-      `${label} contains disallowed markup`,
+      (v) => !containsDisallowedMarkup(v),
+      `${label} must be plain text without HTML tags or unsafe links`,
     );
 
 export const rollNoSchema = z
@@ -185,6 +192,7 @@ const ALLOWED_DRIVE_HOSTS = new Set([
 export function validateDriveUrl(raw: string): string | null {
   const cleaned = sanitizeEventText(raw);
   if (!cleaned) return "";
+  if (containsDisallowedMarkup(cleaned)) return null;
   let parsed: URL;
   try {
     parsed = new URL(cleaned);
@@ -192,6 +200,8 @@ export function validateDriveUrl(raw: string): string | null {
     return null;
   }
   if (parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password || parsed.port) return null;
+  if (!parsed.pathname || parsed.pathname === "/") return null;
   const host = parsed.hostname.toLowerCase();
   if (!ALLOWED_DRIVE_HOSTS.has(host)) return null;
   return parsed.href;
@@ -232,6 +242,11 @@ export function extractRollNoFromEmail(raw: string): string {
   return localPart.trim().toUpperCase();
 }
 
+const extraFieldsRecordSchema = z
+  .record(z.string().max(60), z.string().max(4000))
+  .refine((rec) => Object.keys(rec).length <= 30, "Too many extra fields")
+  .default({});
+
 export const applicantRegistrationInputSchema = z.strictObject({
   fullName: safePlainText(2, 120, "Full name"),
   email: studentEmailSchema.refine(
@@ -240,7 +255,7 @@ export const applicantRegistrationInputSchema = z.strictObject({
   ),
   yearOfStudy: yearOfStudySchema,
   domain: domainNameSchema,
-  extraFields: z.record(z.string().max(60), z.string().max(4000)).default({}),
+  extraFields: extraFieldsRecordSchema,
   website: z.string().max(200).default(""),
   turnstileToken: z.string().max(2048).default(""),
   requestId: z.string().uuid(),
@@ -252,7 +267,7 @@ export const baseRegistrationCoreSchema = z.strictObject({
   email: studentEmailSchema,
   yearOfStudy: yearOfStudySchema,
   domain: domainNameSchema,
-  extraFields: z.record(z.string().max(60), z.string().max(4000)).default({}),
+  extraFields: extraFieldsRecordSchema,
   website: z.string().max(200).default(""),
   turnstileToken: z.string().max(2048).default(""),
   requestId: z.string().uuid(),
@@ -264,7 +279,7 @@ export const walkInRegistrationSchema = z.strictObject({
   email: studentEmailSchema,
   yearOfStudy: yearOfStudySchema,
   domain: domainNameSchema,
-  extraFields: z.record(z.string().max(60), z.string().max(4000)).default({}),
+  extraFields: extraFieldsRecordSchema,
   markPresent: z.boolean().default(true),
   requestId: z.string().uuid(),
 });
@@ -273,6 +288,8 @@ export const walkInRegistrationSchema = z.strictObject({
  * Validates and normalizes `extraFields` against the campaign's active `formSchema`.
  * Rejects unknown keys, enforces required flags, and validates Google Drive links.
  */
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function validateExtraFields(
   rawExtra: Record<string, string>,
   schemaFields: readonly EventFieldDefinition[],
@@ -282,13 +299,15 @@ export function validateExtraFields(
   const cleaned: Record<string, string> = {};
 
   for (const key of Object.keys(rawExtra)) {
-    if (!allowed.has(key)) {
+    if (FORBIDDEN_KEYS.has(key) || !allowed.has(key)) {
       issues.push({ path: ["extraFields", key], message: `Unknown field "${key}"` });
     }
   }
 
   for (const field of schemaFields) {
-    const rawVal = rawExtra[field.key] ?? "";
+    const rawVal = Object.prototype.hasOwnProperty.call(rawExtra, field.key)
+      ? rawExtra[field.key] ?? ""
+      : "";
     const val = sanitizeEventText(rawVal);
 
     if (!val) {
@@ -311,10 +330,10 @@ export function validateExtraFields(
       continue;
     }
 
-    if (/<\s*script\b/i.test(val)) {
+    if (containsDisallowedMarkup(val)) {
       issues.push({
         path: ["extraFields", field.key],
-        message: `${field.label} contains disallowed markup`,
+        message: `${field.label} must be plain text without HTML tags or unsafe links`,
       });
       continue;
     }
@@ -351,7 +370,15 @@ export const evaluationCriterionSchema = z.strictObject({
   name: safePlainText(1, 100, "Criterion name"),
   marks: z.number().int().min(0).max(100),
   maxMarks: z.number().int().min(1).max(100),
-  comment: z.string().transform(sanitizeEventText).pipe(z.string().max(600)).default(""),
+  comment: z
+    .string()
+    .transform(sanitizeEventText)
+    .pipe(z.string().max(600))
+    .refine(
+      (v) => !containsDisallowedMarkup(v),
+      "Comment must be plain text without HTML tags or unsafe links",
+    )
+    .default(""),
 }).refine((c) => c.marks <= c.maxMarks, {
   message: "Marks given cannot exceed maximum marks",
   path: ["marks"],
@@ -360,22 +387,22 @@ export const evaluationCriterionSchema = z.strictObject({
 export const proctorEvaluationInputSchema = z.strictObject({
   proctorName: safePlainText(2, 120, "Proctor name"),
   criteria: z.array(evaluationCriterionSchema).min(1, "Add at least one criterion").max(25),
-  overallComment: z.string().transform(sanitizeEventText).pipe(z.string().max(2000)).default(""),
+  overallComment: z
+    .string()
+    .transform(sanitizeEventText)
+    .pipe(z.string().max(2000))
+    .refine(
+      (v) => !containsDisallowedMarkup(v),
+      "Overall comment must be plain text without HTML tags or unsafe links",
+    )
+    .default(""),
 });
 
 export type ProctorEvaluationInput = z.infer<typeof proctorEvaluationInputSchema>;
 
-// Step 3: Nomination, CSV Import & Mass Invite Contracts
+// Step 3: Nomination & Mass Invite Contracts
 export const nominationToggleSchema = z.strictObject({
   nominated: z.boolean(),
-});
-
-export const nominationCsvImportSchema = z.strictObject({
-  identifiers: z
-    .array(z.string().transform(sanitizeEventText).pipe(z.string().min(1).max(254)))
-    .min(1, "Provide at least one roll number or email")
-    .max(500, "Import at most 500 rows per batch"),
-  dryRun: z.boolean().default(true),
 });
 
 export const massInviteInputSchema = z.strictObject({

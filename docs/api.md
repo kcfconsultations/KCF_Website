@@ -11,7 +11,7 @@ duplicating every request field.
 ## Protocol conventions
 
 - Request and response bodies use JSON unless an endpoint explicitly returns
-  CSV.
+  CSV or XLSX.
 - Administrative authentication uses an HTTP-only Better Auth session cookie.
 - Browser requests include credentials.
 - Mutating requests require an exact allowed `Origin`; unknown origins receive
@@ -210,6 +210,29 @@ Period months (`YYYY-MM`) are computed in `Asia/Kolkata` (`UTC+05:30`).
 | GET | `/reports/monthly/export` | Owner | Monthly member performance CSV export |
 | GET | `/reports/members/:userId` | Owner | Individual member monthly assignment and ledger audit drill-down |
 | POST | `/points/adjust` | Owner | Record an audited manual bonus or deduction in `point_ledger` |
+
+## Event recruitment and operations routes
+
+Event applicant authentication uses isolated KIIT Google OAuth at `/api/v1/event-auth/*`.
+Public event config and self-service applicant registration live under `/api/v1/public/events/:slug/*`.
+
+Staff operations live under `/api/v1/events/:slug/*` and require an active workspace session (`member`, `editor`, `owner`, or singleton `office`) with `Cache-Control: no-store`.
+
+| Method | Route | Minimum role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/registrations` | Member | Filtered registrations list with domain/status counts |
+| GET | `/registrations/:id` | Member | Full applicant dossier and evaluation history |
+| DELETE | `/registrations/:id` | Office | Permanently delete a registration and cascade evaluations |
+| GET | `/lookup` | Member | Lookup registration by operative code or QR token |
+| POST | `/registrations/:id/check-in` | Member | Mark applicant present (`registered` → `being_evaluated`) |
+| POST | `/registrations/walk-in` | Member | Create and immediately check in a walk-in applicant |
+| GET | `/evaluations/queue` | Member | Proctor evaluation queue (optionally including already evaluated) |
+| POST | `/registrations/:id/evaluations` | Member | Submit dynamic criteria rubric evaluation (`being_evaluated` → `evaluated`) |
+| GET | `/nominations` | Member | Evaluated and nominated applicants with average scores |
+| PATCH | `/registrations/:id/nomination` | Member | Toggle applicant between `evaluated` and `nominated` |
+| POST | `/nominations/mass-invite` | Office | Queue interview invite emails for all `nominated` applicants |
+| GET | `/export/:stage.xlsx` | Member | Two-sheet `.xlsx` workbook (`Registered & Queue` + `Evaluated & Selected` with dynamic criteria columns) |
+| GET | `/export/:stage.csv` | Member | Single-sheet CSV export |
 
 ## Cache and resilience behavior
 

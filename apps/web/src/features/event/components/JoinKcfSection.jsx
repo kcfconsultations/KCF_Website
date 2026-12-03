@@ -1,9 +1,12 @@
 import React from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, QrCode } from "lucide-react";
 import { useEventReveal } from "../hooks/useEventReveal.js";
 import TitleUnderline from "../../public-website/components/TitleUnderline.jsx";
 
-export default function JoinKcfSection({ onOpenApply }) {
+export default function JoinKcfSection({
+  onOpenApply,
+  hasRegistered = false,
+}) {
   const [sectionRef, isRevealed] = useEventReveal({ threshold: 0.1 });
 
   return (
@@ -55,8 +58,17 @@ export default function JoinKcfSection({ onOpenApply }) {
                 data-part="join-section-cta"
                 className="ev-btn-primary inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full px-9 py-4 text-base font-semibold sm:w-auto"
               >
-                <span>Join the KCF team</span>
-                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                {hasRegistered ? (
+                  <>
+                    <QrCode className="h-5 w-5" aria-hidden="true" />
+                    <span>Your QR</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Join the KCF team</span>
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </div>
           </div>

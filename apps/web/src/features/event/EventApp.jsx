@@ -5,6 +5,9 @@ import { EVENT_BASE_PATH, eventRouteManifest } from "./event.manifest.js";
 import RecruitmentPage from "./pages/RecruitmentPage.jsx";
 
 const EventDashboardPage = lazy(() => import("./pages/EventDashboardPage.jsx"));
+const EventDashboardLoginPage = lazy(
+  () => import("./pages/EventDashboardLoginPage.jsx"),
+);
 
 function EventRouteHead() {
   const { pathname } = useLocation();
@@ -54,6 +57,14 @@ export default function EventApp() {
       <EventRouteHead />
       <Routes>
         <Route path="/event" element={<RecruitmentPage />} />
+        <Route
+          path="/event/dashboard/login"
+          element={
+            <Suspense fallback={<DashboardFallback />}>
+              <EventDashboardLoginPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/event/dashboard"
           element={

@@ -69,8 +69,8 @@ test.beforeAll(async () => {
   await db.query(
     `INSERT INTO "user"(id, name, email, "emailVerified", role, disabled)
      VALUES
-       ('qa-owner', 'QA Owner', 'owner@example.com', true, 'owner', false),
-       ('qa-member', 'QA Member', 'member@example.com', true, 'member', false)`,
+       ('qa-owner', 'QA Owner', 'owner@kiit.ac.in', true, 'owner', false),
+       ('qa-member', 'QA Member', 'member@kiit.ac.in', true, 'member', false)`,
   );
 
   const ownerToken = randomUUID();

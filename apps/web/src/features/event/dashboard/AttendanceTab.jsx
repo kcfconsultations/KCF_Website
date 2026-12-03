@@ -1,12 +1,5 @@
-import React, { useState } from "react";
-import {
-  Camera,
-  CheckCircle2,
-  Download,
-  Search,
-  Trash2,
-  UserPlus,
-} from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Camera, Download, Trash2, UserPlus } from "lucide-react";
 import {
   DEFAULT_EVENT_EXTRA_FIELDS,
   EVENT_DOMAINS,
@@ -16,7 +9,8 @@ import {
   checkInRegistration,
   createWalkInRegistration,
   deleteEventRegistration,
-  getEventCsvExportUrl,
+  fetchRegistrations,
+  getEventWorkbookExportUrl,
   lookupRegistrationByCode,
 } from "../services/recruitment-client.js";
 import QrCodeCanvas from "../components/QrCodeCanvas.jsx";
@@ -24,13 +18,19 @@ import { createRequestId } from "../lib/request-id.js";
 import DeleteRegistrationDialog from "./DeleteRegistrationDialog.jsx";
 import QrScannerModal from "./QrScannerModal.jsx";
 import { StatusPill } from "./StudentDossierModal.jsx";
+import {
+  DashboardRefreshButton,
+  DashboardSearchInput,
+  DeleteIconButton,
+  FeedbackBanner,
+  MarkPresentButton,
+} from "./DashboardControls.jsx";
 
 export default function AttendanceTab({
   formSchema = DEFAULT_EVENT_EXTRA_FIELDS,
   isOffice = false,
 }) {
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [lookupInput, setLookupInput] = useState("");
   const [found, setFound] = useState(null);
   const [lookupError, setLookupError] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
@@ -43,10 +43,62 @@ export default function AttendanceTab({
   const [walkInReceipt, setWalkInReceipt] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  // Live Pending Check-In List (status === "registered" only, with active search)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [pendingItems, setPendingItems] = useState([]);
+  const [pendingLoading, setPendingLoading] = useState(true);
+  const [pendingError, setPendingError] = useState("");
+  const [rowBusyId, setRowBusyId] = useState("");
+  const [refreshTick, setRefreshTick] = useState(0);
+  const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(searchQuery), 250);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const seq = ++reqSeqRef.current;
+    let active = true;
+    fetchRegistrations({ status: "registered", q: debouncedQuery })
+      .then((res) => {
+        if (!active || seq !== reqSeqRef.current) return;
+        const rows = Array.isArray(res?.items)
+          ? res.items.filter((item) => item.status === "registered")
+          : [];
+        setPendingItems(rows);
+        setPendingError("");
+        setPendingLoading(false);
+      })
+      .catch((err) => {
+        if (!active || seq !== reqSeqRef.current) return;
+        setPendingError(err?.message || "Could not load pending check-ins");
+        setPendingLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [debouncedQuery, refreshTick]);
+
+  // Background poll every 15s so desk stays live as students register or check in
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRefreshTick((t) => t + 1);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  function refreshPending() {
+    setPendingLoading(true);
+    setRefreshTick((t) => t + 1);
+  }
+
   async function handleConfirmDelete(reg) {
     await deleteEventRegistration(reg.id);
     if (found?.id === reg.id) setFound(null);
     if (walkInReceipt?.id === reg.id) setWalkInReceipt(null);
+    setPendingItems((prev) => prev.filter((item) => item.id !== reg.id));
     setCheckInMessage(
       `Deleted registration for ${reg.fullName} (${reg.rollNo}).`,
     );
@@ -73,6 +125,7 @@ export default function AttendanceTab({
     try {
       const updated = await checkInRegistration(found.id);
       setFound(updated);
+      setPendingItems((prev) => prev.filter((item) => item.id !== updated.id));
       setCheckInMessage(
         `${updated.fullName} marked present and moved to "Being Evaluated" queue.`,
       );
@@ -80,6 +133,23 @@ export default function AttendanceTab({
       setLookupError(err?.message || "Failed to mark present");
     } finally {
       setCheckingIn(false);
+    }
+  }
+
+  async function handleRowMarkPresent(reg) {
+    setRowBusyId(reg.id);
+    setPendingError("");
+    try {
+      const updated = await checkInRegistration(reg.id);
+      setPendingItems((prev) => prev.filter((item) => item.id !== updated.id));
+      if (found?.id === updated.id) setFound(updated);
+      setCheckInMessage(
+        `${updated.fullName} marked present and moved to "Being Evaluated" queue.`,
+      );
+    } catch (err) {
+      setPendingError(err?.message || "Failed to mark present");
+    } finally {
+      setRowBusyId("");
     }
   }
 
@@ -106,6 +176,7 @@ export default function AttendanceTab({
       });
       setWalkInReceipt(created);
       setFound(created);
+      setRefreshTick((t) => t + 1);
       e.currentTarget.reset();
     } catch (err) {
       setWalkInError(err?.message || "Walk-in registration failed");
@@ -115,26 +186,25 @@ export default function AttendanceTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="ev-heading-font text-xl font-medium text-[#fafafa]">
+          <h2 className="ev-heading-font text-xl font-semibold tracking-tight text-[#fafafa]">
             On-the-Day Attendance Desk
           </h2>
-          <p className="mt-1 text-sm text-[#94a3b8]">
-            Scan a student QR pass or enter their code/roll number to move them
-            into the Proctor Terminal queue.
-          </p>
+          <span className="mt-1 block text-xs text-[#94a3b8]">
+            Scan a student QR pass, search the pending list, or register a walk-in.
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setScannerOpen(true)}
-            className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            className="ev-btn-primary inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs"
           >
-            <Camera className="h-4 w-4" aria-hidden="true" />
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Scan Student QR</span>
           </button>
 
@@ -144,59 +214,25 @@ export default function AttendanceTab({
               setWalkInOpen((v) => !v);
               setWalkInReceipt(null);
             }}
-            className="ev-btn-glass inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-sm"
+            className="ev-btn-glass inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs"
           >
-            <UserPlus className="h-4 w-4 text-[#f87171]" aria-hidden="true" />
-            <span>{walkInOpen ? "Close Walk-In Form" : "Live Walk-In Register"}</span>
+            <UserPlus className="h-3.5 w-3.5 text-[#f87171]" aria-hidden="true" />
+            <span>{walkInOpen ? "Close Walk-In" : "Walk-In Register"}</span>
           </button>
 
           <a
-            href={getEventCsvExportUrl("attendance")}
+            href={getEventWorkbookExportUrl("attendance")}
             download
-            className="ev-btn-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"
+            className="ev-btn-glass inline-flex h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export Attendance CSV</span>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Export Sheet</span>
           </a>
         </div>
       </div>
 
-      {/* Instant Code / Roll Lookup */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void runLookup(lookupInput);
-        }}
-        className="flex gap-2.5"
-      >
-        <input
-          type="text"
-          value={lookupInput}
-          onChange={(e) => setLookupInput(e.target.value)}
-          placeholder="Paste QR token (kcf:ev:...), Operative Code (KCF-26-XXXX), or Roll No..."
-          className="ev-field-input flex-1"
-        />
-        <button
-          type="submit"
-          className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
-        >
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span>Lookup</span>
-        </button>
-      </form>
-
-      {lookupError ? (
-        <div role="alert" className="rounded-xl border border-red-500/40 bg-red-600/15 p-4 text-sm text-[#fca5a5]">
-          {lookupError}
-        </div>
-      ) : null}
-
-      {checkInMessage ? (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-600/15 p-4 text-sm text-emerald-300">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{checkInMessage}</span>
-        </div>
-      ) : null}
+      <FeedbackBanner type="error" message={lookupError} />
+      <FeedbackBanner type="success" message={checkInMessage} />
 
       {/* Found Student Quick Check-In Card */}
       {found ? (
@@ -218,17 +254,13 @@ export default function AttendanceTab({
 
           <div className="flex flex-wrap items-center gap-3">
             {found.status === "registered" ? (
-              <button
-                type="button"
-                disabled={checkingIn}
+              <MarkPresentButton
+                size="lg"
+                busy={checkingIn}
+                label="Mark Present → Being Evaluated"
+                busyLabel="Marking present..."
                 onClick={() => void handleMarkPresent()}
-                className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-3 text-sm"
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {checkingIn ? "Marking present..." : "Mark Present → Being Evaluated"}
-                </span>
-              </button>
+              />
             ) : (
               <span className="rounded-full border border-emerald-500/35 bg-emerald-600/15 px-4 py-2 text-xs font-medium text-emerald-300">
                 Already checked in
@@ -399,12 +431,118 @@ export default function AttendanceTab({
         </div>
       ) : null}
 
+      {/* Live Pending Check-In List (status === "registered") */}
+      <div
+        data-part="attendance-pending-list"
+        className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-4 sm:p-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="ev-heading-font text-lg font-medium text-[#fafafa]">
+            Pending Check-In:{" "}
+            <span className="tabular-nums text-[#F0EDE5]">
+              {pendingItems.length}
+            </span>
+          </h3>
+
+          <div className="flex flex-1 items-center justify-end gap-2 sm:max-w-md">
+            <DashboardSearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="Search pending check-in students"
+              className="flex-1"
+            />
+            <DashboardRefreshButton onClick={refreshPending} />
+          </div>
+        </div>
+
+        <FeedbackBanner type="error" message={pendingError} />
+
+        <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0B0B0E]">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-white/[0.08] bg-[#141418] text-xs text-[#94a3b8]">
+              <tr>
+                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">Roll No.</th>
+                <th className="px-4 py-3 font-medium">Domain</th>
+                <th className="px-4 py-3 font-medium">Year</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 text-right font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {pendingLoading ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-sm text-[#94a3b8]"
+                  >
+                    Loading pending check-ins…
+                  </td>
+                </tr>
+              ) : pendingItems.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-sm text-[#94a3b8]"
+                  >
+                    {debouncedQuery
+                      ? "No pending students match your search."
+                      : "All registered students have been checked in."}
+                  </td>
+                </tr>
+              ) : (
+                pendingItems.map((reg) => (
+                  <tr
+                    key={reg.id}
+                    className="transition-colors hover:bg-white/[0.025]"
+                  >
+                    <td className="px-4 py-3">
+                      <span className="block font-medium text-[#fafafa]">
+                        {reg.fullName}
+                      </span>
+                      <span className="ev-mono block text-xs text-[#71717a]">
+                        {reg.shortCode}
+                      </span>
+                    </td>
+                    <td className="ev-mono px-4 py-3 text-xs text-[#e2e8f0]">
+                      {reg.rollNo}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-medium text-[#f0ede5]">
+                      {reg.domain}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[#94a3b8]">
+                      {reg.yearOfStudy}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill status={reg.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <MarkPresentButton
+                          busy={rowBusyId === reg.id}
+                          onClick={() => void handleRowMarkPresent(reg)}
+                        />
+                        {isOffice ? (
+                          <DeleteIconButton
+                            label={`Delete ${reg.fullName}`}
+                            onClick={() => setDeleteTarget(reg)}
+                          />
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <QrScannerModal
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onDetected={(code) => {
           setScannerOpen(false);
-          setLookupInput(code);
           void runLookup(code);
         }}
       />

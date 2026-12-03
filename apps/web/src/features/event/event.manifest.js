@@ -16,5 +16,5 @@ export const eventRouteManifest = {
   robots: "noindex, nofollow",
   // Every subroute listed here emits `dist/event/<subroute>.html` during `npm run build:web`
   // so direct refreshes and deep links work cleanly under Cloudflare Workers `404-page` mode.
-  subroutes: ["dashboard"],
+  subroutes: ["dashboard", "dashboard/login"],
 };

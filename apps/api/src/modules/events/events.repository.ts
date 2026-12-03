@@ -222,13 +222,17 @@ export function createDrizzleEventsRepository(
       clauses.push(inArray(eventRegistrations.status, filters.statuses));
     }
     if (filters?.q) {
-      const pattern = `%${filters.q.trim()}%`;
+      const escaped = filters.q
+        .trim()
+        .slice(0, 120)
+        .replace(/[\\%_]/g, "\\$&");
+      const pattern = `%${escaped}%`;
       clauses.push(
         or(
-          sql`${eventRegistrations.fullName} ILIKE ${pattern}`,
-          sql`${eventRegistrations.rollNo} ILIKE ${pattern}`,
-          sql`${eventRegistrations.email} ILIKE ${pattern}`,
-          sql`${eventRegistrations.shortCode} ILIKE ${pattern}`,
+          sql`${eventRegistrations.fullName} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${eventRegistrations.rollNo} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${eventRegistrations.email} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${eventRegistrations.shortCode} ILIKE ${pattern} ESCAPE '\\'`,
         )!,
       );
     }

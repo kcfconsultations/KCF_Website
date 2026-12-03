@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Play, QrCode } from "lucide-react";
 import {
   CREW_ROLES,
   RECRUITMENT_HERO,
 } from "../data/recruitment.data.js";
+import { fetchApplicantEventState } from "../services/recruitment-client.js";
 import EventHeader from "../components/EventHeader.jsx";
 import InfiltrationPortal from "../components/InfiltrationPortal.jsx";
 import HeistMaskDossier from "../components/HeistMaskDossier.jsx";
@@ -18,7 +19,7 @@ import Footer from "../../public-website/layout/Footer.jsx";
 
 function readInitialOAuthParams() {
   if (typeof window === "undefined") {
-    return { shouldOpen: false, roleId: CREW_ROLES[0].id, authError: "" };
+    return { shouldOpen: false, roleId: "", authError: "" };
   }
   const params = new URLSearchParams(window.location.search);
   const shouldOpen = params.get("apply") === "1" || Boolean(params.get("authError"));
@@ -26,7 +27,7 @@ function readInitialOAuthParams() {
   const roleId =
     roleParam && CREW_ROLES.some((r) => r.id === roleParam)
       ? roleParam
-      : CREW_ROLES[0].id;
+      : "";
   return {
     shouldOpen,
     roleId,
@@ -37,9 +38,13 @@ function readInitialOAuthParams() {
 export default function RecruitmentPage() {
   const { hash, key: locationKey } = useLocation();
   const [initialOAuth] = useState(readInitialOAuthParams);
-  const [selectedRoleId, setSelectedRoleId] = useState(initialOAuth.roleId);
+  const [selectedRoleId, setSelectedRoleId] = useState(
+    initialOAuth.roleId || CREW_ROLES[0].id,
+  );
+  const [dialogRoleId, setDialogRoleId] = useState(initialOAuth.roleId);
   const [dialogOpen, setDialogOpen] = useState(initialOAuth.shouldOpen);
   const [authErrorCode, setAuthErrorCode] = useState(initialOAuth.authError);
+  const [hasRegistered, setHasRegistered] = useState(false);
   const [portalDismissed, setPortalDismissed] = useState(initialOAuth.shouldOpen);
   const headerRef = useRef(null);
   const resetScrollOnMount = locationKey !== "default" && !hash;
@@ -48,6 +53,22 @@ export default function RecruitmentPage() {
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   const effectivePortalActive = portalActive && !portalDismissed;
+
+  // Silently check if the visitor already has an active KIIT registration
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    let active = true;
+    fetchApplicantEventState()
+      .then((state) => {
+        if (active) setHasRegistered(Boolean(state?.registration));
+      })
+      .catch(() => {
+        // Ignore unauthenticated / offline checks on initial page load
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Clean OAuth return query params from URL without triggering extra renders
   useEffect(() => {
@@ -66,7 +87,12 @@ export default function RecruitmentPage() {
   }, []);
 
   function handleOpenApply(roleId) {
-    if (roleId) setSelectedRoleId(roleId);
+    if (roleId) {
+      setSelectedRoleId(roleId);
+      setDialogRoleId(roleId);
+    } else {
+      setDialogRoleId("");
+    }
     setDialogOpen(true);
   }
 
@@ -98,6 +124,7 @@ export default function RecruitmentPage() {
       <EventHeader
         headerRef={headerRef}
         portalActive={effectivePortalActive}
+        hasRegistered={hasRegistered}
         onOpenApply={() => handleOpenApply()}
       />
 
@@ -165,8 +192,17 @@ export default function RecruitmentPage() {
                       data-part="hero-primary-cta"
                       className="ev-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-full px-7 py-3.5 text-[15px]"
                     >
-                      <span>{RECRUITMENT_HERO.primaryCta}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      {hasRegistered ? (
+                        <>
+                          <QrCode className="h-4 w-4" aria-hidden="true" />
+                          <span>Your QR</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{RECRUITMENT_HERO.primaryCta}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </>
+                      )}
                     </button>
 
                     <a
@@ -203,7 +239,10 @@ export default function RecruitmentPage() {
         <MasterplanSection />
 
         {/* Section 03: Join the KCF Team */}
-        <JoinKcfSection onOpenApply={() => handleOpenApply()} />
+        <JoinKcfSection
+          hasRegistered={hasRegistered}
+          onOpenApply={() => handleOpenApply()}
+        />
 
         {/* Section 04: Minimalist Q&A */}
         <RecruitmentFaqSection />
@@ -213,10 +252,14 @@ export default function RecruitmentPage() {
 
       <ApplicationDialog
         open={dialogOpen}
-        roleId={selectedRoleId}
-        onRoleChange={setSelectedRoleId}
+        roleId={dialogRoleId}
+        onRoleChange={(nextRole) => {
+          setDialogRoleId(nextRole);
+          if (nextRole) setSelectedRoleId(nextRole);
+        }}
         initialAuthError={authErrorCode}
         onClearAuthError={() => setAuthErrorCode("")}
+        onRegistrationChange={setHasRegistered}
         onClose={() => setDialogOpen(false)}
       />
     </div>

@@ -18,6 +18,7 @@ export default function ProctorRubricForm({
   onRemoveCriterion,
   overallComment,
   onOverallCommentChange,
+  canSubmit = true,
   submitting,
   onSubmit,
 }) {
@@ -39,6 +40,7 @@ export default function ProctorRubricForm({
             type="text"
             required
             minLength={2}
+            placeholder="Enter proctor name"
             value={proctorName}
             onChange={(e) => onProctorNameChange(e.target.value)}
             className="ev-field-input"
@@ -59,11 +61,11 @@ export default function ProctorRubricForm({
         </div>
       </div>
 
-      {/* Local Criteria Templates Bar */}
+      {/* Criteria Templates Bar */}
       <div className="space-y-2 rounded-xl border border-white/[0.07] bg-[var(--ev-dash-well)] p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-[#cbd5e1]">
-            Local Criteria Templates (saved on this device)
+            Criteria Templates (saved on this device)
           </span>
           <div className="flex items-center gap-2">
             <input
@@ -138,7 +140,6 @@ export default function ProctorRubricForm({
           >
             <input
               type="text"
-              required
               placeholder="Criterion name"
               value={row.name}
               onChange={(e) =>
@@ -148,36 +149,40 @@ export default function ProctorRubricForm({
             />
             <div className="flex items-center gap-1.5 sm:col-span-3">
               <input
-                type="number"
-                min={0}
-                max={row.maxMarks}
-                required
+                type="text"
+                inputMode="numeric"
                 aria-label="Marks given"
-                value={row.marks}
+                placeholder="0"
+                value={row.marks === 0 ? "0" : String(row.marks ?? "")}
+                onFocus={(e) => {
+                  if (row.marks === 0) e.target.select();
+                }}
                 onChange={(e) =>
-                  onUpdateCriterion(
-                    row.clientId,
-                    "marks",
-                    Number(e.target.value),
-                  )
+                  onUpdateCriterion(row.clientId, "marks", e.target.value)
                 }
+                onBlur={() => {
+                  if (row.marks === "") {
+                    onUpdateCriterion(row.clientId, "marks", 0);
+                  }
+                }}
                 className="ev-field-input text-center text-sm"
               />
               <span className="text-xs text-[#71717a]">/</span>
               <input
-                type="number"
-                min={1}
-                max={100}
-                required
+                type="text"
+                inputMode="numeric"
                 aria-label="Maximum marks"
-                value={row.maxMarks}
+                placeholder="10"
+                value={String(row.maxMarks ?? "")}
+                onFocus={(e) => e.target.select()}
                 onChange={(e) =>
-                  onUpdateCriterion(
-                    row.clientId,
-                    "maxMarks",
-                    Number(e.target.value),
-                  )
+                  onUpdateCriterion(row.clientId, "maxMarks", e.target.value)
                 }
+                onBlur={() => {
+                  if (row.maxMarks === "" || Number(row.maxMarks) < 1) {
+                    onUpdateCriterion(row.clientId, "maxMarks", 10);
+                  }
+                }}
                 className="ev-field-input text-center text-sm"
               />
             </div>
@@ -227,8 +232,12 @@ export default function ProctorRubricForm({
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={submitting}
-          className="ev-btn-primary cursor-pointer rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
+          disabled={!canSubmit || submitting}
+          className={
+            canSubmit || submitting
+              ? "ev-btn-primary cursor-pointer rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
+              : "cursor-not-allowed rounded-full border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777]"
+          }
         >
           {submitting ? "Submitting..." : "Submit Report to Leads"}
         </button>

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { csvAttachment } from "../../http/responses.js";
+import { csvAttachment, xlsxAttachment } from "../../http/responses.js";
 import type { ApiEnv } from "../../http/types.js";
 import { requestIp } from "../../http/types.js";
 import type { VerifyChallenge } from "../../integrations/turnstile.js";
@@ -12,10 +12,10 @@ import {
   createWalkInRegistration,
   deleteStaffRegistration,
   exportEventCsv,
+  exportEventWorkbook,
   getApplicantEventState,
   getPublicEventConfig,
   getStaffRegistrationDetail,
-  importNominationsCsv,
   listLeadsNominations,
   listProctorQueue,
   listStaffRegistrations,
@@ -186,17 +186,6 @@ export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
     ),
   );
 
-  router.post("/:slug/nominations/import-csv", async (c) =>
-    c.json(
-      await importNominationsCsv(
-        store,
-        c.get("actor"),
-        c.req.param("slug"),
-        await c.req.json(),
-      ),
-    ),
-  );
-
   router.post("/:slug/nominations/mass-invite", async (c) =>
     c.json(
       await sendMassNominationInvites(
@@ -208,7 +197,7 @@ export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
     ),
   );
 
-  // Stage CSV Exports
+  // Stage CSV & 2-Sheet XLSX Exports
   for (const stage of [
     "registrations",
     "attendance",
@@ -225,6 +214,18 @@ export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
         parseRegistrationFilters(c),
       );
       return csvAttachment(c, `${slug}-${stage}.csv`, csv);
+    });
+
+    router.get(`/:slug/export/${stage}.xlsx`, async (c) => {
+      const slug = c.req.param("slug");
+      const bytes = await exportEventWorkbook(
+        store,
+        c.get("actor"),
+        slug,
+        stage,
+        parseRegistrationFilters(c),
+      );
+      return xlsxAttachment(c, `${slug}-${stage}.xlsx`, bytes);
     });
   }
 

@@ -3,7 +3,6 @@ import {
   DEFAULT_EVENT_SLUG,
   extractRollNoFromEmail,
   massInviteInputSchema,
-  nominationCsvImportSchema,
   nominationToggleSchema,
   proctorEvaluationInputSchema,
   validateExtraFields,
@@ -11,6 +10,7 @@ import {
 } from "@kcf/contracts";
 import type { VerifyChallenge } from "../../integrations/turnstile.js";
 import { formatCsv } from "../../shared/csv.js";
+import { formatXlsxWorkbook } from "../../shared/xlsx.js";
 import {
   conflict,
   forbidden,
@@ -528,105 +528,13 @@ export async function toggleNomination(
   });
 }
 
-export async function importNominationsCsv(
-  store: StoreInput,
-  actor: Actor,
-  slugInput: string,
-  rawInput: unknown,
-) {
-  requireCmsAccess(actor);
-  const input = nominationCsvImportSchema.parse(rawInput);
-  const uow = resolveUnitOfWork(store);
-  const campaign = await uow.events.findOrCreateCampaign(
-    normalizeSlug(slugInput),
-  );
-
-  const uniqueIds = Array.from(
-    new Set(input.identifiers.map((v) => v.trim()).filter(Boolean)),
-  );
-  const found = await uow.events.findByIdentifiers(campaign.id, uniqueIds);
-
-  const matchLookup = new Map<string, EventRegistrationRecord>();
-  for (const r of found) {
-    matchLookup.set(r.rollNo.toLowerCase(), r);
-    matchLookup.set(r.email.toLowerCase(), r);
-    matchLookup.set(r.shortCode.toLowerCase(), r);
-  }
-
-  const matchedMap = new Map<string, EventRegistrationRecord>();
-  const unmatched: string[] = [];
-
-  for (const token of uniqueIds) {
-    const reg = matchLookup.get(token.toLowerCase());
-    if (reg) {
-      matchedMap.set(reg.id, reg);
-    } else {
-      unmatched.push(token);
-    }
-  }
-
-  const matched = Array.from(matchedMap.values());
-  const alreadyNominated = matched.filter(
-    (r) => r.status === "nominated" || r.status === "invited",
-  );
-  const toNominate = matched.filter(
-    (r) => r.status !== "nominated" && r.status !== "invited",
-  );
-
-  if (input.dryRun) {
-    return {
-      dryRun: true,
-      matchedCount: matched.length,
-      toNominateCount: toNominate.length,
-      alreadyNominatedCount: alreadyNominated.length,
-      unmatched,
-      preview: matched.map((r) => ({
-        id: r.id,
-        fullName: r.fullName,
-        rollNo: r.rollNo,
-        email: r.email,
-        domain: r.domain,
-        status: r.status,
-      })),
-    };
-  }
-
-  const nominatedCount = await uow.transaction(async (tx) => {
-    const count = await tx.events.bulkNominate(
-      toNominate.map((r) => r.id),
-      actor.id,
-    );
-    await tx.recordAudit(
-      actor.id,
-      "event-nominations-import",
-      campaign.id,
-      null,
-      {
-        matchedCount: matched.length,
-        newlyNominated: count,
-        unmatchedCount: unmatched.length,
-      },
-      actor.ipHash,
-    );
-    return count;
-  });
-
-  return {
-    dryRun: false,
-    matchedCount: matched.length,
-    newlyNominatedCount: nominatedCount,
-    alreadyNominatedCount: alreadyNominated.length,
-    unmatched,
-  };
-}
-
 export async function sendMassNominationInvites(
   store: StoreInput,
   actor: Actor,
   slugInput: string,
   rawInput: unknown,
 ) {
-  requireCmsAccess(actor);
+  requireOffice(actor);
   const input = massInviteInputSchema.parse(rawInput);
   const uow = resolveUnitOfWork(store);
   const campaign = await uow.events.findOrCreateCampaign(
@@ -798,6 +706,238 @@ export async function exportEventCsv(
     actor.ipHash,
   );
   return registrationCsvRows(campaign, rows);
+}
+
+const SHEET_1_STATUSES = new Set(["registered", "being_evaluated"]);
+
+export async function exportEventWorkbook(
+  store: StoreInput,
+  actor: Actor,
+  slugInput: string,
+  stage: "registrations" | "attendance" | "evaluations" | "nominations",
+  filters: RegistrationFilter,
+): Promise<Uint8Array> {
+  if (stage === "nominations") {
+    requireCmsAccess(actor);
+  }
+  const uow = resolveUnitOfWork(store);
+  const campaign = await uow.events.findOrCreateCampaign(
+    normalizeSlug(slugInput),
+  );
+
+  const stageFilter: RegistrationFilter =
+    stage === "attendance"
+      ? {
+          ...filters,
+          statuses: ["being_evaluated", "evaluated", "nominated", "invited"],
+        }
+      : stage === "nominations"
+        ? { ...filters, statuses: ["nominated", "invited"] }
+        : filters;
+
+  const [rows, evalRows] = await Promise.all([
+    uow.events.listRegistrations(campaign.id, stageFilter),
+    uow.events.listEvaluationsForCampaign(campaign.id, filters),
+  ]);
+
+  const evalsByRegId = new Map<string, EventEvaluationRecord[]>();
+  for (const { evaluation, registration } of evalRows) {
+    const list = evalsByRegId.get(registration.id) || [];
+    list.push(evaluation);
+    evalsByRegId.set(registration.id, list);
+  }
+
+  const sheet1Rows = rows.filter((r) => SHEET_1_STATUSES.has(r.status));
+  const sheet2Rows = rows.filter((r) => !SHEET_1_STATUSES.has(r.status));
+
+  const extraFields = campaign.formSchema;
+  const extraHeaders = extraFields.map((f) => f.label || f.key);
+
+  // Sheet 1: Registered & Being Evaluated
+  const sheet1Headers = [
+    "Short Code",
+    "Full Name",
+    "Roll No.",
+    "Email",
+    "Year of Study",
+    "Domain",
+    "Status",
+    "Source",
+    "Checked In At",
+    "Registered At",
+    ...extraHeaders,
+  ];
+
+  const sheet1Body = sheet1Rows.map((r) => [
+    r.shortCode,
+    r.fullName,
+    r.rollNo,
+    r.email,
+    r.yearOfStudy,
+    r.domain,
+    r.status,
+    r.source,
+    r.checkedInAt?.toISOString() ?? "",
+    r.createdAt.toISOString(),
+    ...extraFields.map((f) => r.extraFields[f.key] ?? ""),
+  ]);
+
+  // Sheet 2: Evaluated, Nominated & Invited — collect union of all unique criteria names
+  const criterionMap = new Map<string, string>(); // lowercase key -> display name
+  for (const r of sheet2Rows) {
+    const evs = evalsByRegId.get(r.id) || [];
+    for (const ev of evs) {
+      for (const c of ev.criteria) {
+        const cleanName = c.name.trim();
+        if (!cleanName) continue;
+        const normKey = cleanName.toLowerCase();
+        if (!criterionMap.has(normKey)) {
+          criterionMap.set(normKey, cleanName);
+        }
+      }
+    }
+  }
+
+  const uniqueCriteria = Array.from(criterionMap.entries()).sort((a, b) =>
+    a[1].localeCompare(b[1]),
+  );
+
+  const sheet2Headers = [
+    "Short Code",
+    "Full Name",
+    "Roll No.",
+    "Email",
+    "Year of Study",
+    "Domain",
+    "Status",
+    "Source",
+    "Checked In At",
+    "Nominated At",
+    "Invite Sent At",
+    "Registered At",
+    ...extraHeaders,
+    "Evaluations Count",
+    "Avg Marks",
+    "Avg Max Marks",
+    "Avg %",
+    "Proctors",
+    "Overall Comments",
+    ...uniqueCriteria.map(([, label]) => `Criterion: ${label}`),
+    "Criteria Breakdown",
+  ];
+
+  const sheet2Body = sheet2Rows.map((r) => {
+    const evs = evalsByRegId.get(r.id) || [];
+    const summary = summarizeEvaluations(evs);
+    const avgPct =
+      summary.averageMarks !== null &&
+      summary.averageMaxMarks &&
+      summary.averageMaxMarks > 0
+        ? Number(
+            ((summary.averageMarks / summary.averageMaxMarks) * 100).toFixed(1),
+          )
+        : "";
+
+    const proctors = Array.from(
+      new Set(evs.map((e) => e.proctorName).filter(Boolean)),
+    ).join(", ");
+
+    const overallComments = evs
+      .filter((e) => e.overallComment?.trim())
+      .map((e) => `${e.proctorName}: ${e.overallComment.trim()}`)
+      .join(" | ");
+
+    // Build per-criterion cells for this student (handles different criteria across students & multi-proctor averages)
+    const perCriterionCells = uniqueCriteria.map(([normKey]) => {
+      const matches = evs.flatMap((e) =>
+        e.criteria
+          .filter((c) => c.name.trim().toLowerCase() === normKey)
+          .map((c) => ({ ...c, proctor: e.proctorName })),
+      );
+      if (matches.length === 0) return "—";
+      if (matches.length === 1) {
+        const m = matches[0];
+        return `${m.marks}/${m.maxMarks}${m.comment ? ` (${m.comment})` : ""}`;
+      }
+      const avgM = Number(
+        (
+          matches.reduce((s, m) => s + m.marks, 0) / matches.length
+        ).toFixed(2),
+      );
+      const avgMax = Number(
+        (
+          matches.reduce((s, m) => s + m.maxMarks, 0) / matches.length
+        ).toFixed(2),
+      );
+      const notes = matches
+        .filter((m) => m.comment?.trim())
+        .map((m) => `${m.proctor}: ${m.comment.trim()}`)
+        .join("; ");
+      return `${avgM}/${avgMax}${notes ? ` (${notes})` : ""}`;
+    });
+
+    const fullBreakdown = evs
+      .map((e) => {
+        const items = e.criteria
+          .map(
+            (c) =>
+              `${c.name}: ${c.marks}/${c.maxMarks}${c.comment ? ` (${c.comment})` : ""}`,
+          )
+          .join(" | ");
+        return `${e.proctorName} [${e.totalMarks}/${e.maxTotalMarks}]: ${items}`;
+      })
+      .join(" ; ");
+
+    return [
+      r.shortCode,
+      r.fullName,
+      r.rollNo,
+      r.email,
+      r.yearOfStudy,
+      r.domain,
+      r.status,
+      r.source,
+      r.checkedInAt?.toISOString() ?? "",
+      r.nominatedAt?.toISOString() ?? "",
+      r.inviteSentAt?.toISOString() ?? "",
+      r.createdAt.toISOString(),
+      ...extraFields.map((f) => r.extraFields[f.key] ?? ""),
+      summary.evaluationCount,
+      summary.averageMarks ?? "",
+      summary.averageMaxMarks ?? "",
+      avgPct,
+      proctors,
+      overallComments,
+      ...perCriterionCells,
+      fullBreakdown,
+    ];
+  });
+
+  await uow.recordAudit(
+    actor.id,
+    `event-export-${stage}-xlsx`,
+    campaign.id,
+    null,
+    {
+      registeredAndQueueCount: sheet1Rows.length,
+      evaluatedAndSelectedCount: sheet2Rows.length,
+      uniqueCriteriaCount: uniqueCriteria.length,
+    },
+    actor.ipHash,
+  );
+
+  return formatXlsxWorkbook([
+    {
+      name: "Registered & Queue",
+      headers: sheet1Headers,
+      rows: sheet1Body,
+    },
+    {
+      name: "Evaluated & Selected",
+      headers: sheet2Headers,
+      rows: sheet2Body,
+    },
+  ]);
 }
 
 export async function deleteStaffRegistration(

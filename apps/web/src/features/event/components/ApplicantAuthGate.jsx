@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  Lock,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { KIIT_EMAIL_DOMAIN } from "@kcf/contracts";
 import Turnstile from "../../../shared/components/Turnstile.jsx";
 
@@ -46,37 +39,14 @@ export default function ApplicantAuthGate({
   return (
     <div data-part="applicant-auth-gate" className="space-y-5">
       <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D0D] p-6">
-        <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#ED2338]/30 bg-[#ED2338]/12 text-[#ED2338]">
-          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-        </div>
-
         <h3 className="ev-heading-font text-xl font-medium text-[#F0EDE5]">
-          Sign in with your KIIT Google account
+          Login to register
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-[#A3A3A3]">
-          To prevent duplicate entries and tie every QR pass to one verified
-          student, registration and pass access require your official{" "}
-          <span className="ev-mono text-[#F0EDE5]">@{KIIT_EMAIL_DOMAIN}</span>{" "}
-          email.
+          Sign in to continue with your registration. Please login with your
+          KIIT mail (
+          <span className="ev-mono text-[#F0EDE5]">@{KIIT_EMAIL_DOMAIN}</span>).
         </p>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs text-[#D4D4D4]">
-            <Lock className="h-3 w-3 text-[#ED2338]" aria-hidden="true" />
-            Roll No. auto-locked
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs text-[#D4D4D4]">
-            <CheckCircle2
-              className="h-3 w-3 text-[#4ade80]"
-              aria-hidden="true"
-            />
-            One-time submission
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs text-[#D4D4D4]">
-            <Mail className="h-3 w-3 text-[#ED2338]" aria-hidden="true" />
-            Instant QR pass
-          </span>
-        </div>
 
         {authError ? (
           <div
@@ -120,11 +90,6 @@ export default function ApplicantAuthGate({
             </span>
           </button>
         </div>
-
-        <p className="mt-4 text-center text-xs leading-relaxed text-[#777777]">
-          First-time sign-in registers your KIIT email automatically—no password
-          or invite needed. Already registered? Sign in to view your QR pass.
-        </p>
       </div>
     </div>
   );

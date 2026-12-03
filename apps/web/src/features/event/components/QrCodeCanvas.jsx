@@ -11,14 +11,20 @@ export default function QrCodeCanvas({
   size = 200,
   downloadFilename = "kcf-recruitment-pass.png",
   showDownload = true,
+  bare = false,
+  bgColor = "#ffffff",
+  border = 3,
+  className = "",
+  canvasRef: externalCanvasRef = null,
 }) {
-  const canvasRef = useRef(null);
+  const internalCanvasRef = useRef(null);
+  const canvasRef = externalCanvasRef || internalCanvasRef;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !value) return;
 
-    const qr = encode(value, { ecc: "M", border: 3 });
+    const qr = encode(value, { ecc: "M", border });
     const modules = qr.size;
     const scale = Math.max(4, Math.floor(size / modules));
     const dim = modules * scale;
@@ -29,7 +35,7 @@ export default function QrCodeCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, dim, dim);
     ctx.fillStyle = "#09090b";
 
@@ -41,7 +47,7 @@ export default function QrCodeCanvas({
         }
       }
     }
-  }, [value, size]);
+  }, [value, size, bgColor, border, canvasRef]);
 
   function handleDownload() {
     const canvas = canvasRef.current;
@@ -50,6 +56,17 @@ export default function QrCodeCanvas({
     link.download = downloadFilename;
     link.href = canvas.toDataURL("image/png");
     link.click();
+  }
+
+  if (bare) {
+    return (
+      <canvas
+        ref={canvasRef}
+        aria-label="Scannable recruitment QR code pass"
+        style={className ? undefined : { width: size, height: size }}
+        className={className || "block max-w-full"}
+      />
+    );
   }
 
   return (

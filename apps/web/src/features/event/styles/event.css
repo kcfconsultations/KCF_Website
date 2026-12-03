@@ -34,6 +34,7 @@
   --ev-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   min-height: 100dvh;
+  color-scheme: dark;
   background-color: var(--ev-canvas);
   color: var(--ev-ink);
   font-family: var(--ev-font-body);
@@ -427,9 +428,9 @@
   background-color: #0D0D0D;
   border: 1px solid rgba(240, 237, 229, 0.14);
   color: var(--ev-ink);
-  padding: 0.7rem 0.95rem;
-  font-size: 1rem;
-  line-height: 1.45;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
@@ -438,6 +439,19 @@
 }
 
 .kcf-event .ev-field-input:focus {
+  border-color: var(--ev-link);
+}
+
+.kcf-event .ev-field-input:is(:autofill, :-webkit-autofill) {
+  border-color: rgba(240, 237, 229, 0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 237, 229, 0.2),
+    inset 0 0 0 100vmax #0D0D0D;
+  -webkit-text-fill-color: var(--ev-ink);
+  caret-color: var(--ev-ink);
+}
+
+.kcf-event .ev-field-input:is(:autofill, :-webkit-autofill):focus {
   border-color: var(--ev-link);
 }
 

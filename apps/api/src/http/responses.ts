@@ -6,3 +6,19 @@ export function csvAttachment(c: Context, filename: string, csv: string) {
     "Content-Disposition": `attachment; filename="${filename}"`,
   });
 }
+
+export function xlsxAttachment(
+  c: Context,
+  filename: string,
+  bytes: Uint8Array,
+) {
+  return new Response(bytes as unknown as BodyInit, {
+    status: 200,
+    headers: {
+      "Content-Type":
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

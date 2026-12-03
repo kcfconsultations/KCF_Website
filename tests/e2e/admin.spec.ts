@@ -42,7 +42,7 @@ test.beforeAll(async () => {
   server = app.listen(3011, "127.0.0.1");
   await db.query(
     'INSERT INTO "user"(id,name,email,"emailVerified",role) VALUES($1,$2,$3,true,$4)',
-    ["qa-owner", "QA Owner", "owner@example.com", "owner"],
+    ["qa-owner", "QA Owner", "owner@kiit.ac.in", "owner"],
   );
   const token = randomUUID();
   await db.query(
@@ -839,7 +839,7 @@ test("Content loading retry and editor restrictions", async ({
       body: JSON.stringify({
         id: "qa-owner",
         name: "QA Editor",
-        email: "owner@example.com",
+        email: "owner@kiit.ac.in",
         role: "editor",
       }),
     }),
@@ -882,7 +882,7 @@ test("shared collection archive, owner-only deletion and revision attribution", 
   const writerId = "lifecycle-writer";
   const writerToken = randomUUID();
   await db.query(
-    "INSERT INTO \"user\"(id,name,email,\"emailVerified\",role) VALUES($1,'Writer','writer@example.com',true,'editor')",
+    "INSERT INTO \"user\"(id,name,email,\"emailVerified\",role) VALUES($1,'Writer','writer@kiit.ac.in',true,'editor')",
     [writerId],
   );
   await db.query(
@@ -942,10 +942,10 @@ test("shared collection archive, owner-only deletion and revision attribution", 
     await panel.locator(".content-history > summary").click();
     const publishedRow = panel.locator(".content-history > details").first();
     await expect(publishedRow.locator(":scope > summary")).toContainText(
-      "Written by writer@example.com",
+      "Written by writer@kiit.ac.in",
     );
     await expect(publishedRow.locator(":scope > summary")).toContainText(
-      "Published by owner@example.com",
+      "Published by owner@kiit.ac.in",
     );
     await neighbor.locator(":scope > summary").click();
     await neighbor
@@ -1036,7 +1036,7 @@ test("shared collection archive, owner-only deletion and revision attribution", 
         .locator(".content-history > details")
         .first()
         .locator(":scope > summary"),
-    ).toContainText("Published by owner@example.com");
+    ).toContainText("Published by owner@kiit.ac.in");
     await expect(
       panel.getByRole("button", { name: "Save draft", exact: true }),
     ).toBeDisabled();
@@ -1160,12 +1160,12 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   expect((await download).suggestedFilename()).toBe("inquiries.csv");
 
   await page.goto("/admin/admins");
-  await page.getByLabel("Google email").fill("design-editor@example.com");
+  await page.getByLabel("Google email").fill("design-editor@kiit.ac.in");
   await page.getByRole("button", { name: "Send access invitation" }).click();
   await expect(page.getByRole("status")).toContainText("email queued");
   const invitation = page
     .locator(".admin-invitation")
-    .filter({ hasText: "design-editor@example.com" });
+    .filter({ hasText: "design-editor@kiit.ac.in" });
   await expect(invitation).toBeVisible();
   await invitation.getByRole("button", { name: "Revoke invitation" }).click();
   await page
@@ -1180,7 +1180,7 @@ test("redesigned admin pages support search, safe actions, and responsive layout
   await expect(
     page
       .locator(".admin-member")
-      .filter({ hasText: "owner@example.com" })
+      .filter({ hasText: "owner@kiit.ac.in" })
       .getByRole("button", { name: "Update access" }),
   ).toBeDisabled();
 
@@ -1259,7 +1259,7 @@ test("forged and revoked administrator sessions are rejected", async ({
     headers: { Cookie: "better-auth.session_token=" + sessionCookie },
   });
   expect(actualSession.status()).toBe(200);
-  expect((await actualSession.json()).user.email).toBe("owner@example.com");
+  expect((await actualSession.json()).user.email).toBe("owner@kiit.ac.in");
   const oversized = await request.post("/api/v1/auth/sign-out", {
     headers: {
       Origin: "http://127.0.0.1:5175",

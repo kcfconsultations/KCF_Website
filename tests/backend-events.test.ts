@@ -449,36 +449,41 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
   assert.equal(ananyaRow.evaluationCount, 2);
   assert.equal(ananyaRow.averageMarks, 18);
 
-  // CSV Dry-Run + Commit Import
-  const dryRun = await request(app)
-    .post("/api/v1/events/recruitment-2026/nominations/import-csv")
+  // Nominate both students directly via nomination toggle
+  await request(app)
+    .patch(
+      `/api/v1/events/recruitment-2026/registrations/${regRes.body.registrationId}/nomination`,
+    )
     .set("Origin", origin)
     .set("x-test-role", "editor")
-    .send({
-      identifiers: ["23051234", "kabir@kiit.ac.in", "DOES-NOT-EXIST"],
-      dryRun: true,
-    })
+    .send({ nominated: true })
     .expect(200);
-  assert.equal(dryRun.body.matchedCount, 2);
-  assert.equal(dryRun.body.toNominateCount, 2);
-  assert.deepEqual(dryRun.body.unmatched, ["DOES-NOT-EXIST"]);
 
-  const committed = await request(app)
-    .post("/api/v1/events/recruitment-2026/nominations/import-csv")
+  await request(app)
+    .patch(
+      `/api/v1/events/recruitment-2026/registrations/${walkIn.body.id}/nomination`,
+    )
     .set("Origin", origin)
     .set("x-test-role", "editor")
-    .send({
-      identifiers: ["23051234", "kabir@kiit.ac.in"],
-      dryRun: false,
-    })
+    .send({ nominated: true })
     .expect(200);
-  assert.equal(committed.body.newlyNominatedCount, 2);
 
-  // Idempotent Mass Invite
-  const invite1 = await request(app)
+  // Mass Invite is strictly office-only (non-office roles rejected with 403)
+  await request(app)
     .post("/api/v1/events/recruitment-2026/nominations/mass-invite")
     .set("Origin", origin)
     .set("x-test-role", "editor")
+    .send({
+      subject: "Welcome to KCF KIIT!",
+      message: "Congratulations on making it into the KCF cohort.",
+    })
+    .expect(403);
+
+  // Idempotent Mass Invite (office role)
+  const invite1 = await request(app)
+    .post("/api/v1/events/recruitment-2026/nominations/mass-invite")
+    .set("Origin", origin)
+    .set("x-test-role", "office")
     .send({
       subject: "Welcome to KCF KIIT!",
       message: "Congratulations on making it into the KCF cohort.",
@@ -490,7 +495,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
   const invite2 = await request(app)
     .post("/api/v1/events/recruitment-2026/nominations/mass-invite")
     .set("Origin", origin)
-    .set("x-test-role", "editor")
+    .set("x-test-role", "office")
     .send({
       subject: "Welcome to KCF KIIT!",
       message: "Congratulations on making it into the KCF cohort.",
@@ -527,6 +532,34 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(200);
   assert.match(nomCsv.text, /23051234/);
   assert.match(nomCsv.text, /23059999/);
+
+  // 2-Sheet XLSX export (Sheet 1: Registered & Queue, Sheet 2: Evaluated & Selected with dynamic criteria columns)
+  const xlsxRes = await request(app)
+    .get("/api/v1/events/recruitment-2026/export/registrations.xlsx")
+    .set("x-test-role", "editor")
+    .buffer(true)
+    .parse((res, callback) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => callback(null, Buffer.concat(chunks)));
+    })
+    .expect(200);
+  assert.match(
+    String(xlsxRes.headers["content-type"]),
+    /spreadsheetml\.sheet/,
+  );
+  const xlsxBuf: Buffer = xlsxRes.body;
+  // Valid ZIP/OOXML magic header (PK\x03\x04)
+  assert.equal(xlsxBuf[0], 0x50);
+  assert.equal(xlsxBuf[1], 0x4b);
+  assert.equal(xlsxBuf[2], 0x03);
+  assert.equal(xlsxBuf[3], 0x04);
+  const xlsxXml = xlsxBuf.toString("utf8");
+  assert.match(xlsxXml, /Registered &amp; Queue/);
+  assert.match(xlsxXml, /Evaluated &amp; Selected/);
+  assert.match(xlsxXml, /Criterion: Problem Solving/);
+  assert.match(xlsxXml, /Aman Proctor/);
+  assert.match(xlsxXml, /Riya Lead/);
 
   // 10. Office-only single registration delete + cascade + audit + student re-registration
   // Non-office roles (member, editor, owner) are strictly rejected with 403

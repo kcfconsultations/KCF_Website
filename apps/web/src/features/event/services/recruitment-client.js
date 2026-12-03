@@ -55,6 +55,27 @@ export async function fetchEventStaffMe() {
   return api("/events/me");
 }
 
+export async function startStaffGoogleSignIn({
+  callbackURL,
+  turnstileToken,
+} = {}) {
+  return api("/auth/sign-in/social", {
+    method: "POST",
+    headers: turnstileToken ? { "X-Turnstile-Token": turnstileToken } : {},
+    body: JSON.stringify({
+      provider: "google",
+      callbackURL,
+    }),
+  });
+}
+
+export async function signOutStaff() {
+  return api("/auth/sign-out", {
+    method: "POST",
+    body: "{}",
+  });
+}
+
 export async function fetchRegistrations(
   filters = {},
   slug = DEFAULT_EVENT_SLUG,
@@ -130,7 +151,7 @@ export async function submitProctorEvaluation(
   );
 }
 
-// Step 3: Leads Nominations, CSV Import & Mass Invite
+// Step 3: Leads Nominations & Mass Invite
 export async function fetchNominations(
   filters = {},
   slug = DEFAULT_EVENT_SLUG,
@@ -154,19 +175,6 @@ export async function toggleNomination(
   );
 }
 
-export async function importNominationsCsv(
-  payload,
-  slug = DEFAULT_EVENT_SLUG,
-) {
-  return api(
-    `/events/${encodeURIComponent(slug)}/nominations/import-csv`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
 export async function sendMassNominationInvites(
   payload,
   slug = DEFAULT_EVENT_SLUG,
@@ -186,4 +194,12 @@ export function getEventCsvExportUrl(
   slug = DEFAULT_EVENT_SLUG,
 ) {
   return `${API_BASE}/api/v1/events/${encodeURIComponent(slug)}/export/${encodeURIComponent(stage)}.csv${buildQuery(filters)}`;
+}
+
+export function getEventWorkbookExportUrl(
+  stage,
+  filters = {},
+  slug = DEFAULT_EVENT_SLUG,
+) {
+  return `${API_BASE}/api/v1/events/${encodeURIComponent(slug)}/export/${encodeURIComponent(stage)}.xlsx${buildQuery(filters)}`;
 }

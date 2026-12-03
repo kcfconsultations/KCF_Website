@@ -54,6 +54,7 @@ export default function ApplicationDialog({
   onRoleChange,
   initialAuthError = "",
   onClearAuthError,
+  onRegistrationChange,
   onClose,
 }) {
   const dialogRef = useRef(null);
@@ -61,7 +62,7 @@ export default function ApplicationDialog({
   const idPrefix = useId();
   const titleId = `${idPrefix}-title`;
 
-  const roleValue = selectedRoleId || CREW_ROLES[0].id;
+  const roleValue = selectedRoleId || "";
   const [formSchema, setFormSchema] = useState(DEFAULT_EVENT_EXTRA_FIELDS);
   const [registrationOpen, setRegistrationOpen] = useState(true);
 
@@ -107,6 +108,7 @@ export default function ApplicationDialog({
       if (meResult.status === "fulfilled") {
         setApplicant(meResult.value.applicant);
         setReceipt(meResult.value.registration || null);
+        onRegistrationChange?.(Boolean(meResult.value.registration));
         setAuthStatus("authenticated");
         setAuthError("");
         setSubmitError("");
@@ -114,6 +116,7 @@ export default function ApplicationDialog({
       } else {
         setApplicant(null);
         setReceipt(null);
+        onRegistrationChange?.(false);
         setAuthStatus("unauthenticated");
         const err = meResult.reason;
         if (initialAuthError) {
@@ -128,7 +131,7 @@ export default function ApplicationDialog({
     return () => {
       active = false;
     };
-  }, [open, initialAuthError, onClearAuthError]);
+  }, [open, initialAuthError, onClearAuthError, onRegistrationChange]);
 
   function handleDialogClose() {
     const dialog = dialogRef.current;
@@ -168,6 +171,7 @@ export default function ApplicationDialog({
       await signOutApplicant();
       setApplicant(null);
       setReceipt(null);
+      onRegistrationChange?.(false);
       setSubmitError("");
       setAuthError("");
       setAuthStatus("unauthenticated");
@@ -193,10 +197,11 @@ export default function ApplicationDialog({
       extraFields[field.key] = String(fd.get(`extra_${field.key}`) || "").trim();
     }
 
+    const selectedDomainId = String(fd.get("domain") || roleValue || "");
     const domainName =
-      DOMAIN_ID_TO_NAME[roleValue] ||
-      CREW_ROLES.find((r) => r.id === roleValue)?.name ||
-      "Marketing";
+      DOMAIN_ID_TO_NAME[selectedDomainId] ||
+      CREW_ROLES.find((r) => r.id === selectedDomainId)?.name ||
+      "";
 
     setSubmitting(true);
     try {
@@ -212,6 +217,7 @@ export default function ApplicationDialog({
         requestId: requestIdRef.current,
       });
       setReceipt(saved);
+      onRegistrationChange?.(true);
       requestIdRef.current = createRequestId();
       setLiveAnnouncement(
         `Registration confirmed. Operative code ${saved.shortCode} assigned for ${saved.domain}.`,
@@ -220,6 +226,7 @@ export default function ApplicationDialog({
       if (err?.status === 401) {
         setApplicant(null);
         setReceipt(null);
+        onRegistrationChange?.(false);
         setAuthStatus("unauthenticated");
         setAuthError(
           err.message || "Your session expired. Please sign in again.",
@@ -241,7 +248,7 @@ export default function ApplicationDialog({
     authStatus === "checking"
       ? "Verifying access."
       : authStatus === "unauthenticated"
-        ? "KIIT identity check."
+        ? "Join the KCF crew."
         : receipt
           ? "Your recruitment pass."
           : "Join the KCF crew.";
@@ -303,11 +310,9 @@ export default function ApplicationDialog({
           />
         ) : receipt ? (
           <RegistrationReceiptView
-            applicant={applicant}
             receipt={receipt}
             authBusy={authBusy}
             onSignOut={handleSignOut}
-            onDone={() => dialogRef.current?.close()}
           />
         ) : !registrationOpen ? (
           <div className="rounded-2xl border border-white/10 bg-[#0D0D0D] p-6 text-center">
