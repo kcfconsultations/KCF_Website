@@ -109,12 +109,6 @@ export default function Navbar({ onOpenContact }) {
                       }`}
                     />
                   </span>
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_#ff2442]"
-                    />
-                  )}
                 </>
               )}
             </NavLink>

@@ -11,16 +11,15 @@ Only two files in this folder are referenced from outside `apps/web/src/features
 
 1. **`EventApp.jsx`** (default export): Mounted by `apps/web/src/app/App.jsx` whenever
    `isEventRoute(pathname)` matches either `isEventHost()` (`recruitment.kcfkiit.in`)
-   or `isEventPath(pathname)` (`/event`, `/event/*`). Owns its own `<Routes>`, scoped
-   styles (`.kcf-event`), and forwards legacy `https://kcfkiit.in/event*` visits to
-   `https://recruitment.kcfkiit.in`.
+   or `isEventPath(pathname)` on non-production hosts (`/event`, `/event/*` in local dev).
+   On `kcfkiit.in`, `/event` is not emitted and returns a true HTTP `404`.
 2. **`event.manifest.js`** (pure JS, no React/JSX):
    - Exports `EVENT_BASE_PATH`, `EVENT_SUBDOMAIN`, `EVENT_PUBLIC_ORIGIN`, `MAIN_SITE_ORIGIN`,
-     `isEventHost()`, `getEventBasePath()`, `eventPath()`, and `eventRouteManifest`.
-   - Imported by `apps/web/scripts/generate-static-routes.mjs` to emit `dist/event.html`,
-     `dist/event/<subroute>.html`, and (when `subdomain` is set) root-level
-     `dist/<subroute>.html` so direct refreshes on `https://recruitment.kcfkiit.in/dashboard`
-     and `/dashboard/login` work under Cloudflare Workers `404-page` mode.
+     `isEventHost()`, `isMainSiteHost()`, `getEventBasePath()`, `eventPath()`, and `eventRouteManifest`.
+   - Imported by `apps/web/scripts/generate-static-routes.mjs`. When `subdomain` is set, it
+     emits only root-level `dist/<subroute>.html` (not `dist/event.html`) so direct refreshes
+     on `https://recruitment.kcfkiit.in/dashboard` and `/dashboard/login` work under
+     Cloudflare Workers `404-page` mode while `https://kcfkiit.in/event` returns `404`.
 
 ## Subdomain Routing & Auth Summary
 

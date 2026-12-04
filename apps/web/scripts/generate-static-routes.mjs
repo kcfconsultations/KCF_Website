@@ -151,29 +151,31 @@ const eventHtml = baseHtml.replace(
   seoBlock,
   `<title>${eventTitle}</title><meta name="description" content="${eventDescription}" /><meta name="robots" content="${eventRobots}" />`,
 );
-await writeFile(new URL("event.html", dist), eventHtml);
 const eventSubroutes = Array.isArray(eventRouteManifest.subroutes)
   ? eventRouteManifest.subroutes
       .map((route) => String(route).replace(/^\/+|\/+$/g, ""))
       .filter(Boolean)
   : [];
-if (eventSubroutes.length > 0) {
-  const eventDirectory = new URL("event/", dist);
-  await mkdir(eventDirectory, { recursive: true });
+if (eventRouteManifest.subdomain) {
+  // When hosted on a dedicated event subdomain (e.g. recruitment.kcfkiit.in),
+  // emit ONLY root-level `<subroute>.html` (e.g. `dist/dashboard.html`) so
+  // `kcfkiit.in/event` returns a true HTTP 404 in production while direct
+  // refreshes on the subdomain work under `404-page` mode.
   await Promise.all(
     eventSubroutes.map(async (route) => {
-      const target = new URL(route + ".html", eventDirectory);
+      const target = new URL(route + ".html", dist);
       await mkdir(new URL(".", target), { recursive: true });
       await writeFile(target, eventHtml);
     }),
   );
-  // When mounted on a dedicated event subdomain (e.g. recruitment.kcfkiit.in),
-  // also emit root-level `<subroute>.html` so direct refreshes on `/dashboard`
-  // and `/dashboard/login` resolve under Cloudflare Workers `404-page` mode.
-  if (eventRouteManifest.subdomain) {
+} else {
+  await writeFile(new URL("event.html", dist), eventHtml);
+  if (eventSubroutes.length > 0) {
+    const eventDirectory = new URL("event/", dist);
+    await mkdir(eventDirectory, { recursive: true });
     await Promise.all(
       eventSubroutes.map(async (route) => {
-        const target = new URL(route + ".html", dist);
+        const target = new URL(route + ".html", eventDirectory);
         await mkdir(new URL(".", target), { recursive: true });
         await writeFile(target, eventHtml);
       }),

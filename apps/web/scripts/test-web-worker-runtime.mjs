@@ -81,8 +81,14 @@ try {
     "/tasks/manage",
     "/tasks/reviews",
     "/tasks/reports",
-    "/event",
-    ...(eventRouteManifest.subroutes || []).map((route) => `/event/${route}`),
+    ...(eventRouteManifest.subdomain
+      ? (eventRouteManifest.subroutes || []).map((route) => `/${route}`)
+      : [
+          "/event",
+          ...(eventRouteManifest.subroutes || []).map(
+            (route) => `/event/${route}`,
+          ),
+        ]),
   ]) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} returned ${response.status}`);
@@ -98,6 +104,15 @@ try {
       assert.match(body, /Terms of Service \| KCF KIIT/);
       assert.match(body, /Acceptance of Terms/);
     }
+  }
+
+  if (eventRouteManifest.subdomain) {
+    const legacyEventResponse = await request("/event");
+    assert.equal(
+      legacyEventResponse.status,
+      404,
+      `/event returned ${legacyEventResponse.status}, expected 404 when subdomain is configured`,
+    );
   }
 
   const htmlAliases = [

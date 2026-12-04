@@ -61,10 +61,18 @@ test("admin and task workspace static fallbacks preserve public 404 and security
   for (const route of Object.keys(taskPages))
     assert.match(await read(`tasks/${route}.html`), /noindex, nofollow/);
 
-  assert.match(await read("event.html"), /<title>/);
-  for (const subroute of eventRouteManifest.subroutes || []) {
-    const clean = String(subroute).replace(/^\/+|\/+$/g, "");
-    if (clean) assert.match(await read(`event/${clean}.html`), /<title>/);
+  if (eventRouteManifest.subdomain) {
+    await assert.rejects(() => read("event.html"), { code: "ENOENT" });
+    for (const subroute of eventRouteManifest.subroutes || []) {
+      const clean = String(subroute).replace(/^\/+|\/+$/g, "");
+      if (clean) assert.match(await read(`${clean}.html`), /<title>/);
+    }
+  } else {
+    assert.match(await read("event.html"), /<title>/);
+    for (const subroute of eventRouteManifest.subroutes || []) {
+      const clean = String(subroute).replace(/^\/+|\/+$/g, "");
+      if (clean) assert.match(await read(`event/${clean}.html`), /<title>/);
+    }
   }
 
   const robots = await read("robots.txt");

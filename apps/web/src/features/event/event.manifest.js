@@ -22,6 +22,13 @@ export function isEventHost(hostname) {
   );
 }
 
+export function isMainSiteHost(hostname) {
+  const host =
+    hostname ??
+    (typeof window !== "undefined" ? window.location.hostname : "");
+  return String(host).toLowerCase() === MAIN_SITE_HOST;
+}
+
 export function getEventBasePath(hostname) {
   return isEventHost(hostname) ? "" : EVENT_BASE_PATH;
 }

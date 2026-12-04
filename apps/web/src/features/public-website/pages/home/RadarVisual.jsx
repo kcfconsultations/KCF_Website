@@ -1,12 +1,8 @@
-import { useContent, useSite } from '../../content/ContentProvider.jsx';
+import { useSite } from '../../content/ContentProvider.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { RADAR_LAYOUT, getRadarLayout } from '../../lib/radarLayout.js';
 
 const BRAND_RED = '#ef233c';
-
-function classNames(...values) {
-  return values.filter(Boolean).join(' ');
-}
 
 function KLetter() {
   return (
@@ -80,26 +76,6 @@ function KcfMonogram({ layout }) {
   );
 }
 
-function RadarBadge({ badge }) {
-  return (
-    <div
-      className={classNames(
-        'absolute z-20 flex items-center gap-1.5 rounded-full border bg-black/65 px-2 py-1 font-mono text-[8px] font-semibold text-zinc-200 shadow-[0_8px_20px_rgba(0,0,0,0.5)] backdrop-blur-md sm:gap-2 sm:px-2.5 sm:text-[9px]',
-        badge.className,
-        badge.active ? 'border-red-500/45' : 'border-white/15',
-      )}
-    >
-      <span
-        className={classNames(
-          'h-1.5 w-1.5 rounded-full',
-          badge.active ? 'bg-red-500 shadow-[0_0_8px_#ef233c]' : 'bg-white/70',
-        )}
-      />
-      <span>{badge.label}</span>
-    </div>
-  );
-}
-
 function getInitialRadarDiameter() {
   if (typeof window === 'undefined') return 280;
   if (window.innerWidth >= 1024) return 420;
@@ -108,9 +84,6 @@ function getInitialRadarDiameter() {
 }
 
 export default function RadarVisual() {
-  const content = useContent('home');
-  const positions = ['top-[8%] left-[13%] sm:left-[17%]', 'top-[34%] right-[-1%] sm:right-[2%]', 'bottom-[10%] right-[8%] sm:right-[14%]'];
-  const RADAR_BADGES = content.radarBadges.map((b, i) => ({ ...b, className: positions[i] }));
   const [diameter, setDiameter] = useState(getInitialRadarDiameter);
   const ringRef = useRef(null);
   const layout = getRadarLayout(diameter);
@@ -149,9 +122,6 @@ export default function RadarVisual() {
             <div className="absolute inset-0 overflow-hidden rounded-full animate-spin-slow">
               <div className="h-1/2 w-1/2 origin-bottom-right rounded-tl-full bg-gradient-to-br from-red-600/25 via-red-600/5 to-transparent" />
             </div>
-          </div>
-          <div data-part="radar-badges" aria-hidden="true" className="absolute inset-0">
-            {RADAR_BADGES.map((badge) => <RadarBadge key={badge.label} badge={badge} />)}
           </div>
 
           <KcfMonogram layout={layout} />

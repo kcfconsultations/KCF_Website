@@ -3,11 +3,9 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./styles/event.css";
 import {
   EVENT_BASE_PATH,
-  EVENT_PUBLIC_ORIGIN,
   eventPath,
   eventRouteManifest,
   isEventHost,
-  MAIN_SITE_HOST,
 } from "./event.manifest.js";
 import RecruitmentPage from "./pages/RecruitmentPage.jsx";
 
@@ -65,16 +63,6 @@ function DashboardFallback() {
  */
 export default function EventApp() {
   const onSubdomain = isEventHost();
-
-  // In production, forward legacy `https://kcfkiit.in/event*` visits to the
-  // dedicated recruitment subdomain while preserving path, query, and hash.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.location.hostname.toLowerCase() !== MAIN_SITE_HOST) return;
-    const stripped = window.location.pathname.replace(/^\/event(?=\/|$)/, "") || "/";
-    const target = `${EVENT_PUBLIC_ORIGIN}${stripped}${window.location.search}${window.location.hash}`;
-    window.location.replace(target);
-  }, []);
 
   const dashboardLoginEl = (
     <Suspense fallback={<DashboardFallback />}>
