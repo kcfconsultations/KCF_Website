@@ -7,7 +7,10 @@
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
-  "routes": [{ "pattern": "kcfkiit.in", "custom_domain": true }],
+  "routes": [
+    { "pattern": "kcfkiit.in", "custom_domain": true },
+    { "pattern": "recruitment.kcfkiit.in", "custom_domain": true }
+  ],
   "observability": { "enabled": true },
   "env": {
     "preview": {

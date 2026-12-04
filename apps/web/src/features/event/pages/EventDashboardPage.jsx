@@ -19,6 +19,7 @@ import {
   fetchEventStaffMe,
   signOutStaff,
 } from "../services/recruitment-client.js";
+import { eventPath, isEventHost, MAIN_SITE_ORIGIN } from "../event.manifest.js";
 import RegistrationsTab from "../dashboard/RegistrationsTab.jsx";
 import AttendanceTab from "../dashboard/AttendanceTab.jsx";
 import ProctorTerminalTab from "../dashboard/ProctorTerminalTab.jsx";
@@ -54,7 +55,7 @@ export default function EventDashboardPage() {
       setActor(null);
       setAuthStatus("unauthenticated");
       setSigningOut(false);
-      navigate("/event/dashboard/login", { replace: true });
+      navigate(eventPath("dashboard/login"), { replace: true });
     }
   }
 
@@ -105,8 +106,8 @@ export default function EventDashboardPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <Link
-              to="/event"
-              className="ev-btn-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs"
+              to={eventPath()}
+              className="ev-btn-glass inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-[#dc2626]" aria-hidden="true" />
               <span>Event page</span>
@@ -119,7 +120,7 @@ export default function EventDashboardPage() {
           <div className="flex items-center gap-3">
             {actor ? (
               <>
-                <span className="hidden rounded-full border border-white/10 bg-[#111115] px-3 py-1 text-xs text-[#cbd5e1] sm:inline-flex">
+                <span className="hidden rounded-md border border-white/10 bg-[#111115] px-3 py-1 text-xs text-[#cbd5e1] sm:inline-flex">
                   {actor.name || actor.email} ·{" "}
                   <span className="ml-1 text-[#f87171] capitalize">
                     {actor.role}
@@ -129,20 +130,30 @@ export default function EventDashboardPage() {
                   type="button"
                   onClick={handleSignOut}
                   disabled={signingOut}
-                  className="ev-btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs disabled:opacity-50"
+                  className="ev-btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs disabled:opacity-50"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sign out</span>
                 </button>
               </>
             ) : null}
-            <Link
-              to="/"
-              className="ev-btn-glass inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs"
-            >
-              <span>Main site</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            {isEventHost() ? (
+              <a
+                href={MAIN_SITE_ORIGIN}
+                className="ev-btn-glass inline-flex items-center gap-1 rounded-md px-3.5 py-1.5 text-xs"
+              >
+                <span>Main site</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <Link
+                to="/"
+                className="ev-btn-glass inline-flex items-center gap-1 rounded-md px-3.5 py-1.5 text-xs"
+              >
+                <span>Main site</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -156,7 +167,7 @@ export default function EventDashboardPage() {
             Checking KCF staff session...
           </div>
         ) : authStatus === "unauthenticated" ? (
-          <Navigate to="/event/dashboard/login" replace />
+          <Navigate to={eventPath("dashboard/login")} replace />
         ) : (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -168,7 +179,7 @@ export default function EventDashboardPage() {
               <div
                 role="group"
                 aria-label="Event dashboard sections"
-                className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#111115] p-1.5"
+                className="flex flex-wrap gap-1.5 rounded-lg border border-white/[0.08] bg-[#111115] p-1.5"
               >
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
@@ -179,7 +190,7 @@ export default function EventDashboardPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => selectTab(tab.id)}
-                      className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-xs font-medium transition-colors ${
                         active
                           ? "bg-[#991b1b] text-white"
                           : "text-[#cbd5e1] hover:bg-white/[0.05] hover:text-white"

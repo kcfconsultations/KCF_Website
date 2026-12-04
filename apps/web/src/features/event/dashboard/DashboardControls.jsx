@@ -76,7 +76,7 @@ export function MarkPresentButton({
       type="button"
       disabled={busy}
       onClick={onClick}
-      className={`inline-flex cursor-pointer items-center rounded-full border border-white/[0.12] bg-white/[0.04] font-medium text-[#D4D4D4] transition-all duration-200 hover:bg-emerald-500/20 hover:text-emerald-200 disabled:opacity-50 ${sizeClass}`}
+      className={`inline-flex cursor-pointer items-center rounded-md border border-white/[0.12] bg-white/[0.04] font-medium text-[#D4D4D4] transition-all duration-200 hover:bg-emerald-500/20 hover:text-emerald-200 disabled:opacity-50 ${sizeClass}`}
     >
       <Icon
         className={size === "lg" ? "h-4 w-4" : "h-3.5 w-3.5"}
@@ -93,7 +93,7 @@ export function DeleteIconButton({ onClick, label }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-red-500/35 bg-red-600/12 text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-red-500/35 bg-red-600/12 text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
     </button>

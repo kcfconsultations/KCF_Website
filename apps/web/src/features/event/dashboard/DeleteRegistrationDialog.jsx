@@ -79,7 +79,7 @@ export default function DeleteRegistrationDialog({
           disabled={deleting}
           onClick={() => dialogRef.current?.close()}
           aria-label="Close delete confirmation"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white disabled:opacity-40"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white disabled:opacity-40"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -156,7 +156,7 @@ export default function DeleteRegistrationDialog({
               type="button"
               disabled={deleting}
               onClick={() => dialogRef.current?.close()}
-              className="ev-btn-glass cursor-pointer rounded-full px-5 py-2 text-sm disabled:opacity-40"
+              className="ev-btn-glass cursor-pointer rounded-md px-5 py-2 text-sm disabled:opacity-40"
             >
               Cancel
             </button>
@@ -164,7 +164,7 @@ export default function DeleteRegistrationDialog({
               type="submit"
               disabled={!isConfirmed || deleting}
               data-part="confirm-delete-registration"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-500/50 bg-[#b91c1c] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-red-500/50 bg-[#b91c1c] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>{deleting ? "Deleting..." : "Permanently Delete"}</span>

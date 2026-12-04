@@ -190,7 +190,7 @@ export default function RecruitmentPage() {
                       type="button"
                       onClick={() => handleOpenApply()}
                       data-part="hero-primary-cta"
-                      className="ev-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-full px-7 py-3.5 text-[15px]"
+                      className="ev-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-md px-7 py-3.5 text-[15px]"
                     >
                       {hasRegistered ? (
                         <>
@@ -207,7 +207,7 @@ export default function RecruitmentPage() {
 
                     <a
                       href="#plan"
-                      className="ev-btn-glass inline-flex items-center gap-2.5 rounded-full px-5 py-3.5 text-[15px]"
+                      className="ev-btn-glass inline-flex items-center gap-2.5 rounded-md px-5 py-3.5 text-[15px]"
                     >
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ED2338]/20 text-[#ED2338]">
                         <Play className="ml-0.5 h-3 w-3" aria-hidden="true" />

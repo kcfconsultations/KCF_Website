@@ -56,7 +56,7 @@ export default function JoinKcfSection({
                 type="button"
                 onClick={() => onOpenApply()}
                 data-part="join-section-cta"
-                className="ev-btn-primary inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full px-9 py-4 text-base font-semibold sm:w-auto"
+                className="ev-btn-primary inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-md px-9 py-4 text-base font-semibold sm:w-auto"
               >
                 {hasRegistered ? (
                   <>

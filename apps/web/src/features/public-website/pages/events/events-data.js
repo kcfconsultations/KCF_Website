@@ -8,7 +8,7 @@
 export const LIVE_RECRUITMENT_BANNER = {
   title: "KCF Recruitment Is Live",
   ctaLabel: "Join the crew",
-  ctaUrl: "/event",
+  ctaUrl: "https://recruitment.kcfkiit.in",
   src: "https://res.cloudinary.com/lqdn4r4o/image/upload/v1796135229/kcf/events/recruitment-live-banner.webp",
   alt: "KCF Recruitment Is Live banner",
   width: 3712,

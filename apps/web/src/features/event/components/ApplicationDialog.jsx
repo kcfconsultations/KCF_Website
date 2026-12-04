@@ -275,7 +275,7 @@ export default function ApplicationDialog({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close application dossier"
-          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#777777] transition-colors hover:border-[#ED2338]/40 hover:text-[#F0EDE5]"
+          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-white/[0.1] bg-white/[0.04] text-[#777777] transition-colors hover:border-[#ED2338]/40 hover:text-[#F0EDE5]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

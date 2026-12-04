@@ -4,12 +4,12 @@ import AdminApp from "../features/member-website/admin/AdminApp.jsx";
 import TasksApp from "../features/member-website/tasks/TasksApp.jsx";
 import EventApp from "../features/event/EventApp.jsx";
 import PublicSite from "../features/public-website/PublicSite.jsx";
-import { isAdminPath, isEventPath, isTasksPath } from "./routes.js";
+import { isAdminPath, isEventRoute, isTasksPath } from "./routes.js";
 
 export default function App() {
   const { pathname } = useLocation();
+  if (isEventRoute(pathname)) return <EventApp />;
   if (isAdminPath(pathname)) return <AdminApp />;
   if (isTasksPath(pathname)) return <TasksApp />;
-  if (isEventPath(pathname)) return <EventApp />;
   return <PublicSite />;
 }

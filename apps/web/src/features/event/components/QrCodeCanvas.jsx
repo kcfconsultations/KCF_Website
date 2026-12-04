@@ -83,7 +83,7 @@ export default function QrCodeCanvas({
         <button
           type="button"
           onClick={handleDownload}
-          className="ev-btn-glass inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium"
+          className="ev-btn-glass inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-1.5 text-xs font-medium"
         >
           <Download className="h-3.5 w-3.5 text-[#f87171]" aria-hidden="true" />
           <span>Download QR Pass (PNG)</span>

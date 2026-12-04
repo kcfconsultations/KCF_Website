@@ -1,3 +1,5 @@
+import { isEventHost } from "../features/event/event.manifest.js";
+
 export const isAdminPath = (pathname) =>
   pathname === "/admin" || pathname.startsWith("/admin/");
 
@@ -6,3 +8,6 @@ export const isTasksPath = (pathname) =>
 
 export const isEventPath = (pathname) =>
   pathname === "/event" || pathname.startsWith("/event/");
+
+export const isEventRoute = (pathname, hostname) =>
+  isEventHost(hostname) || isEventPath(pathname);

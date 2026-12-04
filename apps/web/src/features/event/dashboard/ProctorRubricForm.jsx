@@ -79,7 +79,7 @@ export default function ProctorRubricForm({
             <button
               type="button"
               onClick={onSaveTemplate}
-              className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs"
+              className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1.5 text-xs"
             >
               <BookmarkPlus
                 className="h-3.5 w-3.5 text-[#f87171]"
@@ -94,7 +94,7 @@ export default function ProctorRubricForm({
             {templates.map((tpl) => (
               <span
                 key={tpl.name}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#18181c] px-3 py-1 text-xs text-[#cbd5e1]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#18181c] px-3 py-1 text-xs text-[#cbd5e1]"
               >
                 <button
                   type="button"
@@ -126,7 +126,7 @@ export default function ProctorRubricForm({
           <button
             type="button"
             onClick={onAddCriterion}
-            className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs"
+            className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add criterion</span>
@@ -235,8 +235,8 @@ export default function ProctorRubricForm({
           disabled={!canSubmit || submitting}
           className={
             canSubmit || submitting
-              ? "ev-btn-primary cursor-pointer rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
-              : "cursor-not-allowed rounded-full border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777]"
+              ? "ev-btn-primary cursor-pointer rounded-md px-6 py-2.5 text-sm disabled:opacity-60"
+              : "cursor-not-allowed rounded-md border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777]"
           }
         >
           {submitting ? "Submitting..." : "Submit Report to Leads"}

@@ -52,7 +52,7 @@ export default function MasterplanSection() {
                     isRevealed ? "is-revealed" : ""
                   } rounded-2xl border border-white/[0.08] bg-[#0D0D0D]/80 p-6 shadow-[inset_0_1px_0_rgba(240,237,229,0.04)]`}
                 >
-                  <span className="ev-mono inline-flex items-center justify-center rounded-full border border-[#ED2338]/35 bg-[#ED2338]/15 px-3 py-0.5 text-xs font-medium text-[#ED2338]">
+                  <span className="ev-mono inline-flex items-center justify-center rounded-md border border-[#ED2338]/35 bg-[#ED2338]/15 px-3 py-0.5 text-xs font-medium text-[#ED2338]">
                     {step.number}
                   </span>
 

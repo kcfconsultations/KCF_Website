@@ -22,7 +22,7 @@
     "NODE_ENV": "production",
     "BETTER_AUTH_URL": "https://api.kcfkiit.in",
     "ADMIN_APP_URL": "https://kcfkiit.in/admin",
-    "ALLOWED_ORIGINS": "https://kcfkiit.in",
+    "ALLOWED_ORIGINS": "https://kcfkiit.in,https://recruitment.kcfkiit.in",
     "TRUST_PROXY_HOPS": "0"
   },
   "observability": { "enabled": true }

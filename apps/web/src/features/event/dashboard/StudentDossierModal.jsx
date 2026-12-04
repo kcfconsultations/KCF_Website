@@ -20,7 +20,7 @@ export function StatusPill({ status }) {
   };
   return (
     <span
-      className={`ev-mono inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${styles[status] || styles.registered}`}
+      className={`ev-mono inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-medium ${styles[status] || styles.registered}`}
     >
       {labels[status] || status}
     </span>
@@ -65,7 +65,7 @@ export default function StudentDossierModal({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close student dossier"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -162,7 +162,7 @@ export default function StudentDossierModal({
                     <span className="font-medium text-[#fafafa]">
                       Proctor: {ev.proctorName}
                     </span>
-                    <span className="ev-mono rounded-full bg-red-600/20 px-2.5 py-0.5 text-xs font-semibold text-[#fca5a5]">
+                    <span className="ev-mono rounded-md bg-red-600/20 px-2.5 py-0.5 text-xs font-semibold text-[#fca5a5]">
                       {ev.totalMarks} / {ev.maxTotalMarks}
                     </span>
                   </div>
@@ -194,7 +194,7 @@ export default function StudentDossierModal({
               <button
                 type="button"
                 onClick={() => onRequestDelete(reg)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/35 bg-red-600/12 px-4 py-1.5 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-red-500/35 bg-red-600/12 px-4 py-1.5 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Delete registration</span>

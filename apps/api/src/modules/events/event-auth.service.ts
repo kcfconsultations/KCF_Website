@@ -235,7 +235,14 @@ function buildEventRedirect(
   origin: string,
   params: { roleId?: string; authError?: string },
 ): string {
-  const url = new URL("/event", origin);
+  const isEventSubdomain = (() => {
+    try {
+      return new URL(origin).hostname.toLowerCase().startsWith("recruitment.");
+    } catch {
+      return false;
+    }
+  })();
+  const url = new URL(isEventSubdomain ? "/" : "/event", origin);
   url.searchParams.set("apply", "1");
   if (params.roleId) url.searchParams.set("role", params.roleId);
   if (params.authError) url.searchParams.set("authError", params.authError);

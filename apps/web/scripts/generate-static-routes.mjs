@@ -167,6 +167,18 @@ if (eventSubroutes.length > 0) {
       await writeFile(target, eventHtml);
     }),
   );
+  // When mounted on a dedicated event subdomain (e.g. recruitment.kcfkiit.in),
+  // also emit root-level `<subroute>.html` so direct refreshes on `/dashboard`
+  // and `/dashboard/login` resolve under Cloudflare Workers `404-page` mode.
+  if (eventRouteManifest.subdomain) {
+    await Promise.all(
+      eventSubroutes.map(async (route) => {
+        const target = new URL(route + ".html", dist);
+        await mkdir(new URL(".", target), { recursive: true });
+        await writeFile(target, eventHtml);
+      }),
+    );
+  }
 }
 
 await writeFile(

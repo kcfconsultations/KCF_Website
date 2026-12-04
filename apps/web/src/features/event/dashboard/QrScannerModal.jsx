@@ -150,7 +150,7 @@ export default function QrScannerModal({ open, onClose, onDetected }) {
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close QR scanner"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/5 text-[#94a3b8] hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

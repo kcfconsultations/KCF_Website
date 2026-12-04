@@ -262,7 +262,7 @@ export default function AttendanceTab({
                 onClick={() => void handleMarkPresent()}
               />
             ) : (
-              <span className="rounded-full border border-emerald-500/35 bg-emerald-600/15 px-4 py-2 text-xs font-medium text-emerald-300">
+              <span className="rounded-md border border-emerald-500/35 bg-emerald-600/15 px-4 py-2 text-xs font-medium text-emerald-300">
                 Already checked in
               </span>
             )}
@@ -270,7 +270,7 @@ export default function AttendanceTab({
               <button
                 type="button"
                 onClick={() => setDeleteTarget(found)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/35 bg-red-600/12 px-4 py-2 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-red-500/35 bg-red-600/12 px-4 py-2 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Delete</span>
@@ -422,7 +422,7 @@ export default function AttendanceTab({
               <button
                 type="submit"
                 disabled={walkInSubmitting}
-                className="ev-btn-primary cursor-pointer rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
+                className="ev-btn-primary cursor-pointer rounded-md px-6 py-2.5 text-sm disabled:opacity-60"
               >
                 {walkInSubmitting ? "Registering..." : "Register Walk-In"}
               </button>

@@ -1,7 +1,90 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Menu, QrCode, X } from "lucide-react";
+import { ArrowRight, Menu, QrCode } from "lucide-react";
 import { RECRUITMENT_BRAND } from "../data/recruitment.data.js";
+import { isEventHost, MAIN_SITE_ORIGIN } from "../event.manifest.js";
+
+const MENU_ID = "event-nav-menu";
+const WIDE_QUERY = "(min-width: 48rem)";
+
+function subscribeWide(onChange) {
+  const mql = window.matchMedia(WIDE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+// Server/no-script snapshot is the collapsed layout (popover menu).
+function useIsWide() {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
+}
+
+const supportsNativeScrollspy = () =>
+  typeof CSS !== "undefined" &&
+  Boolean(CSS.supports?.("scroll-target-group: auto"));
+
+/**
+ * Scrollspy. Native path: `scroll-target-group` + `:target-current` drive the
+ * visual state in CSS, and aria-current is mirrored on `scrollend`.
+ * Fallback path: a rAF-throttled scroll listener sets both the `is-current`
+ * class and aria-current.
+ */
+function useActiveSection(menuRef) {
+  const [activeHref, setActiveHref] = useState("");
+  // Safe to read at render: it only affects a class that is absent until a
+  // section becomes active, so server and client markup still match.
+  const usesNative = supportsNativeScrollspy();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    if (usesNative) {
+      const syncFromCss = () => {
+        const current = menuRef.current?.querySelector("a:target-current");
+        const next = current?.getAttribute("href") || "";
+        setActiveHref((prev) => (prev === next ? prev : next));
+      };
+      syncFromCss();
+      document.addEventListener("scrollend", syncFromCss);
+      return () => document.removeEventListener("scrollend", syncFromCss);
+    }
+
+    const sectionIds = RECRUITMENT_BRAND.navLinks
+      .map((item) => item.href.replace(/^#/, ""))
+      .filter(Boolean);
+
+    let rafId = 0;
+    const syncFromScroll = () => {
+      rafId = 0;
+      const activationLine = Math.min(220, window.innerHeight * 0.32);
+      let next = "";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= activationLine) {
+          next = `#${id}`;
+        }
+      }
+      setActiveHref((prev) => (prev === next ? prev : next));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncFromScroll);
+    };
+
+    syncFromScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [menuRef, usesNative]);
+
+  return { activeHref, usesNative };
+}
 
 export default function EventHeader({
   onOpenApply,
@@ -9,70 +92,15 @@ export default function EventHeader({
   portalActive = false,
   hasRegistered = false,
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeHref, setActiveHref] = useState("");
+  const menuRef = useRef(null);
+  const isWide = useIsWide();
+  const { activeHref, usesNative } = useActiveSection(menuRef);
 
-  // Scroll spy: only activate once a section crosses into view below the hero
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    const sectionIds = RECRUITMENT_BRAND.navLinks
-      .map((item) => item.href.replace(/^#/, ""))
-      .filter(Boolean);
-
-    let rafId = 0;
-    const syncActiveSection = () => {
-      rafId = 0;
-      const activationLine = Math.min(220, window.innerHeight * 0.32);
-      let nextHref = "";
-
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= activationLine) {
-          nextHref = `#${id}`;
-        }
-      }
-
-      setActiveHref((prev) => (prev === nextHref ? prev : nextHref));
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(syncActiveSection);
-    };
-
-    syncActiveSection();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
-
-  // Close mobile menu on Escape or outside click
-  useEffect(() => {
-    if (!mobileOpen || typeof document === "undefined") return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setMobileOpen(false);
-    };
-    const handlePointerDown = (event) => {
-      if (!event.target?.closest?.('[data-component="event-header"]')) {
-        setMobileOpen(false);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [mobileOpen]);
+  // Close the narrow popover menu after following an in-page link.
+  const closeMenu = () => {
+    const menu = menuRef.current;
+    if (menu?.matches?.(":popover-open")) menu.hidePopover();
+  };
 
   return (
     <header
@@ -81,65 +109,111 @@ export default function EventHeader({
       data-portal-header={portalActive ? "true" : undefined}
       className={`${
         portalActive ? "fixed inset-x-0 top-0" : "sticky top-0"
-      } z-40 border-b border-white/[0.06] bg-[#0D0D0D]/85 backdrop-blur-xl`}
+      } z-40 border-b border-white/[0.08] bg-[#0D0D0D]/90 backdrop-blur-md`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
-        {/* Brand Identity — links back to KCF main website */}
-        <Link
-          to="/"
-          data-part="event-brand"
-          aria-label="KCF main website"
-          className="group flex min-w-0 items-center gap-3 justify-self-start text-left"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#242424] shadow-md transition-all duration-200 group-hover:border-[#ED2338]/50 group-hover:shadow-[0_0_18px_rgba(237,35,56,0.35)]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        {/* Brand — links back to the main KCF website */}
+        {isEventHost() ? (
+          <a
+            href={MAIN_SITE_ORIGIN}
+            data-part="event-brand"
+            aria-label="KCF main website"
+            className="group flex min-w-0 items-center gap-3 justify-self-start"
+          >
             <img
               src="/kcf-logo.png"
-              alt="KCF Logo"
-              className="h-6 w-6 object-contain transition-transform duration-200 group-hover:scale-105"
+              alt=""
+              width="28"
+              height="28"
+              className="h-7 w-7 shrink-0 object-contain"
             />
-          </span>
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="ev-heading-font text-lg font-semibold tracking-tight text-[#F0EDE5] transition-colors group-hover:text-[#ED2338]">
+            <span className="ev-heading-font text-lg leading-none tracking-tight text-[#F0EDE5]">
               {RECRUITMENT_BRAND.title}
             </span>
-            <span className="hidden text-xs text-[#777777] sm:block">
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-white/15 lg:block"
+            />
+            <span className="hidden truncate text-[13px] text-[#777777] transition-colors group-hover:text-[#F0EDE5]/80 lg:block">
               {RECRUITMENT_BRAND.subtitle}
             </span>
-          </span>
-        </Link>
+          </a>
+        ) : (
+          <Link
+            to="/"
+            data-part="event-brand"
+            aria-label="KCF main website"
+            className="group flex min-w-0 items-center gap-3 justify-self-start"
+          >
+            <img
+              src="/kcf-logo.png"
+              alt=""
+              width="28"
+              height="28"
+              className="h-7 w-7 shrink-0 object-contain"
+            />
+            <span className="ev-heading-font text-lg leading-none tracking-tight text-[#F0EDE5]">
+              {RECRUITMENT_BRAND.title}
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-white/15 lg:block"
+            />
+            <span className="hidden truncate text-[13px] text-[#777777] transition-colors group-hover:text-[#F0EDE5]/80 lg:block">
+              {RECRUITMENT_BRAND.subtitle}
+            </span>
+          </Link>
+        )}
 
-        {/* True-Centered Frosted Pill Navigation with Scroll Spy */}
+        {/* One navigation tree: inline when wide, native popover when narrow */}
         <nav
           aria-label="Recruitment sections"
-          data-part="event-desktop-nav"
-          className="hidden items-center gap-1 justify-self-center rounded-full border border-white/[0.08] bg-[#242424]/70 p-1 md:flex"
+          data-part="event-nav"
+          className="order-last h-full md:order-none md:justify-self-center"
         >
-          {RECRUITMENT_BRAND.navLinks.map((item) => {
-            const isActive = activeHref === item.href;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? "location" : undefined}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-white/[0.1] text-[#F0EDE5]"
-                    : "text-[#F0EDE5]/75 hover:bg-white/[0.06] hover:text-[#F0EDE5]"
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
+          <button
+            type="button"
+            popoverTarget={MENU_ID}
+            aria-controls={MENU_ID}
+            className="ev-nav-toggle inline-flex h-full cursor-pointer items-center gap-2 text-sm font-medium text-[#F0EDE5]/80 hover:text-[#F0EDE5] md:hidden"
+          >
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span>Menu</span>
+          </button>
+
+          <ul
+            id={MENU_ID}
+            ref={menuRef}
+            popover={isWide ? undefined : "auto"}
+            className="ev-nav-menu"
+          >
+            {RECRUITMENT_BRAND.navLinks.map((item) => {
+              const isActive = activeHref === item.href;
+              return (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    onClick={closeMenu}
+                    aria-current={isActive ? "true" : undefined}
+                    className={`ev-nav-link${
+                      !usesNative && isActive ? " is-current" : ""
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
 
-        {/* Right Actions: Primary CTA + Mobile Toggle */}
-        <div className="flex items-center gap-2.5 justify-self-end">
+        {/* Primary action */}
+        <div className="ml-auto flex items-center justify-self-end md:ml-0">
           <button
             type="button"
             onClick={() => onOpenApply()}
             data-part="header-apply-cta"
-            className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm"
+            className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-2 text-sm"
           >
             {hasRegistered ? (
               <>
@@ -153,72 +227,7 @@ export default function EventHeader({
               </>
             )}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((open) => !open)}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/[0.08] bg-[#242424] text-[#F0EDE5]/85 transition-colors hover:border-[#ED2338]/40 hover:text-[#F0EDE5] md:hidden"
-            aria-label={mobileOpen ? "Close section menu" : "Open section menu"}
-            aria-expanded={mobileOpen}
-            aria-controls="event-mobile-nav"
-          >
-            {mobileOpen ? (
-              <X className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
         </div>
-      </div>
-
-      {/* Mobile Dropdown */}
-      <div
-        id="event-mobile-nav"
-        aria-hidden={!mobileOpen}
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out md:hidden ${
-          mobileOpen
-            ? "grid-rows-[1fr] opacity-100"
-            : "pointer-events-none grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <nav
-          aria-label="Mobile recruitment navigation"
-          className="overflow-hidden border-t border-white/[0.06] bg-[#0D0D0D]/95 backdrop-blur-xl"
-        >
-          <ul className="space-y-1 px-4 py-3">
-            {RECRUITMENT_BRAND.navLinks.map((item) => {
-              const isActive = activeHref === item.href;
-              return (
-                <li key={item.href}>
-                  <a
-                    href={item.href}
-                    tabIndex={mobileOpen ? 0 : -1}
-                    aria-current={isActive ? "location" : undefined}
-                    onClick={() => setMobileOpen(false)}
-                    className={`block rounded-xl px-3.5 py-2.5 text-[15px] font-medium transition-colors ${
-                      isActive
-                        ? "bg-white/[0.08] text-[#F0EDE5]"
-                        : "text-[#F0EDE5]/85 hover:bg-white/[0.06] hover:text-[#F0EDE5]"
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })}
-            <li>
-              <Link
-                to="/"
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-[#F0EDE5]/75 transition-colors hover:bg-white/[0.06] hover:text-[#ED2338]"
-              >
-                <span>Main website</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </li>
-          </ul>
-        </nav>
       </div>
     </header>
   );

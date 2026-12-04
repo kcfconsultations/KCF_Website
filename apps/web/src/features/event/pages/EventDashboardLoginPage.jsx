@@ -6,6 +6,7 @@ import {
   fetchEventStaffMe,
   startStaffGoogleSignIn,
 } from "../services/recruitment-client.js";
+import { eventPath } from "../event.manifest.js";
 
 function isLocalDevHost() {
   return (
@@ -60,7 +61,7 @@ export default function EventDashboardLoginPage() {
       .then((me) => {
         if (!active) return;
         if (me?.id) {
-          navigate("/event/dashboard", { replace: true });
+          navigate(eventPath("dashboard"), { replace: true });
         } else {
           setChecking(false);
         }
@@ -79,7 +80,7 @@ export default function EventDashboardLoginPage() {
     try {
       const token = isLocalHost ? "local-dev-bypass" : turnstileToken;
       const res = await startStaffGoogleSignIn({
-        callbackURL: `${window.location.origin}/event/dashboard`,
+        callbackURL: `${window.location.origin}${eventPath("dashboard")}`,
         turnstileToken: token,
       });
       if (res?.url) {
@@ -111,8 +112,8 @@ export default function EventDashboardLoginPage() {
       <header className="relative z-10 border-b border-white/[0.06] bg-[#070709]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
-            to="/event"
-            className="ev-btn-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs"
+            to={eventPath()}
+            className="ev-btn-glass inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs"
           >
             <ArrowLeft
               className="h-3.5 w-3.5 text-[#ED2338]"
@@ -212,10 +213,10 @@ export default function EventDashboardLoginPage() {
               <span>
                 Student applicant? Register on{" "}
                 <Link
-                  to="/event"
+                  to={eventPath()}
                   className="text-[#F0EDE5] underline underline-offset-2 hover:text-[#ED2338]"
                 >
-                  /event
+                  the event page
                 </Link>
                 .
               </span>

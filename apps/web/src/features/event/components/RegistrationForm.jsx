@@ -513,7 +513,7 @@ export default function RegistrationForm({
         <button
           type="button"
           onClick={onCancel}
-          className="ev-btn-glass cursor-pointer rounded-full px-5 py-2.5 text-sm"
+          className="ev-btn-glass cursor-pointer rounded-md px-5 py-2.5 text-sm"
         >
           Cancel
         </button>
@@ -524,8 +524,8 @@ export default function RegistrationForm({
           data-part="registration-submit-btn"
           className={
             isFormValid || submitting
-              ? "ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
-              : "inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777] transition-colors hover:bg-[#333333] hover:text-[#A3A3A3]"
+              ? "ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-md px-6 py-2.5 text-sm disabled:opacity-60"
+              : "inline-flex cursor-pointer items-center gap-2 rounded-md border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777] transition-colors hover:bg-[#333333] hover:text-[#A3A3A3]"
           }
         >
           <span>{submitting ? "Submitting..." : "Submit & get QR pass"}</span>

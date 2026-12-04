@@ -402,7 +402,7 @@ export default function ProctorTerminalTab({
             <h2 className="ev-heading-font text-base font-medium text-[var(--ev-dash-ink)]">
               Being Evaluated
             </h2>
-            <span className="ev-mono rounded-full border border-white/10 bg-[#18181D] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#F0EDE5]">
+            <span className="ev-mono rounded-md border border-white/10 bg-[#18181D] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#F0EDE5]">
               {visibleQueue.length}
             </span>
           </div>
@@ -511,7 +511,7 @@ export default function ProctorTerminalTab({
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(reg)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/35 bg-red-600/12 px-3 py-1 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-red-500/35 bg-red-600/12 px-3 py-1 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-red-600/25 hover:text-white"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Delete</span>

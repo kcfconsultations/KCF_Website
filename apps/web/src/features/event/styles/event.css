@@ -189,100 +189,233 @@
   }
 }
 
-/* Tactile Domain Rail Selector Items */
-.kcf-event .ev-role-card {
+/* Domain index rows: ruled list, state shown by an inset rule + arrow, not glow */
+.kcf-event .ev-domain-row {
   position: relative;
-  background: rgba(36, 36, 36, 0.85);
-  border: 1px solid var(--ev-line);
+  background-color: transparent;
   transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.45s ease,
-    border-color 0.2s ease,
-    box-shadow 0.22s ease,
-    background 0.2s ease;
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.kcf-event .ev-role-card:hover {
-  background: #242424;
-  border-color: rgba(240, 237, 229, 0.16);
+.kcf-event .ev-domain-row:hover {
+  background-color: rgba(240, 237, 229, 0.025);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kcf-event .ev-role-card:hover {
-    transform: translateX(3px);
+.kcf-event .ev-domain-row[aria-pressed="true"] {
+  background-color: rgba(240, 237, 229, 0.045);
+  box-shadow: inset 2px 0 0 var(--ev-accent);
+}
+
+.kcf-event .ev-domain-row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Event header navigation: one list, inline when wide, popover when narrow */
+.kcf-event .ev-nav-toggle {
+  anchor-name: --ev-nav-toggle;
+}
+
+.kcf-event .ev-nav-menu {
+  position: fixed;
+  inset: auto;
+  /* Fallback offset for browsers without anchor(); kept when anchor() is unsupported */
+  inset-block-start: 4.25rem;
+  inset-block-start: anchor(--ev-nav-toggle bottom);
+  inset-inline-end: 1rem;
+  inline-size: min(80dvw, 18rem);
+  max-inline-size: calc(100dvw - 2rem);
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 6rem);
+  margin: 0;
+  margin-block-start: 0.25rem;
+  overflow: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--ev-line-strong);
+  border-radius: 0.75rem;
+  background: #141414;
+  color: var(--ev-ink);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.8);
+  list-style: none;
+}
+
+.kcf-event .ev-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: rgba(240, 237, 229, 0.68);
+  text-decoration: none;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.kcf-event .ev-nav-link:hover {
+  color: var(--ev-ink);
+  background-color: rgba(240, 237, 229, 0.05);
+}
+
+.kcf-event .ev-nav-link::after {
+  content: "";
+  position: absolute;
+  inset-block: 0.6rem;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  border-radius: 2px;
+  background: var(--ev-accent);
+  opacity: 0;
+  transition: opacity 0.2s ease, scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scrollspy: native :target-current, with a class fallback (forgiving :is()) */
+.kcf-event .ev-nav-menu {
+  scroll-target-group: auto;
+}
+
+.kcf-event .ev-nav-link:is(:target-current, .is-current) {
+  color: var(--ev-ink);
+}
+
+.kcf-event .ev-nav-link:is(:target-current, .is-current)::after {
+  opacity: 1;
+}
+
+@media (min-width: 48rem) {
+  .kcf-event .ev-nav-menu {
+    position: static;
+    display: flex;
+    align-items: stretch;
+    gap: 2rem;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
-  .kcf-event .ev-role-card:active {
-    transform: scale(0.99);
+  .kcf-event .ev-nav-menu::backdrop {
+    display: none;
+  }
+
+  .kcf-event .ev-nav-menu > li {
+    display: flex;
+  }
+
+  .kcf-event .ev-nav-link {
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.875rem;
+    letter-spacing: 0.01em;
+  }
+
+  .kcf-event .ev-nav-link:hover {
+    background-color: transparent;
+  }
+
+  /* Wide: indicator sits on the header's bottom hairline like a tab */
+  .kcf-event .ev-nav-link::after {
+    inset-block: auto -1px;
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: 2px;
+    scale: 0.4 1;
+  }
+
+  .kcf-event .ev-nav-link:is(:target-current, .is-current)::after {
+    scale: 1 1;
   }
 }
 
-.kcf-event .ev-role-card[aria-pressed="true"] {
-  background: linear-gradient(
-    90deg,
-    rgba(237, 35, 56, 0.16) 0%,
-    #242424 45%,
-    #242424 100%
-  );
-  border-color: var(--ev-accent-border);
-  box-shadow:
-    inset 0 1px 0 rgba(237, 35, 56, 0.2),
-    0 12px 30px -16px rgba(237, 35, 56, 0.42);
+@media (prefers-reduced-motion: no-preference) and (max-width: 47.99rem) {
+  .kcf-event .ev-nav-menu {
+    transition:
+      opacity 0.18s ease,
+      translate 0.18s ease,
+      display 0.18s,
+      overlay 0.18s;
+    transition-behavior: allow-discrete;
+  }
+
+  .kcf-event .ev-nav-menu:not(:popover-open) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
 }
 
-/* KCF Rounded Pill Action Buttons */
+@starting-style {
+  .kcf-event .ev-nav-menu:popover-open {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kcf-event .ev-nav-link::after,
+  .kcf-event .ev-domain-row[aria-pressed="true"] {
+    forced-color-adjust: none;
+  }
+
+  .kcf-event .ev-nav-link::after {
+    background: Highlight;
+  }
+
+  .kcf-event .ev-domain-row[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* KCF action buttons: flat, squared-off (rounded-md), no gradient or glow.
+   Primary = solid action red; glass = quiet secondary. Shape comes from the
+   rounded-md utility on each button so sizes stay local to the call site. */
 .kcf-event .ev-btn-primary {
-  background: linear-gradient(135deg, #ED2338 0%, #C81A2C 100%);
-  color: #F0EDE5;
-  border: 1px solid rgba(240, 237, 229, 0.22);
+  background-color: var(--ev-action);
+  color: var(--ev-ink);
+  border: 1px solid transparent;
   font-weight: 600;
-  box-shadow: 0 10px 30px -10px rgba(237, 35, 56, 0.55);
   transition:
-    background 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .kcf-event .ev-btn-primary:hover {
-  background: linear-gradient(135deg, #F53347 0%, #D91E32 100%);
-  box-shadow: 0 14px 36px -10px rgba(237, 35, 56, 0.72);
+  background-color: var(--ev-action-hover);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kcf-event .ev-btn-primary:hover {
-    transform: translateY(-2px) scale(1.02);
-  }
-
-  .kcf-event .ev-btn-primary:active {
-    transform: translateY(0) scale(0.97);
-  }
+.kcf-event .ev-btn-primary:disabled {
+  background-color: var(--ev-action);
+  cursor: not-allowed;
 }
 
 .kcf-event .ev-btn-glass {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(240, 237, 229, 0.04);
   color: var(--ev-ink);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--ev-line-strong);
   font-weight: 500;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+    color 0.2s ease;
 }
 
 .kcf-event .ev-btn-glass:hover {
-  background-color: var(--ev-tint);
-  border-color: var(--ev-accent-border);
-  color: #ffffff;
+  background-color: rgba(240, 237, 229, 0.08);
+  border-color: rgba(240, 237, 229, 0.28);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kcf-event .ev-btn-glass:hover {
-    transform: translateY(-1.5px) scale(1.015);
-  }
-
-  .kcf-event .ev-btn-glass:active {
-    transform: translateY(0) scale(0.97);
+@media (forced-colors: active) {
+  .kcf-event :is(.ev-btn-primary, .ev-btn-glass) {
+    border-color: ButtonText;
   }
 }
 
@@ -476,19 +609,17 @@
   justify-content: center;
   gap: 0.7rem;
   width: 100%;
-  border-radius: 9999px;
+  border-radius: 0.375rem;
   background-color: #F0EDE5;
   color: #111111;
   font-weight: 600;
   padding: 0.85rem 1.5rem;
   font-size: 0.95rem;
-  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-  box-shadow: 0 10px 28px -12px rgba(240, 237, 229, 0.35);
+  transition: background-color 0.16s ease;
 }
 
 .kcf-event .ev-google-btn:hover:not(:disabled) {
   background-color: #FFFFFF;
-  transform: translateY(-1px);
 }
 
 .kcf-event .ev-google-btn:disabled {

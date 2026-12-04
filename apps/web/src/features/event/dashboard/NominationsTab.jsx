@@ -118,7 +118,7 @@ function NominationListPanel({
                     <td className="px-3 py-3 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         {isInvited ? (
-                          <span className="rounded-full border border-emerald-500/30 bg-emerald-600/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                          <span className="rounded-md border border-emerald-500/30 bg-emerald-600/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                             Invited
                           </span>
                         ) : (
@@ -139,7 +139,7 @@ function NominationListPanel({
                               e.stopPropagation();
                               void onMove(row, isToNominated);
                             }}
-                            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.04] text-[#D4D4D4] transition-all duration-200 disabled:opacity-40 ${
+                            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/[0.12] bg-white/[0.04] text-[#D4D4D4] transition-all duration-200 disabled:opacity-40 ${
                               isToNominated
                                 ? "hover:border-emerald-400/70 hover:bg-emerald-500/20 hover:text-emerald-200 hover:shadow-[0_0_14px_rgba(52,211,153,0.3)]"
                                 : "hover:border-[#ED2338]/60 hover:bg-[#ED2338]/15 hover:text-[#fca5a5]"
