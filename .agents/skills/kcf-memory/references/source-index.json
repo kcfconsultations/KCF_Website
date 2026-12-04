@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T19:40:34.501Z",
-  "baseCommit": "b1164a29d626ab10b2c99a6dba50c8318da188c3",
+  "generatedAt": "2026-12-04T19:50:30.582Z",
+  "baseCommit": "3918538ad4812665ada2499e98a6593580cf79e2",
   "basis": "Working tree including non-ignored uncommitted source; not a deployment or test result",
   "files": {
     ".env.example": "8a6207cdbcc7cf727d9e9c8bfafc4a8dc87f80bcd424025c2ee3a7bdba31a513",
@@ -353,7 +353,7 @@
     "apps/web/src/features/public-website/config/site.js": "75a02ac6a6e2dbeb6e82aacb2f11a1fa59b31f284f012b03a4ad8061d925541d",
     "apps/web/src/features/public-website/content/ContentProvider.jsx": "781e799201e7edefd3eca97e31b11f7ae224261aac6af294c0efa3584ed4eb3d",
     "apps/web/src/features/public-website/content/published-seed.json": "f9e7cd5b37f36b697c3995f568a3f1a2f0e265088eb108fa09d6bf5b7b16198a",
-    "apps/web/src/features/public-website/content/static-content.js": "ea5afdf4487b6f8247438c4835276c5cae897040d25335d9c20128a73e86f218",
+    "apps/web/src/features/public-website/content/static-content.js": "6500769c681ea3ae12ace74ca0b2383754c03e5dc133f68152c827703f722a47",
     "apps/web/src/features/public-website/hooks/usePublicSite.js": "a87a00bf7a865687b7ce9d071cdcd6aab224e72fff89e4e6529f8324ba7509cd",
     "apps/web/src/features/public-website/hooks/useScrollReveal.js": "0796181e5c70fc0b90e4ad88c61e5fcb3097a27d5f4ecee23b0d05fdda7159ca",
     "apps/web/src/features/public-website/layout/Footer.jsx": "16a01073f90c4f32c5574d73ff18e8632d419089896e496cbb0a6de4678819d6",
@@ -466,7 +466,7 @@
     "tests/backend.test.ts": "98060ae3a002f06d647c0b9a4bc0a5fdd745553a4565bf8cf896ee7253a9c6f6",
     "tests/build/static.test.js": "41af6c774d14415caa9fb134524190bfd0129fcf4eda1b3d020598bccf2db13c",
     "tests/cms-selectors.test.js": "d3111386b82cfe659f5b87b379862fe3f25690e477c7776716eb937dd5a2e40e",
-    "tests/content-sections.test.js": "b1234857e3afe51408f56a8d3dac74e1ef8d28bcc760101bb43a897e1c8d5c17",
+    "tests/content-sections.test.js": "8357d2c9fe5677eb1cce0550459b36bda86abf7db40d172fbe1d51d559200764",
     "tests/dom-contract.test.js": "a326f1d1de931fe70b24b4148049497af696885ee5776533834cf0e3d885c5eb",
     "tests/e2e/admin.spec.ts": "3f931477a52bdb0550176598045ce4c572590909cc9a6ee93291fa6574cd638a",
     "tests/e2e/cms-refactor.spec.ts": "8dbc693e8e106c35ead0dea9355f4c780d43764330e39cbd22a1c781f07fc057",

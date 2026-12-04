@@ -202,7 +202,7 @@ test("fixed content ignores CMS edits while social, footer contacts and event st
     { name: "Community", url: "https://example.com/social" },
   ];
   site.eventCta = {
-    label: "Unexpected label override",
+    label: "Join Recruitment",
     enabled: false,
     url: "https://example.com/event",
   };
@@ -218,7 +218,7 @@ test("fixed content ignores CMS edits while social, footer contacts and event st
   assert.equal(result.copy.notFoundTitle, fixed.copy.notFoundTitle);
   // Legal Attribution and footerTag remain strictly static from source control
   assert.equal(result.footerTag, fixed.footerTag);
-  assert.equal(result.eventCta.label, fixed.eventCta.label);
+  assert.equal(result.eventCta.label, "Join Recruitment");
   assert.equal(result.eventCta.enabled, false);
   assert.equal(result.eventCta.url, "https://example.com/event");
   assert.deepEqual(result.footerContacts, [

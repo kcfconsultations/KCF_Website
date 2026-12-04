@@ -32,6 +32,7 @@ export function resolvePublicContent(entries) {
     }),
     eventCta: {
       ...base.eventCta,
+      label: live?.eventCta?.label?.trim() || base.eventCta.label,
       enabled: live?.eventCta?.enabled === true,
       url: live?.eventCta?.url || "",
     },
