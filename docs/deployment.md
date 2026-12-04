@@ -3,7 +3,8 @@
 The production target is a two-Worker Cloudflare deployment backed by Neon
 PostgreSQL:
 
-- `kcf-website` serves the built web assets on `kcfkiit.in`.
+- `kcf-website` serves the built web assets on `kcfkiit.in` and the active event
+  subdomain `recruitment.kcfkiit.in`.
 - `kcf-api` runs the Hono API and scheduled handlers on `api.kcfkiit.in`.
 
 GitHub Actions is the normal release path. Manual Wrangler deployment is an
@@ -214,13 +215,16 @@ Test every allowed image format, oversize rejection, and deletion protection.
 
 ### Turnstile
 
-Create a production widget for `kcfkiit.in` and store:
+Create a production widget for `kcfkiit.in` (and add `recruitment.kcfkiit.in` to
+Allowed Hostnames while the event subdomain is active) and store:
 
 - the public site key in GitHub as `VITE_TURNSTILE_SITE_KEY`; and
 - the secret key on `kcf-api` as `TURNSTILE_SECRET_KEY`.
 
-The visible “testing only” banner belongs to Cloudflare's test keys. It must
-disappear when a real production site key is used on an allowed hostname.
+The visible “testing only” banner belongs to Cloudflare's test keys (`1x0000...`
+in local `.env`). Always release production web builds via GitHub Actions (or
+pass the real production `VITE_TURNSTILE_SITE_KEY` explicitly) so local test
+keys are never bundled into production.
 
 ### Frontend deployment hook
 
@@ -235,6 +239,7 @@ records before first attachment:
 
 ```text
 kcfkiit.in
+recruitment.kcfkiit.in
 api.kcfkiit.in
 ```
 

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./styles/event.css";
 import {
   EVENT_BASE_PATH,
+  EVENT_PUBLIC_ORIGIN,
   eventPath,
   eventRouteManifest,
   isEventHost,
@@ -23,20 +24,31 @@ function EventRouteHead() {
       pathname === dashboardPrefix ||
       pathname.startsWith(`${dashboardPrefix}/`) ||
       pathname.startsWith(`${EVENT_BASE_PATH}/dashboard`);
-    document.title = isDashboard
+    const title = isDashboard
       ? "Recruitment Dashboard | KCF KIIT"
       : eventRouteManifest.title;
+    const description = eventRouteManifest.description || "";
+    const canonicalHref = isEventHost()
+      ? `${EVENT_PUBLIC_ORIGIN}${pathname === "/" ? "/" : pathname}`
+      : "";
 
-    const descriptionMeta = document.head.querySelector(
-      'meta[name="description"]',
-    );
-    if (descriptionMeta && eventRouteManifest.description) {
-      descriptionMeta.setAttribute("content", eventRouteManifest.description);
-    }
+    document.title = title;
 
-    const robotsMeta = document.head.querySelector('meta[name="robots"]');
-    if (robotsMeta && eventRouteManifest.robots) {
-      robotsMeta.setAttribute("content", eventRouteManifest.robots);
+    const setMeta = (selector, attr, value) => {
+      if (!value) return;
+      const el = document.head.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+
+    setMeta('meta[name="description"]', "content", description);
+    setMeta('meta[name="robots"]', "content", eventRouteManifest.robots);
+    setMeta('meta[property="og:title"]', "content", title);
+    setMeta('meta[property="og:description"]', "content", description);
+    setMeta('meta[name="twitter:title"]', "content", title);
+    setMeta('meta[name="twitter:description"]', "content", description);
+    if (canonicalHref) {
+      setMeta('link[rel="canonical"]', "href", canonicalHref);
+      setMeta('meta[property="og:url"]', "content", canonicalHref);
     }
   }, [pathname]);
 

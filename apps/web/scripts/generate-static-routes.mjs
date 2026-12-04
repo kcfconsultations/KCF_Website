@@ -108,12 +108,15 @@ await writeFile(
     "</urlset>",
 );
 
-await writeFile(
-  new URL("robots.txt", dist),
-  "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /tasks\nSitemap: " +
-    site.url +
-    "/sitemap.xml\n",
-);
+const robotsLines = [
+  "User-agent: *",
+  "Allow: /",
+  "Disallow: /admin",
+  "Disallow: /tasks",
+  ...(eventRouteManifest.subdomain ? ["Disallow: /dashboard"] : []),
+  `Sitemap: ${site.url}/sitemap.xml`,
+];
+await writeFile(new URL("robots.txt", dist), robotsLines.join("\n") + "\n");
 
 const adminHtml = baseHtml.replace(
   seoBlock,
