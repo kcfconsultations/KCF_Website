@@ -4,9 +4,7 @@ import {
   FlaskConical,
   Handshake,
   Megaphone,
-  PenTool,
   Ticket,
-  Workflow,
 } from "lucide-react";
 
 /**
@@ -16,12 +14,10 @@ import {
  * Decorative: the domain name beside it is always the accessible label.
  */
 const DOMAIN_ICONS = {
-  marketing: Megaphone,
-  operations: Workflow,
+  "marketing-ops": Megaphone,
   pr: Handshake,
   "project-rnd": FlaskConical,
-  tech: CodeXml,
-  creative: PenTool,
+  "tech-creative": CodeXml,
   "event-management": Ticket,
 };
 

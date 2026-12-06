@@ -1,6 +1,6 @@
 # KCF architecture and ownership map
 
-Reviewed 2026-11-22 against the current working tree. This is a
+Reviewed 2026-12-06 against the current working tree. This is a
 navigation reference; verify files before modifying behavior. Read
 [requirements and gaps](skills/kcf-memory/references/requirements.md) for known
 differences between documentation and implementation. Code paths below are
@@ -173,9 +173,9 @@ cue/sentence was removed at user request.
 See the folder README for rollback and tuning.
 
 The home domains section uses isolated `home/working-table/` HTML/CSS/SVG desk
-artifacts and a selected-domain inspector for the seven domains (`Marketing`,
-`Operations`, `Public & Corporate Relation`, `Project & R&D`, `Tech`, `Creative`,
-`Event Management`; reviewed 2026-12-02). The previous `StrategicDomainsAccordion.jsx`
+artifacts and a selected-domain inspector for the five domains (`Marketing & Ops`,
+`Public & Corporate Relation`, `Project & R&D`, `Tech & Creative`,
+`Event Management`; reviewed 2026-12-06). The previous `StrategicDomainsAccordion.jsx`
 remains unmounted for design rollback; switching requires only the import and
 component in `HomePage.jsx`.
 
@@ -184,16 +184,18 @@ component in `HomePage.jsx`.
 Actual SQL tables in apps/api/src/db/schema.ts: user, session, account,
 verification, admin_invites, content_entries, content_revisions, media_assets,
 inquiries, audit_logs, outbox_jobs, rate_limits, tasks, task_assignments,
-point_ledger, event_campaigns, event_registrations, event_evaluations. Seven
-committed migrations (0000 through 0006) and Drizzle metadata live in
-apps/api/db/migrations/. Review both schema and migration SQL for changes.
+point_ledger, event_campaigns, event_registrations, event_evaluations,
+event_feedback. Eleven committed migrations (0000 through 0010) and Drizzle
+metadata live in apps/api/db/migrations/. Review both schema and migration SQL
+for changes.
 
 Important uniqueness: type/slug, entry/version, one published revision per entry,
 task/assignee, one non-null assignment ledger award, and event campaign slug /
 registration requestId / shortCode / qrToken / lower(roll_no) / lower(email) /
-proctor evaluation. Permanent content delete cascades revision history. Soft
-delete/archive removes publication; restoring does not automatically republish.
-See requirements for remaining product gaps.
+proctor evaluation / event feedback (campaignId + lower(email)). Permanent content
+delete cascades revision history. Soft delete/archive removes publication;
+restoring does not automatically republish. See requirements for remaining
+product gaps.
 
 Contracts are domain modules exported by packages/contracts/src/index.ts:
 content.contracts.ts (11 content types and public sanitization),

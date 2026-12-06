@@ -97,7 +97,20 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-400">
+          </section>
+        </div>
+      </div>
+
+      <div className="border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left text-xs public-label text-zinc-500">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
+            <span>
+              © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
+            </span>
+            <nav
+              aria-label="Legal"
+              className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-zinc-400 lg:border-l lg:border-zinc-800 lg:pl-4 shrink-0"
+            >
               {(() => {
                 const privacyUrl = site.privacyUrl?.trim();
                 const isInternalPrivacy =
@@ -131,16 +144,8 @@ export default function Footer() {
               >
                 Terms of service
               </Link>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <div className="border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-xs public-label text-zinc-500">
-          <span>
-            © 2026 Katalyst Consulting Forum. Student-run strategic consulting initiative at KIIT University.
-          </span>
+            </nav>
+          </div>
           <div className="flex items-center gap-4 shrink-0">
             <img
               src="/kiit-logo.png"

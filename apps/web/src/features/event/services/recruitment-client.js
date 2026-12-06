@@ -1,5 +1,26 @@
 import { DEFAULT_EVENT_SLUG } from "@kcf/contracts";
 import { api, API_BASE } from "../../../shared/api/client.js";
+import {
+  cacheDashboardRows,
+  clearCachedDashboardRows,
+  isConnectionOrDbError,
+  removeCachedDashboardRow,
+  reportDashboardConnectionLost,
+  reportDashboardConnectionRestored,
+} from "../dashboard/dashboard-connection.js";
+
+async function staffApi(path, options) {
+  try {
+    const res = await api(path, options);
+    reportDashboardConnectionRestored();
+    return res;
+  } catch (err) {
+    if (isConnectionOrDbError(err)) {
+      reportDashboardConnectionLost(err);
+    }
+    throw err;
+  }
+}
 
 function buildQuery(params = {}) {
   const sp = new URLSearchParams();
@@ -50,9 +71,19 @@ export async function submitRecruitmentApplication(
   });
 }
 
+export async function submitApplicantFeedback(
+  payload,
+  slug = DEFAULT_EVENT_SLUG,
+) {
+  return api(`/event-applicant/${encodeURIComponent(slug)}/feedback`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 // Staff Event Operations API (requires KCF Google workspace session)
 export async function fetchEventStaffMe() {
-  return api("/events/me");
+  return staffApi("/events/me");
 }
 
 export async function startStaffGoogleSignIn({
@@ -70,6 +101,7 @@ export async function startStaffGoogleSignIn({
 }
 
 export async function signOutStaff() {
+  clearCachedDashboardRows();
   return api("/auth/sign-out", {
     method: "POST",
     body: "{}",
@@ -80,51 +112,63 @@ export async function fetchRegistrations(
   filters = {},
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/registrations${buildQuery(filters)}`,
   );
+  if (Array.isArray(res?.items)) cacheDashboardRows(res.items);
+  return res;
 }
 
 export async function fetchRegistrationDetail(id, slug = DEFAULT_EVENT_SLUG) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(id)}`,
   );
+  if (res?.registration) cacheDashboardRows([res.registration]);
+  return res;
 }
 
 export async function deleteEventRegistration(id, slug = DEFAULT_EVENT_SLUG) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(id)}`,
     { method: "DELETE" },
   );
+  removeCachedDashboardRow(id);
+  return res;
 }
 
 export async function lookupRegistrationByCode(
   code,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/lookup${buildQuery({ code })}`,
   );
+  if (res?.registration) cacheDashboardRows([res.registration]);
+  return res;
 }
 
 export async function checkInRegistration(id, slug = DEFAULT_EVENT_SLUG) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(id)}/check-in`,
     { method: "POST" },
   );
+  if (res?.id) cacheDashboardRows([res]);
+  return res;
 }
 
 export async function createWalkInRegistration(
   payload,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/walk-in`,
     {
       method: "POST",
       body: JSON.stringify(payload),
     },
   );
+  if (res?.id) cacheDashboardRows([res]);
+  return res;
 }
 
 // Step 2: Proctor Terminal
@@ -132,9 +176,11 @@ export async function fetchProctorQueue(
   filters = {},
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/evaluations/queue${buildQuery(filters)}`,
   );
+  if (Array.isArray(res?.items)) cacheDashboardRows(res.items);
+  return res;
 }
 
 export async function submitProctorEvaluation(
@@ -142,7 +188,7 @@ export async function submitProctorEvaluation(
   payload,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  return staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(registrationId)}/evaluations`,
     {
       method: "POST",
@@ -156,9 +202,11 @@ export async function fetchNominations(
   filters = {},
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  const res = await staffApi(
     `/events/${encodeURIComponent(slug)}/nominations${buildQuery(filters)}`,
   );
+  if (Array.isArray(res?.items)) cacheDashboardRows(res.items);
+  return res;
 }
 
 export async function toggleNomination(
@@ -166,7 +214,7 @@ export async function toggleNomination(
   nominated,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  return staffApi(
     `/events/${encodeURIComponent(slug)}/registrations/${encodeURIComponent(registrationId)}/nomination`,
     {
       method: "PATCH",
@@ -179,13 +227,17 @@ export async function sendMassNominationInvites(
   payload,
   slug = DEFAULT_EVENT_SLUG,
 ) {
-  return api(
+  return staffApi(
     `/events/${encodeURIComponent(slug)}/nominations/mass-invite`,
     {
       method: "POST",
       body: JSON.stringify(payload),
     },
   );
+}
+
+export async function fetchEventFeedback(slug = DEFAULT_EVENT_SLUG) {
+  return staffApi(`/events/${encodeURIComponent(slug)}/feedback`);
 }
 
 export function getEventCsvExportUrl(

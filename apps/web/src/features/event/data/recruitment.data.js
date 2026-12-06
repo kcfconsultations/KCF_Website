@@ -23,10 +23,8 @@ export const RECRUITMENT_HERO = {
     { text: "great", accent: true },
     { text: "crew.", accent: true },
   ],
-  lead: "We're not looking for ordinary. We're looking for minds that question, hands that build, and people who dare.",
   leadEmphasis: "Your next chapter at KCF starts here.",
   primaryCta: "I'm in. Let's do this.",
-  secondaryCta: "The masterplan",
   dossierTelemetry: {
     promptLabel: "THE NEXT MEMBER COULD BE",
     promptHighlight: "You.",
@@ -43,64 +41,41 @@ export const MARQUEE_ITEMS = [
 
 export const CREW_ROLES = [
   {
-    id: "marketing",
+    id: "marketing-ops",
     number: "1",
-    name: "Marketing",
-    alias: "The Amplifiers",
+    name: "Marketing & Ops",
     summary:
-      "Drive strategic campaigns, strengthen brand positioning, and create meaningful engagement through impactful communication.",
-    skills: ["Campaigns", "Positioning", "Growth"],
-  },
-  {
-    id: "operations",
-    number: "2",
-    name: "Operations",
-    alias: "The Operators",
-    summary:
-      "Coordinate cross-team timelines, logistics, and internal workflows so every bootcamp, sprint, and event runs seamlessly.",
-    skills: ["Execution", "Coordination", "Systems"],
+      "Drive strategic campaigns, strengthen brand positioning, and coordinate timelines and internal workflows so every initiative runs seamlessly.",
+    skills: ["Campaigns", "Operations", "Growth"],
   },
   {
     id: "pr",
-    number: "3",
+    number: "2",
     name: "Public & Corporate Relation",
-    alias: "The Connectors",
     summary:
       "Build relationships with corporate sponsors, alumni, and guest judges while representing KCF in external outreach.",
     skills: ["Outreach", "Partnerships", "Communication"],
   },
   {
     id: "project-rnd",
-    number: "4",
+    number: "3",
     name: "Project & R&D",
-    alias: "The Strategists",
     summary:
       "Break down live startup and case challenges with structured research, sharp analysis, and clear recommendations.",
     skills: ["Case Solving", "Research", "Strategy"],
   },
   {
-    id: "tech",
-    number: "5",
-    name: "Tech",
-    alias: "The Architects",
+    id: "tech-creative",
+    number: "4",
+    name: "Tech & Creative",
     summary:
-      "Design and ship KCF's web platforms, event microsites, data workflows, and internal member tools.",
-    skills: ["Web Engineering", "Product", "Data"],
-  },
-  {
-    id: "creative",
-    number: "6",
-    name: "Creative",
-    alias: "The Creators",
-    summary:
-      "Craft KCF's visual identity across executive decks, campaign posters, motion graphics, and editorial storytelling.",
-    skills: ["Visual Design", "Storytelling", "Brand"],
+      "Design and ship KCF's web platforms, internal tools, visual identity, executive decks, and editorial storytelling.",
+    skills: ["Web Engineering", "Visual Design", "Brand"],
   },
   {
     id: "event-management",
-    number: "7",
+    number: "5",
     name: "Event Management",
-    alias: "The Showrunners",
     summary:
       "Run flagship case competitions, workshops, and speaker nights on the ground from blueprint to closing applause.",
     skills: ["Planning", "Stage Ops", "Leadership"],
@@ -115,13 +90,13 @@ export const MASTERPLAN_STEPS = [
   },
   {
     number: "2",
-    title: "Interview",
-    body: "Scan in at the attendance desk and sit down with KCF proctors for a candid round focused on how you think, solve, and build.",
+    title: "GD & PI",
+    body: "Check in for an open general discussion and a one-on-one personal interview. No rehearsed answers, just how you think on your feet.",
   },
   {
     number: "3",
-    title: "Nomination",
-    body: "KCF leads review every evaluation, finalize the nominated cohort, and send out official selection emails to welcome you aboard.",
+    title: "Selection",
+    body: "You've made your case. Sit tight and keep an eye on your inbox while the team wraps up and confirms your spot in the crew.",
   },
 ];
 
@@ -159,7 +134,7 @@ export const RECRUITMENT_FAQS = [
     number: "05",
     question: "Which domains or verticals can members work in?",
     answer:
-      "Depending on your interests and project allocations, you can work across Strategy & Operations (live consulting projects and case prep), Tech & Analytics (data-driven insights, web/product development for society initiatives), Corporate Relations & Sponsorships, and Design & Outreach.",
+      "Members work across five core domains: Marketing & Ops (campaigns, growth, and internal operations), Public & Corporate Relation (sponsors, alumni, and outreach), Project & R&D (live client cases and industry research), Tech & Creative (web platforms, visual identity, and design), and Event Management (flagship summits and competitions).",
   },
   {
     id: "skills",
@@ -203,12 +178,10 @@ export const RECRUITMENT_POCS = [
     id: "taruvar-srivastava",
     name: "Taruvar Srivastava",
     phone: "8840239944",
-    role: "KCF Vice President",
   },
   {
     id: "kaustaubh-naphade",
     name: "Kaustaubh Naphade",
     phone: "7303310739",
-    role: "Operations Team",
   },
 ];

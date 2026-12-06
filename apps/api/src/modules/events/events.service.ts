@@ -1,7 +1,9 @@
 import {
   applicantRegistrationInputSchema,
   DEFAULT_EVENT_SLUG,
+  eventFeedbackInputSchema,
   extractRollNoFromEmail,
+  isValidRollNo,
   massInviteInputSchema,
   nominationToggleSchema,
   proctorEvaluationInputSchema,
@@ -72,7 +74,10 @@ export async function getPublicEventConfig(
   };
 }
 
-function toApplicantReceipt(row: EventRegistrationRecord) {
+function toApplicantReceipt(
+  row: EventRegistrationRecord,
+  feedback?: { rating: number; comment: string; updatedAt: Date } | null,
+) {
   return {
     registrationId: row.id,
     shortCode: row.shortCode,
@@ -84,6 +89,13 @@ function toApplicantReceipt(row: EventRegistrationRecord) {
     domain: row.domain,
     status: row.status,
     createdAt: row.createdAt,
+    feedback: feedback
+      ? {
+          rating: feedback.rating,
+          comment: feedback.comment,
+          updatedAt: feedback.updatedAt,
+        }
+      : null,
   };
 }
 
@@ -101,13 +113,94 @@ export async function getApplicantEventState(
     applicant.email,
     rollNo,
   );
+  const existingFeedback = existing
+    ? await uow.events.findFeedbackByRegistrationId(existing.id)
+    : undefined;
   return {
     applicant: {
       email: applicant.email,
       name: applicant.name,
       avatarUrl: applicant.avatarUrl,
     },
-    registration: existing ? toApplicantReceipt(existing) : null,
+    registration: existing
+      ? toApplicantReceipt(existing, existingFeedback ?? null)
+      : null,
+  };
+}
+
+export async function submitApplicantFeedback(
+  store: StoreInput,
+  slugInput: string,
+  applicant: AuthenticatedApplicant,
+  rawInput: unknown,
+) {
+  const uow = resolveUnitOfWork(store);
+  const slug = normalizeSlug(slugInput);
+  const input = eventFeedbackInputSchema.parse(rawInput);
+  const verifiedEmail = applicant.email.toLowerCase();
+
+  await rateLimit(
+    uow.security,
+    `event-feedback:${slug}:${verifiedEmail}`,
+    10,
+    3600,
+    "Too many feedback updates from this account. Please try again later.",
+  );
+
+  const campaign = await uow.events.findOrCreateCampaign(slug);
+  const rollNo = extractRollNoFromEmail(verifiedEmail);
+  const registration = await uow.events.findRegistrationByEmailOrRoll(
+    campaign.id,
+    verifiedEmail,
+    rollNo,
+  );
+  if (!registration) {
+    throw notFound("Complete registration before submitting feedback");
+  }
+
+  const saved = await uow.events.upsertFeedback({
+    campaignId: campaign.id,
+    registrationId: registration.id,
+    rating: input.rating,
+    comment: input.comment,
+  });
+
+  return {
+    rating: saved.rating,
+    comment: saved.comment,
+    updatedAt: saved.updatedAt,
+  };
+}
+
+export async function listAdminEventFeedback(
+  store: StoreInput,
+  actor: Actor,
+  slugInput: string,
+) {
+  requireCmsAccess(actor);
+  const uow = resolveUnitOfWork(store);
+  const campaign = await uow.events.findOrCreateCampaign(
+    normalizeSlug(slugInput),
+  );
+  const items = await uow.events.listFeedbackForCampaign(campaign.id);
+  const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let sum = 0;
+  for (const item of items) {
+    sum += item.rating;
+    if (item.rating >= 1 && item.rating <= 5) {
+      distribution[item.rating] = (distribution[item.rating] ?? 0) + 1;
+    }
+  }
+  const total = items.length;
+  const averageRating = total > 0 ? Math.round((sum / total) * 100) / 100 : 0;
+
+  return {
+    summary: {
+      total,
+      averageRating,
+      distribution,
+    },
+    items,
   };
 }
 
@@ -129,12 +222,27 @@ export async function submitApplicantRegistration(
 
   const verifiedEmail = applicant.email.toLowerCase();
   const rollNo = extractRollNoFromEmail(verifiedEmail);
-  if (!rollNo) {
-    throw unprocessable("Could not extract roll number from your KIIT email");
+  if (!rollNo || !isValidRollNo(rollNo)) {
+    throw unprocessable(
+      "Your @kiit.ac.in email must start with a valid 5 to 11 digit roll number",
+    );
   }
 
   const ipHash = hashIp(ip);
-  await rateLimit(uow.security, `event-reg:${slug}:${ipHash}`, 8, 3600);
+  await rateLimit(
+    uow.security,
+    `event-reg-acct:${slug}:${verifiedEmail}`,
+    5,
+    3600,
+    "Too many submission attempts from this @kiit.ac.in account. Please wait an hour or check if you are already registered.",
+  );
+  await rateLimit(
+    uow.security,
+    `event-reg:${slug}:${ipHash}`,
+    120,
+    3600,
+    "Too many registrations from this network right now. Please switch to mobile data or try again in an hour.",
+  );
 
   if (input.website) {
     throw unprocessable("Submission rejected");

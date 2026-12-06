@@ -64,7 +64,7 @@ export default function WorkingTable() {
             <div id={`${id}-detail`} className="wt-inspector" aria-live="polite" aria-atomic="true">
               <div key={active.id} className="wt-detail">
                 <span className="wt-counter">
-                  {String(activeIndex + 1).padStart(2, '0')} <span>/ 07</span>
+                  {String(activeIndex + 1).padStart(2, '0')} <span>/ {String(DOMAINS_DATA.length).padStart(2, '0')}</span>
                 </span>
                 <h3>{active.title}</h3>
                 <p>{active.tagline}</p>

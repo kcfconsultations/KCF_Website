@@ -214,7 +214,15 @@ Period months (`YYYY-MM`) are computed in `Asia/Kolkata` (`UTC+05:30`).
 ## Event recruitment and operations routes
 
 Event applicant authentication uses isolated KIIT Google OAuth at `/api/v1/event-auth/*`.
-Public event config and self-service applicant registration live under `/api/v1/public/events/:slug/*`.
+Public event config lives at `GET /api/v1/public/events/:slug/config`.
+
+Authenticated applicant routes live under `/api/v1/event-applicant/:slug/*` (`Cache-Control: no-store`):
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/me` | Current applicant session, existing registration, and submitted feedback |
+| POST | `/register` | Submit registration (Turnstile + per-account 5/hr & per-IP 120/hr rate limits) |
+| POST | `/feedback` | Upsert applicant 1–5 star website experience rating and optional comment |
 
 Staff operations live under `/api/v1/events/:slug/*` and require an active workspace session (`member`, `editor`, `owner`, or singleton `office`) with `Cache-Control: no-store`.
 
@@ -231,6 +239,7 @@ Staff operations live under `/api/v1/events/:slug/*` and require an active works
 | GET | `/nominations` | Member | Evaluated and nominated applicants with average scores |
 | PATCH | `/registrations/:id/nomination` | Member | Toggle applicant between `evaluated` and `nominated` |
 | POST | `/nominations/mass-invite` | Office | Queue interview invite emails for all `nominated` applicants |
+| GET | `/feedback` | Editor | List applicant website experience ratings, comments, and aggregate summary |
 | GET | `/export/:stage.xlsx` | Member | Two-sheet `.xlsx` workbook (`Registered & Queue` + `Evaluated & Selected` with dynamic criteria columns) |
 | GET | `/export/:stage.csv` | Member | Single-sheet CSV export |
 

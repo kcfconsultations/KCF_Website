@@ -134,10 +134,9 @@ export default function TasksApp() {
       {login ? (
         <MemberSignInCard
           mainId="tasks-main"
-          eyebrow="KCF TASKS & CONTRIBUTIONS"
-          title="Member workspace sign in"
-          description="Sign in with your invited Google account to view assigned tasks, submit deliverables, and track your monthly contribution points."
-          securityNote="Invitation-only member access · Private contribution ledger"
+          eyebrow="KCF WORKSPACE"
+          title="Member sign in"
+          description="Welcome back. Sign in to view tasks and updates."
           busy={workspace.busy}
           loginToken={workspace.loginToken}
           onToken={workspace.setLoginToken}

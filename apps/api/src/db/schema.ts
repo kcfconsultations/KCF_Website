@@ -1,4 +1,5 @@
 import {
+  pgEnum,
   pgTable,
   text,
   timestamp,
@@ -333,6 +334,14 @@ export const pointLedger = pgTable(
   ],
 );
 
+export const eventDomainEnum = pgEnum("event_domain", [
+  "Marketing & Ops",
+  "Public & Corporate Relation",
+  "Project & R&D",
+  "Tech & Creative",
+  "Event Management",
+]);
+
 export const eventCampaigns = pgTable("event_campaigns", {
   id: uuid().defaultRandom().primaryKey(),
   slug: text().notNull().unique(),
@@ -359,7 +368,7 @@ export const eventRegistrations = pgTable(
     rollNo: text("roll_no").notNull(),
     email: text().notNull(),
     yearOfStudy: text("year_of_study").notNull(),
-    domain: text().notNull(),
+    domain: eventDomainEnum("domain").notNull(),
     extraFields: jsonb("extra_fields").notNull().default({}),
     shortCode: text("short_code").notNull().unique(),
     qrToken: text("qr_token").notNull().unique(),
@@ -427,6 +436,31 @@ export const eventEvaluations = pgTable(
       t.proctorUserId,
     ),
     index("event_eval_registration_idx").on(t.registrationId),
+  ],
+);
+
+export const eventFeedback = pgTable(
+  "event_feedback",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => eventCampaigns.id, { onDelete: "cascade" }),
+    registrationId: uuid("registration_id")
+      .notNull()
+      .unique()
+      .references(() => eventRegistrations.id, { onDelete: "cascade" }),
+    rating: integer().notNull(),
+    comment: text().notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("event_feedback_campaign_created_idx").on(t.campaignId, t.createdAt),
   ],
 );
 

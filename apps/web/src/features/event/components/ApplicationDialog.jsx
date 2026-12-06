@@ -260,10 +260,15 @@ export default function ApplicationDialog({
       aria-labelledby={titleId}
       onClose={handleDialogClose}
       data-component="event-application-dialog"
+      data-view={receipt ? "receipt" : "form"}
       className="kcf-event-dialog"
     >
       {/* Top Dossier Header */}
-      <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0D0D0D] px-6 py-5">
+      <div
+        className={`flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0D0D0D] ${
+          receipt ? "px-5 py-4" : "px-6 py-5"
+        }`}
+      >
         <h2
           id={titleId}
           className="ev-heading-font text-2xl font-medium tracking-tight text-[#F0EDE5]"
@@ -282,7 +287,9 @@ export default function ApplicationDialog({
       </div>
 
       {/* Scrollable Body */}
-      <div className="overflow-y-auto px-6 py-6">
+      <div
+        className={`overflow-y-auto ${receipt ? "px-5 py-5" : "px-6 py-6"}`}
+      >
         <div aria-live="polite" className="ev-sr-only">
           {liveAnnouncement}
         </div>
@@ -313,6 +320,16 @@ export default function ApplicationDialog({
             receipt={receipt}
             authBusy={authBusy}
             onSignOut={handleSignOut}
+            onContactPoc={() => {
+              dialogRef.current?.close();
+              window.dispatchEvent(new CustomEvent("kcf-open-poc"));
+              window.requestAnimationFrame(() => {
+                const target =
+                  document.querySelector('[data-part="event-poc-card"]') ||
+                  document.getElementById("faq");
+                target?.scrollIntoView({ behavior: "smooth", block: "center" });
+              });
+            }}
           />
         ) : !registrationOpen ? (
           <div className="rounded-2xl border border-white/10 bg-[#0D0D0D] p-6 text-center">
@@ -334,6 +351,8 @@ export default function ApplicationDialog({
             submitError={submitError}
             submitting={submitting}
             authBusy={authBusy}
+            turnstileRequired={needsLoginTurnstile}
+            turnstileToken={turnstileToken}
             turnstileReset={turnstileReset}
             onTurnstileToken={setTurnstileToken}
             onSignOut={handleSignOut}

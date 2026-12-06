@@ -1,5 +1,6 @@
 import React from "react";
 import { BookmarkPlus, Plus, Trash2 } from "lucide-react";
+import { EVENT_FIELD_LIMITS } from "@kcf/contracts";
 
 export default function ProctorRubricForm({
   proctorName,
@@ -39,7 +40,8 @@ export default function ProctorRubricForm({
             id="proctor-by-name"
             type="text"
             required
-            minLength={2}
+            minLength={EVENT_FIELD_LIMITS.proctorNameMin}
+            maxLength={EVENT_FIELD_LIMITS.proctorNameMax}
             placeholder="Enter proctor name"
             value={proctorName}
             onChange={(e) => onProctorNameChange(e.target.value)}
@@ -71,6 +73,7 @@ export default function ProctorRubricForm({
             <input
               type="text"
               aria-label="Template name"
+              maxLength={60}
               value={templateName}
               onChange={(e) => onTemplateNameChange(e.target.value)}
               placeholder="Template name (e.g. Tech Rubric)"
@@ -126,7 +129,8 @@ export default function ProctorRubricForm({
           <button
             type="button"
             onClick={onAddCriterion}
-            className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs"
+            disabled={criteria.length >= EVENT_FIELD_LIMITS.maxCriteria}
+            className="ev-btn-glass inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add criterion</span>
@@ -141,6 +145,7 @@ export default function ProctorRubricForm({
             <input
               type="text"
               placeholder="Criterion name"
+              maxLength={EVENT_FIELD_LIMITS.criterionNameMax}
               value={row.name}
               onChange={(e) =>
                 onUpdateCriterion(row.clientId, "name", e.target.value)
@@ -151,6 +156,7 @@ export default function ProctorRubricForm({
               <input
                 type="text"
                 inputMode="numeric"
+                maxLength={3}
                 aria-label="Marks given"
                 placeholder="0"
                 value={row.marks === 0 ? "0" : String(row.marks ?? "")}
@@ -171,6 +177,7 @@ export default function ProctorRubricForm({
               <input
                 type="text"
                 inputMode="numeric"
+                maxLength={3}
                 aria-label="Maximum marks"
                 placeholder="10"
                 value={String(row.maxMarks ?? "")}
@@ -189,6 +196,7 @@ export default function ProctorRubricForm({
             <input
               type="text"
               placeholder="Comment (optional)"
+              maxLength={EVENT_FIELD_LIMITS.criterionCommentMax}
               value={row.comment}
               onChange={(e) =>
                 onUpdateCriterion(row.clientId, "comment", e.target.value)
@@ -222,6 +230,7 @@ export default function ProctorRubricForm({
         <textarea
           id="proctor-overall-comment"
           rows={3}
+          maxLength={EVENT_FIELD_LIMITS.overallCommentMax}
           value={overallComment}
           onChange={(e) => onOverallCommentChange(e.target.value)}
           placeholder="Key strengths, red flags, or recommendation for Leads..."

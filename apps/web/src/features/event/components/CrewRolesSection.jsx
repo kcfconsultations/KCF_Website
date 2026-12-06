@@ -31,24 +31,18 @@ export default function CrewRolesSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div
-          className={`ev-pop-reveal mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end ${
+          className={`ev-pop-reveal mb-10 ${
             isRevealed ? "is-revealed" : ""
           }`}
         >
-          <div>
-            <h2
-              id="event-crew-heading"
-              className="text-3xl leading-[1.08] font-bold tracking-tight sm:text-5xl"
-            >
-              <span className="text-[#F0EDE5]">Different skills. </span>
-              <span className="text-[#777777]">One crew.</span>
-            </h2>
-            <TitleUnderline className="mt-4" />
-          </div>
-
-          <p className="max-w-xs text-[15px] leading-relaxed text-[#777777] md:text-right">
-            Pick the room where you do your sharpest work.
-          </p>
+          <h2
+            id="event-crew-heading"
+            className="text-3xl leading-[1.08] font-bold tracking-tight sm:text-5xl"
+          >
+            <span className="text-[#F0EDE5]">Different skills. </span>
+            <span className="text-[#777777]">One crew.</span>
+          </h2>
+          <TitleUnderline className="mt-4" />
         </div>
 
         {/* 12-Column Split Interactive Dossier Rail */}
@@ -69,7 +63,7 @@ export default function CrewRolesSection({
                 <button
                   key={role.id}
                   type="button"
-                  aria-label={`${role.name}: ${role.alias}`}
+                  aria-label={role.name}
                   aria-pressed={isSelected}
                   data-role-id={role.id}
                   onClick={() => onSelectRole(role.id)}
@@ -103,9 +97,6 @@ export default function CrewRolesSection({
                       }`}
                     >
                       {role.name}
-                    </span>
-                    <span className="block truncate text-xs text-[#777777]">
-                      {role.alias}
                     </span>
                   </span>
 
@@ -151,9 +142,6 @@ export default function CrewRolesSection({
                   <h3 className="ev-heading-font text-3xl tracking-tight text-[#F0EDE5] sm:text-4xl">
                     {activeRole.name}
                   </h3>
-                  <p className="mt-1 text-sm font-medium text-[#777777]">
-                    {activeRole.alias}
-                  </p>
                 </div>
 
 

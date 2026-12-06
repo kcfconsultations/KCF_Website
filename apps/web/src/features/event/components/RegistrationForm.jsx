@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowRight, Lock, LogOut } from "lucide-react";
 import {
+  containsDisallowedMarkup,
+  EVENT_FIELD_LIMITS,
   EVENT_YEARS_OF_STUDY,
   extractRollNoFromEmail,
+  sanitizeEventText,
+  validateDriveUrl,
 } from "@kcf/contracts";
 import Turnstile from "../../../shared/components/Turnstile.jsx";
 import { CREW_ROLES } from "../data/recruitment.data.js";
@@ -34,7 +38,22 @@ function linkErrorToDescribedBy(input, showError) {
 
 function isControlValid(control) {
   if (!control || typeof control.checkValidity !== "function") return true;
-  if (control.required && !String(control.value || "").trim()) return false;
+  const cleaned = sanitizeEventText(String(control.value || ""));
+  if (control.required && !cleaned) return false;
+  const minLen = Number(control.getAttribute("minlength"));
+  if (cleaned && Number.isFinite(minLen) && minLen > 0 && cleaned.length < minLen) {
+    return false;
+  }
+  const maxLen = Number(control.getAttribute("maxlength"));
+  if (cleaned && Number.isFinite(maxLen) && maxLen > 0 && cleaned.length > maxLen) {
+    return false;
+  }
+  if (cleaned && containsDisallowedMarkup(cleaned)) {
+    return false;
+  }
+  if (control.dataset.fieldType === "drive_url" && cleaned) {
+    return validateDriveUrl(cleaned) !== null;
+  }
   return control.checkValidity();
 }
 
@@ -48,6 +67,8 @@ export default function RegistrationForm({
   submitError,
   submitting,
   authBusy,
+  turnstileRequired = false,
+  turnstileToken = "",
   turnstileReset,
   onTurnstileToken,
   onSignOut,
@@ -76,8 +97,13 @@ export default function RegistrationForm({
     return Boolean(extraSelectValues[field.key]);
   });
 
+  const turnstileReady = !turnstileRequired || Boolean(turnstileToken);
   const isFormValid =
-    isNativeValid && Boolean(yearValue) && Boolean(roleValue) && extraSelectsValid;
+    isNativeValid &&
+    Boolean(yearValue) &&
+    Boolean(roleValue) &&
+    extraSelectsValid &&
+    turnstileReady;
 
   // Sync per-field inline validation and native input validity
   useEffect(() => {
@@ -201,6 +227,11 @@ export default function RegistrationForm({
       return;
     }
 
+    if (!turnstileReady) {
+      onAnnounce?.("Please complete the verification check before submitting.");
+      return;
+    }
+
     onSubmit(new FormData(form));
   }
 
@@ -260,8 +291,8 @@ export default function RegistrationForm({
             name="fullName"
             type="text"
             required
-            minLength={2}
-            maxLength={120}
+            minLength={EVENT_FIELD_LIMITS.fullNameMin}
+            maxLength={EVENT_FIELD_LIMITS.fullNameMax}
             defaultValue={applicant?.name || ""}
             autoComplete="name"
             aria-invalid="false"
@@ -457,14 +488,11 @@ export default function RegistrationForm({
               <input
                 id={fieldId}
                 name={`extra_${field.key}`}
-                type={field.type === "drive_url" ? "url" : "text"}
+                type="text"
+                inputMode={field.type === "drive_url" ? "url" : undefined}
                 required={field.required}
                 maxLength={field.maxLength}
-                pattern={
-                  field.type === "drive_url"
-                    ? "https://(drive|docs|sheets|slides)\\.google\\.com/.+|https://forms\\.gle/.+"
-                    : undefined
-                }
+                data-field-type={field.type}
                 aria-invalid="false"
                 aria-describedby={cleanHint ? hintId : undefined}
                 data-error={errId}
@@ -519,16 +547,22 @@ export default function RegistrationForm({
         </button>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !turnstileReady}
           data-ready={isFormValid ? "true" : "false"}
           data-part="registration-submit-btn"
           className={
             isFormValid || submitting
               ? "ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-md px-6 py-2.5 text-sm disabled:opacity-60"
-              : "inline-flex cursor-pointer items-center gap-2 rounded-md border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777] transition-colors hover:bg-[#333333] hover:text-[#A3A3A3]"
+              : "inline-flex cursor-pointer items-center gap-2 rounded-md border border-white/[0.1] bg-[#2A2A2A] px-6 py-2.5 text-sm font-medium text-[#777777] transition-colors hover:bg-[#333333] hover:text-[#A3A3A3] disabled:cursor-not-allowed disabled:opacity-60"
           }
         >
-          <span>{submitting ? "Submitting..." : "Submit & get QR pass"}</span>
+          <span>
+            {submitting
+              ? "Submitting..."
+              : !turnstileReady
+                ? "Complete verification..."
+                : "Submit & get QR pass"}
+          </span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>

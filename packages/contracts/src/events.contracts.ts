@@ -2,33 +2,48 @@ import { z } from "zod";
 
 export const DEFAULT_EVENT_SLUG = "recruitment-2026";
 
+export const EVENT_FIELD_LIMITS = {
+  fullNameMin: 2,
+  fullNameMax: 120,
+  rollNoMin: 5,
+  rollNoMax: 11,
+  emailMax: 254,
+  proctorNameMin: 2,
+  proctorNameMax: 120,
+  criterionNameMax: 100,
+  criterionCommentMax: 600,
+  overallCommentMax: 2000,
+  maxCriteria: 25,
+  inviteSubjectMin: 3,
+  inviteSubjectMax: 180,
+  inviteMessageMin: 10,
+  inviteMessageMax: 4000,
+  feedbackCommentMax: 500,
+} as const;
+
 export const EVENT_DOMAINS = [
-  "Marketing",
-  "Operations",
+  "Marketing & Ops",
   "Public & Corporate Relation",
   "Project & R&D",
-  "Tech",
-  "Creative",
+  "Tech & Creative",
   "Event Management",
 ] as const;
 
+export type EventDomain = (typeof EVENT_DOMAINS)[number];
+
 export const EVENT_DOMAIN_IDS = [
-  "marketing",
-  "operations",
+  "marketing-ops",
   "pr",
   "project-rnd",
-  "tech",
-  "creative",
+  "tech-creative",
   "event-management",
 ] as const;
 
-export const DOMAIN_ID_TO_NAME: Record<string, string> = {
-  marketing: "Marketing",
-  operations: "Operations",
+export const DOMAIN_ID_TO_NAME: Record<string, EventDomain> = {
+  "marketing-ops": "Marketing & Ops",
   pr: "Public & Corporate Relation",
   "project-rnd": "Project & R&D",
-  tech: "Tech",
-  creative: "Creative",
+  "tech-creative": "Tech & Creative",
   "event-management": "Event Management",
 };
 
@@ -158,17 +173,19 @@ const safePlainText = (min: number, max: number, label: string) =>
 
 export const rollNoSchema = z
   .string()
-  .transform((v) => sanitizeEventText(v).replace(/\s+/g, "").toUpperCase())
+  .transform((v) => sanitizeEventText(v).replace(/\s+/g, ""))
   .pipe(
     z
       .string()
-      .min(5, "Roll number must be at least 5 characters")
-      .max(20, "Roll number must be at most 20 characters")
       .regex(
-        /^[A-Z0-9/-]+$/,
-        "Roll number can only contain letters, numbers, hyphens, or slashes",
+        /^\d{5,11}$/,
+        "Roll number must be 5 to 11 digits",
       ),
   );
+
+export function isValidRollNo(raw: string): boolean {
+  return /^\d{5,11}$/.test(sanitizeEventText(String(raw || "")).replace(/\s+/g, ""));
+}
 
 export const studentEmailSchema = z
   .string()
@@ -214,7 +231,7 @@ export const domainNameSchema = z
     return DOMAIN_ID_TO_NAME[cleaned.toLowerCase()] ?? cleaned;
   })
   .refine(
-    (v) => (EVENT_DOMAINS as readonly string[]).includes(v),
+    (v): v is EventDomain => (EVENT_DOMAINS as readonly string[]).includes(v),
     "Choose a valid recruitment domain",
   );
 
@@ -276,7 +293,10 @@ export const baseRegistrationCoreSchema = z.strictObject({
 export const walkInRegistrationSchema = z.strictObject({
   fullName: safePlainText(2, 120, "Full name"),
   rollNo: rollNoSchema,
-  email: studentEmailSchema,
+  email: studentEmailSchema.refine(
+    (v) => isKiitEmail(v),
+    `Only @${KIIT_EMAIL_DOMAIN} email addresses are allowed`,
+  ),
   yearOfStudy: yearOfStudySchema,
   domain: domainNameSchema,
   extraFields: extraFieldsRecordSchema,
@@ -412,3 +432,26 @@ export const massInviteInputSchema = z.strictObject({
 });
 
 export type MassInviteInput = z.infer<typeof massInviteInputSchema>;
+
+// Applicant Website Experience Feedback
+export const eventFeedbackInputSchema = z.strictObject({
+  rating: z.number().int().min(1, "Select a rating from 1 to 5").max(5),
+  comment: z
+    .string()
+    .transform(sanitizeEventText)
+    .pipe(
+      z
+        .string()
+        .max(
+          EVENT_FIELD_LIMITS.feedbackCommentMax,
+          `Comment must be at most ${EVENT_FIELD_LIMITS.feedbackCommentMax} characters`,
+        ),
+    )
+    .refine(
+      (v) => !containsDisallowedMarkup(v),
+      "Comment must be plain text without HTML tags or unsafe links",
+    )
+    .default(""),
+});
+
+export type EventFeedbackInput = z.infer<typeof eventFeedbackInputSchema>;

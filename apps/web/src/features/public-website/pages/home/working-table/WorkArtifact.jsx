@@ -133,14 +133,14 @@ function CompetitionBracket() {
 }
 
 export default function WorkArtifact({ kind, label }) {
-  if (kind === 'tech') {
+  if (kind === 'tech-creative') {
     return (
-      <span className="wt-sheet wt-sheet-tech">
+      <span className="wt-sheet wt-sheet-tech-creative">
         <span className="wt-browser-bar">
           <i />
           <i />
           <i />
-          <span>kcf / tech</span>
+          <span>kcf / tech &amp; creative</span>
         </span>
         <span className="wt-sheet-title">{label}</span>
         <span className="wt-studio-split">
@@ -192,71 +192,37 @@ export default function WorkArtifact({ kind, label }) {
       {kind === 'public-corporate-relations' && (
         <span className="wt-masthead">The KCF Review</span>
       )}
-      {kind === 'marketing' && (
+      {kind === 'marketing-ops' && (
         <span className="wt-meta-row">
           <span>01</span>
-          <span>GROWTH STUDY</span>
-        </span>
-      )}
-      {kind === 'operations' && (
-        <span className="wt-meta-row">
-          <span>02</span>
-          <span>RUNBOOK</span>
+          <span>GROWTH &amp; OPS</span>
         </span>
       )}
       {kind === 'project-rd' && (
         <span className="wt-meta-row">
-          <span>04</span>
+          <span>03</span>
           <span>PROJECT LAB</span>
-        </span>
-      )}
-      {kind === 'creative' && (
-        <span className="wt-meta-row">
-          <span>06</span>
-          <span>BRAND FOLIO</span>
         </span>
       )}
       {kind === 'event-management' && (
         <span className="wt-meta-row">
-          <span>07</span>
+          <span>05</span>
           <span>EVENT BRIEF</span>
         </span>
       )}
 
       <span className="wt-sheet-title">{label}</span>
 
-      {kind === 'marketing' && (
+      {kind === 'marketing-ops' && (
         <>
-          <span className="wt-sheet-subtitle">Channel velocity / Q3</span>
+          <span className="wt-sheet-subtitle">Channel velocity &amp; ops cadence</span>
           <MarketingChart />
           <span className="wt-chart-legend">
             <i />
-            Paid
+            Campaigns
             <i />
-            Organic
+            Ops
             <b>+42%</b>
-          </span>
-        </>
-      )}
-
-      {kind === 'operations' && (
-        <>
-          <span className="wt-sheet-subtitle">Execution checklist</span>
-          <span className="wt-checklist">
-            {['Resource plan', 'Timeline & owners', 'Risk review', 'Launch readiness'].map((text, i) => (
-              <span key={text}>
-                <span className="wt-check">
-                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-                    <path
-                      style={{ animationDelay: `${i * 180}ms` }}
-                      pathLength="1"
-                      d="M3 10L8 15L18 3"
-                    />
-                  </svg>
-                </span>
-                {text}
-              </span>
-            ))}
           </span>
           <span className="wt-ops-progress">
             <span>Cadence</span>
@@ -291,28 +257,6 @@ export default function WorkArtifact({ kind, label }) {
           <span className="wt-sheet-subtitle">Hypothesis tree &amp; client study</span>
           <HypothesisTree />
           <Rules count={3} />
-        </>
-      )}
-
-      {kind === 'creative' && (
-        <>
-          <span className="wt-sheet-subtitle">Visual identity &amp; art direction</span>
-          <span className="wt-wire-grid">
-            {[0, 1, 2].map((i) => (
-              <span key={i}>
-                <span className="wt-image-box" />
-              </span>
-            ))}
-          </span>
-          <span className="wt-swatch-strip wt-creative-swatches">
-            {['#7f1d1d', '#dc2626', '#c9a68b', '#242321'].map((color, i) => (
-              <i
-                key={color}
-                className="wt-swatch-chip"
-                style={{ '--chip-color': color, '--chip-index': i }}
-              />
-            ))}
-          </span>
         </>
       )}
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ArrowRight, Play, QrCode } from "lucide-react";
+import { ArrowRight, QrCode } from "lucide-react";
 import {
   CREW_ROLES,
   RECRUITMENT_HERO,
@@ -175,16 +175,13 @@ export default function RecruitmentPage() {
                     </h1>
 
                     <div className="ev-hero-pop ev-hero-pop-2 mt-5">
-                      <p className="max-w-lg text-base leading-relaxed text-[#F0EDE5]/85 sm:text-[17px]">
-                        {RECRUITMENT_HERO.lead}
-                      </p>
-                      <p className="mt-1.5 text-base font-medium text-[#F0EDE5] sm:text-[17px]">
+                      <p className="text-base font-medium text-[#F0EDE5] sm:text-[17px]">
                         {RECRUITMENT_HERO.leadEmphasis}
                       </p>
                     </div>
                   </div>
 
-                  {/* Rounded Pill CTAs — anchored near bottom of the single hero frame */}
+                  {/* Rounded Pill CTA — anchored near bottom of the single hero frame */}
                   <div className="ev-hero-pop ev-hero-pop-3 mt-7 flex flex-wrap items-center gap-3.5 lg:mt-auto lg:pt-4">
                     <button
                       type="button"
@@ -204,16 +201,6 @@ export default function RecruitmentPage() {
                         </>
                       )}
                     </button>
-
-                    <a
-                      href="#plan"
-                      className="ev-btn-glass inline-flex items-center gap-2.5 rounded-md px-5 py-3.5 text-[15px]"
-                    >
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ED2338]/20 text-[#ED2338]">
-                        <Play className="ml-0.5 h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span>{RECRUITMENT_HERO.secondaryCta}</span>
-                    </a>
                   </div>
                 </div>
 
@@ -228,7 +215,7 @@ export default function RecruitmentPage() {
         {/* Slanted Cardinal Red Ticker */}
         <EventMarquee />
 
-        {/* Section 01: 7 Recruitment Domains */}
+        {/* Section 01: 5 Recruitment Domains */}
         <CrewRolesSection
           selectedRoleId={selectedRoleId}
           onSelectRole={setSelectedRoleId}

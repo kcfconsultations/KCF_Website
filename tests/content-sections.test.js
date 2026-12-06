@@ -16,6 +16,9 @@ import staticSeed from "../apps/web/src/features/public-website/content/publishe
 const settings = seed.find((entry) => entry.type === "site-settings").payload;
 
 test("older API settings cannot crash route metadata after the content refresh", () => {
+  const staticSettings = staticSeed.find(
+    (entry) => entry.type === "site-settings",
+  ).payload;
   const entries = structuredClone(staticSeed);
   const legacy = entries.find((entry) => entry.type === "site-settings").payload;
   delete legacy.socialLinks;
@@ -24,12 +27,15 @@ test("older API settings cannot crash route metadata after the content refresh",
   const resolved = resolvePublicContent(entries).find(
     (entry) => entry.type === "site-settings",
   ).payload;
-  assert.deepEqual(resolved.socialLinks, settings.socialLinks);
-  assert.deepEqual(resolved.footerContacts, settings.footerContacts);
-  assert.equal(resolved.footerTag, settings.footerTag);
+  assert.deepEqual(resolved.socialLinks, staticSettings.socialLinks);
+  assert.deepEqual(resolved.footerContacts, staticSettings.footerContacts);
+  assert.equal(resolved.footerTag, staticSettings.footerTag);
   const route = entries.find((entry) => entry.type === "page").payload;
   const organization = createStructuredData(route, resolved)["@graph"][0];
-  assert.deepEqual(organization.sameAs, settings.socialLinks.map((link) => link.url));
+  assert.deepEqual(
+    organization.sameAs,
+    staticSettings.socialLinks.map((link) => link.url),
+  );
   assert.deepEqual(createStructuredData(route, legacy)["@graph"][0].sameAs, []);
   legacy.socialLinks = [];
   assert.deepEqual(resolvePublicContent(entries).find(

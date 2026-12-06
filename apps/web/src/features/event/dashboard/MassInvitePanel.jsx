@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 import { Send } from "lucide-react";
+import { EVENT_FIELD_LIMITS } from "@kcf/contracts";
 
 const CONFIRM_WORD = "INVITE";
 
@@ -52,7 +53,8 @@ export default function MassInvitePanel({
           id="mass-invite-subject"
           type="text"
           required
-          minLength={3}
+          minLength={EVENT_FIELD_LIMITS.inviteSubjectMin}
+          maxLength={EVENT_FIELD_LIMITS.inviteSubjectMax}
           value={inviteSubject}
           onChange={(e) => onInviteSubjectChange(e.target.value)}
           className="ev-field-input"
@@ -70,7 +72,8 @@ export default function MassInvitePanel({
           id="mass-invite-message"
           rows={4}
           required
-          minLength={10}
+          minLength={EVENT_FIELD_LIMITS.inviteMessageMin}
+          maxLength={EVENT_FIELD_LIMITS.inviteMessageMax}
           value={inviteMessage}
           onChange={(e) => onInviteMessageChange(e.target.value)}
           className="ev-field-input"
@@ -92,6 +95,7 @@ export default function MassInvitePanel({
         <input
           id={confirmId}
           type="text"
+          maxLength={16}
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder={`Type ${CONFIRM_WORD}`}

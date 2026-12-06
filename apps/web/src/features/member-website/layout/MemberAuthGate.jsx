@@ -131,10 +131,12 @@ export default function MemberSignInCard({
           {busy ? "Opening Google…" : "Continue with Google"}
         </Button>
 
-        <p className="member-login-note">
-          <ShieldCheck size={15} aria-hidden="true" />
-          {securityNote}
-        </p>
+        {securityNote ? (
+          <p className="member-login-note">
+            <ShieldCheck size={15} aria-hidden="true" />
+            {securityNote}
+          </p>
+        ) : null}
       </div>
     </main>
   );

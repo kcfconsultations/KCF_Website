@@ -1,6 +1,8 @@
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   DEFAULT_EVENT_EXTRA_FIELDS,
+  EVENT_DOMAINS,
+  type EventDomain,
   type EventFieldDefinition,
   type EventRegistrationStatus,
 } from "@kcf/contracts";
@@ -24,7 +26,7 @@ export interface EventRegistrationRecord {
   rollNo: string;
   email: string;
   yearOfStudy: string;
-  domain: string;
+  domain: EventDomain;
   extraFields: Record<string, string>;
   shortCode: string;
   qrToken: string;
@@ -51,6 +53,30 @@ export interface EventEvaluationRecord {
   overallComment: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface EventFeedbackRecord {
+  id: string;
+  campaignId: string;
+  registrationId: string;
+  rating: number;
+  comment: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface EventFeedbackWithApplicant {
+  id: string;
+  registrationId: string;
+  rating: number;
+  comment: string;
+  createdAt: Date;
+  updatedAt: Date;
+  fullName: string;
+  rollNo: string;
+  email: string;
+  domain: EventDomain;
+  yearOfStudy: string;
 }
 
 export interface RegistrationFilter {
@@ -82,7 +108,7 @@ export interface EventsRepository {
     rollNo: string;
     email: string;
     yearOfStudy: string;
-    domain: string;
+    domain: EventDomain;
     extraFields: Record<string, string>;
     shortCode: string;
     qrToken: string;
@@ -155,6 +181,18 @@ export interface EventsRepository {
     campaignId: string,
     id: string,
   ): Promise<EventRegistrationRecord | undefined>;
+  findFeedbackByRegistrationId(
+    registrationId: string,
+  ): Promise<EventFeedbackRecord | undefined>;
+  upsertFeedback(input: {
+    campaignId: string;
+    registrationId: string;
+    rating: number;
+    comment: string;
+  }): Promise<EventFeedbackRecord>;
+  listFeedbackForCampaign(
+    campaignId: string,
+  ): Promise<EventFeedbackWithApplicant[]>;
 }
 
 const registrationSelect = {
@@ -202,7 +240,12 @@ export function createDrizzleEventsRepository(
   session: Queryable,
 ): EventsRepository {
   const orm = getDrizzle(session);
-  const { eventCampaigns, eventRegistrations, eventEvaluations } = schema;
+  const {
+    eventCampaigns,
+    eventRegistrations,
+    eventEvaluations,
+    eventFeedback,
+  } = schema;
 
   function buildRegistrationWhere(
     campaignId: string,
@@ -210,7 +253,13 @@ export function createDrizzleEventsRepository(
   ) {
     const clauses = [eq(eventRegistrations.campaignId, campaignId)];
     if (filters?.domain) {
-      clauses.push(eq(eventRegistrations.domain, filters.domain));
+      if ((EVENT_DOMAINS as readonly string[]).includes(filters.domain)) {
+        clauses.push(
+          eq(eventRegistrations.domain, filters.domain as EventDomain),
+        );
+      } else {
+        clauses.push(sql`false`);
+      }
     }
     if (filters?.yearOfStudy) {
       clauses.push(eq(eventRegistrations.yearOfStudy, filters.yearOfStudy));
@@ -618,6 +667,61 @@ export function createDrizzleEventsRepository(
         )
         .returning(registrationSelect);
       return row ? mapReg(row) : undefined;
+    },
+
+    async findFeedbackByRegistrationId(registrationId) {
+      const [row] = await orm
+        .select()
+        .from(eventFeedback)
+        .where(eq(eventFeedback.registrationId, registrationId))
+        .limit(1);
+      return row;
+    },
+
+    async upsertFeedback(input) {
+      const [row] = await orm
+        .insert(eventFeedback)
+        .values({
+          campaignId: input.campaignId,
+          registrationId: input.registrationId,
+          rating: input.rating,
+          comment: input.comment,
+        })
+        .onConflictDoUpdate({
+          target: eventFeedback.registrationId,
+          set: {
+            rating: input.rating,
+            comment: input.comment,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return row;
+    },
+
+    async listFeedbackForCampaign(campaignId) {
+      const rows = await orm
+        .select({
+          id: eventFeedback.id,
+          registrationId: eventFeedback.registrationId,
+          rating: eventFeedback.rating,
+          comment: eventFeedback.comment,
+          createdAt: eventFeedback.createdAt,
+          updatedAt: eventFeedback.updatedAt,
+          fullName: eventRegistrations.fullName,
+          rollNo: eventRegistrations.rollNo,
+          email: eventRegistrations.email,
+          domain: eventRegistrations.domain,
+          yearOfStudy: eventRegistrations.yearOfStudy,
+        })
+        .from(eventFeedback)
+        .innerJoin(
+          eventRegistrations,
+          eq(eventFeedback.registrationId, eventRegistrations.id),
+        )
+        .where(eq(eventFeedback.campaignId, campaignId))
+        .orderBy(desc(eventFeedback.updatedAt));
+      return rows;
     },
   };
 }

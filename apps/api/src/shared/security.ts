@@ -53,12 +53,13 @@ export async function rateLimit(
   key: string,
   limit: number,
   seconds: number,
+  message = "Too many requests; try again later",
 ): Promise<void> {
   const repo = isSecurityRepository(store)
     ? store
     : createDrizzleSecurityRepository(store);
   const count = await repo.incrementRateLimit(key, seconds);
   if (count > limit) {
-    throw tooManyRequests("Too many requests; try again later");
+    throw tooManyRequests(message);
   }
 }

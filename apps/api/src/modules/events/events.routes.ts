@@ -16,11 +16,13 @@ import {
   getApplicantEventState,
   getPublicEventConfig,
   getStaffRegistrationDetail,
+  listAdminEventFeedback,
   listLeadsNominations,
   listProctorQueue,
   listStaffRegistrations,
   lookupRegistrationByCode,
   sendMassNominationInvites,
+  submitApplicantFeedback,
   submitApplicantRegistration,
   submitProctorEvaluation,
   toggleNomination,
@@ -76,6 +78,17 @@ export function createApplicantEventsRoutes(
       verify,
     );
     return c.json(result, 201);
+  });
+
+  router.post("/:slug/feedback", async (c) => {
+    const applicant = await resolveApplicantFromRequest(store, c.req.raw);
+    const result = await submitApplicantFeedback(
+      store,
+      c.req.param("slug"),
+      applicant,
+      await c.req.json(),
+    );
+    return c.json(result);
   });
 
   return router;
@@ -193,6 +206,17 @@ export function createStaffEventsRoutes(store: StoreInput, auth: AuthAdapter) {
         c.get("actor"),
         c.req.param("slug"),
         await c.req.json(),
+      ),
+    ),
+  );
+
+  // Admin-only Website Experience Feedback
+  router.get("/:slug/feedback", async (c) =>
+    c.json(
+      await listAdminEventFeedback(
+        store,
+        c.get("actor"),
+        c.req.param("slug"),
       ),
     ),
   );

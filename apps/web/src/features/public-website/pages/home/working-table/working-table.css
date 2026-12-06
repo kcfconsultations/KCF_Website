@@ -87,7 +87,7 @@
   pointer-events: none;
 }
 
-/* Seven organically scattered desk objects in natural reading order */
+/* Five organically scattered desk objects in natural reading order */
 .wt-object {
   position: absolute;
   display: block;
@@ -102,15 +102,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Natural hand-dropped scatter across the cutting mat */
-.wt-object-0 { left: 2%; top: 6%; inline-size: 24%; --angle: -7.5deg; z-index: 1; }
-.wt-object-1 { left: 27.5%; top: 1.5%; inline-size: 22%; --angle: 4.5deg; z-index: 2; }
-.wt-object-2 { left: 50.5%; top: 3%; inline-size: 25%; --angle: -4deg; z-index: 2; }
-.wt-object-3 { right: 1.5%; top: 14.5%; inline-size: 21.5%; --angle: 9deg; z-index: 3; }
+/* Natural hand-dropped scatter across the cutting mat (3 upper, 2 lower) */
+.wt-object-0 { left: 3%; top: 5%; inline-size: 29%; --angle: -6deg; z-index: 1; }
+.wt-object-1 { left: 36.5%; top: 2%; inline-size: 27%; --angle: 3.5deg; z-index: 2; }
+.wt-object-2 { right: 3%; top: 7%; inline-size: 29%; --angle: -4.5deg; z-index: 2; }
 
-.wt-object-4 { left: 2%; top: 50.5%; inline-size: 26.5%; --angle: 5.5deg; z-index: 2; }
-.wt-object-5 { left: 30.5%; top: 43%; inline-size: 32%; --angle: -2.8deg; z-index: 3; }
-.wt-object-6 { right: 2.5%; top: 53.5%; inline-size: 26.5%; --angle: -6deg; z-index: 3; }
+.wt-object-3 { left: 11%; top: 47%; inline-size: 36%; --angle: 3deg; z-index: 3; }
+.wt-object-4 { right: 9%; top: 50%; inline-size: 32%; --angle: -4deg; z-index: 3; }
 
 .wt-object:hover {
   transform: translateY(-5px) rotate(0);
@@ -177,7 +175,11 @@
   margin: 4.5% 0;
 }
 
-/* 01 Marketing */
+/* 01 Marketing & Ops */
+.wt-sheet-marketing-ops > .wt-sheet-title {
+  font-size: 1.95cqw;
+}
+
 .wt-chart {
   inline-size: 100%;
   block-size: auto;
@@ -271,8 +273,8 @@
   color: var(--wt-accent);
 }
 
-/* 05 Tech */
-.wt-sheet-tech {
+/* 04 Tech & Creative */
+.wt-sheet-tech-creative {
   padding: 0 5% 5.5%;
 }
 
@@ -302,12 +304,12 @@
   padding: 1.5% 3%;
 }
 
-.wt-sheet-tech > .wt-sheet-title {
+.wt-sheet-tech-creative > .wt-sheet-title {
   background: var(--wt-accent);
   color: #f5eee2;
   padding: 3.5% 5.5%;
   margin: 0 -5.5% 5%;
-  font-size: 2.1cqw;
+  font-size: 1.95cqw;
   font-weight: 600;
   letter-spacing: -.02em;
   border-bottom: 0;

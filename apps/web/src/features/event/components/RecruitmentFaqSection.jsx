@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronDown, Minus, Phone, Plus } from "lucide-react";
 import {
   RECRUITMENT_FAQS,
@@ -8,9 +8,17 @@ import { useEventReveal } from "../hooks/useEventReveal.js";
 import TitleUnderline from "../../public-website/components/TitleUnderline.jsx";
 
 export default function RecruitmentFaqSection() {
-  const [openId, setOpenId] = useState(RECRUITMENT_FAQS[0].id);
+  const [openId, setOpenId] = useState(null);
   const [openPocId, setOpenPocId] = useState(null);
   const [sectionRef, isRevealed] = useEventReveal({ threshold: 0.08 });
+
+  useEffect(() => {
+    function handleOpenPoc(e) {
+      setOpenPocId(e.detail?.pocId || RECRUITMENT_POCS[0]?.id || null);
+    }
+    window.addEventListener("kcf-open-poc", handleOpenPoc);
+    return () => window.removeEventListener("kcf-open-poc", handleOpenPoc);
+  }, []);
 
   return (
     <section
@@ -38,10 +46,6 @@ export default function RecruitmentFaqSection() {
             </h2>
 
             <TitleUnderline className="mt-4" />
-
-            <p className="mt-4 text-[15px] leading-relaxed text-[#777777]">
-              Clear answers before you submit your application.
-            </p>
 
             <div
               data-part="event-poc-card"
@@ -101,10 +105,7 @@ export default function RecruitmentFaqSection() {
                         }`}
                       >
                         <div className="overflow-hidden">
-                          <div className="mb-3 space-y-1.5 rounded-xl border border-white/[0.07] bg-[#161616] px-3.5 py-2.5 text-xs">
-                            <span className="block font-medium text-[#D4D4D4]">
-                              {poc.role}
-                            </span>
+                          <div className="mb-3 rounded-xl border border-white/[0.07] bg-[#161616] px-3.5 py-2.5 text-xs">
                             <a
                               href={`tel:${poc.phone}`}
                               tabIndex={isPocOpen ? 0 : -1}

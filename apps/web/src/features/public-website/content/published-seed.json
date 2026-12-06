@@ -24,24 +24,19 @@
         }
       ],
       "shortName": "KCF",
-      "privacyUrl": "https://kcfkiit.in/privacy",
+      "privacyUrl": "",
       "eventCta": {
-        "enabled": true,
-        "label": "Join The Event",
-        "url": ""
+        "enabled": false,
+        "label": "Join The Crew",
+        "url": "https://kcfkiit.in/event"
       },
       "footerDescription": "Katalyst Consulting Forum is a premier student-led strategy collective dedicated to analytical problem solving, corporate consulting advisory, and competitive case excellence.",
-      "footerTag": "Katalyst Consulting Forum. Ideas into action.",
+      "footerTag": "Katalyst Consulting Forum — Ideas into action.",
       "footerContacts": [
         {
           "label": "Email",
           "text": "kcf.consultations@gmail.com",
           "url": ""
-        },
-        {
-          "label": "Contact",
-          "text": "Direct contact",
-          "url": "/connect"
         }
       ],
       "introMessages": [
@@ -94,7 +89,7 @@
       "schemaType": "CollectionPage",
       "enabled": true
     },
-    "order": 1,
+    "order": 2,
     "enabled": true
   },
   {
@@ -110,7 +105,7 @@
       "schemaType": "ContactPage",
       "enabled": true
     },
-    "order": 2,
+    "order": 3,
     "enabled": true
   },
   {

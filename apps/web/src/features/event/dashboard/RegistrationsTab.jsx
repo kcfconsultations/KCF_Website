@@ -15,9 +15,9 @@ import {
   DashboardRefreshButton,
   DashboardSearchInput,
   DeleteIconButton,
-  FeedbackBanner,
   MarkPresentButton,
 } from "./DashboardControls.jsx";
+import { showEventToast } from "./event-toast.js";
 import {
   DOMAIN_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
@@ -35,7 +35,6 @@ export default function RegistrationsTab({ isOffice = false }) {
   const [refreshTick, setRefreshTick] = useState(0);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [busyId, setBusyId] = useState("");
@@ -64,12 +63,15 @@ export default function RegistrationsTab({ isOffice = false }) {
       .then((res) => {
         if (!active || seq !== reqSeqRef.current) return;
         setData(res);
-        setError("");
         setLoading(false);
       })
       .catch((err) => {
         if (!active || seq !== reqSeqRef.current) return;
-        setError(err?.message || "Failed to load registrations");
+        showEventToast({
+          type: "error",
+          title: "Load failed",
+          message: err?.message || "Failed to load registrations",
+        });
         setLoading(false);
       });
 
@@ -80,7 +82,6 @@ export default function RegistrationsTab({ isOffice = false }) {
 
   function triggerRefresh() {
     setLoading(true);
-    setError("");
     setRefreshTick((t) => t + 1);
   }
 
@@ -89,7 +90,11 @@ export default function RegistrationsTab({ isOffice = false }) {
       const detail = await fetchRegistrationDetail(id);
       setSelectedDetail(detail);
     } catch (err) {
-      setError(err?.message || "Could not load student details");
+      showEventToast({
+        type: "error",
+        title: "Load failed",
+        message: err?.message || "Could not load student details",
+      });
     }
   }
 
@@ -97,10 +102,19 @@ export default function RegistrationsTab({ isOffice = false }) {
     e.stopPropagation();
     setBusyId(id);
     try {
-      await checkInRegistration(id);
+      const updated = await checkInRegistration(id);
+      showEventToast({
+        type: "success",
+        title: "Checked in",
+        message: `${updated.fullName} marked present.`,
+      });
       triggerRefresh();
     } catch (err) {
-      setError(err?.message || "Could not mark present");
+      showEventToast({
+        type: "error",
+        title: "Check-in failed",
+        message: err?.message || "Could not mark present",
+      });
     } finally {
       setBusyId("");
     }
@@ -111,6 +125,11 @@ export default function RegistrationsTab({ isOffice = false }) {
     if (selectedDetail?.registration?.id === reg.id) {
       setSelectedDetail(null);
     }
+    showEventToast({
+      type: "success",
+      title: "Registration deleted",
+      message: `${reg.fullName} (${reg.rollNo})`,
+    });
     triggerRefresh();
   }
 
@@ -139,7 +158,7 @@ export default function RegistrationsTab({ isOffice = false }) {
             </span>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/[0.08] pt-3 text-[11px] text-[#94a3b8]">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.08] pt-3 text-[11px] text-[#94a3b8]">
             <span>
               Evaluated:{" "}
               <strong className="font-semibold tabular-nums text-[#F0EDE5]">
@@ -147,9 +166,6 @@ export default function RegistrationsTab({ isOffice = false }) {
                   (counts.byStatus?.nominated || 0) +
                   (counts.byStatus?.invited || 0)}
               </strong>
-            </span>
-            <span className="text-white/15" aria-hidden="true">
-              •
             </span>
             <span>
               Nominated:{" "}
@@ -182,7 +198,7 @@ export default function RegistrationsTab({ isOffice = false }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {EVENT_DOMAINS.map((domain) => {
               const count = counts.byDomain[domain] || 0;
               const active = filters.domain === domain;
@@ -274,12 +290,10 @@ export default function RegistrationsTab({ isOffice = false }) {
             className="ev-btn-primary inline-flex h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Export Sheet</span>
+            <span>Export</span>
           </a>
         </div>
       </div>
-
-      <FeedbackBanner type="error" message={error} />
 
       {/* Live Registrations Table */}
       <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[var(--ev-dash-surface)]">

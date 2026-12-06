@@ -134,8 +134,7 @@ export default function AdminApp() {
           mainId="admin-main"
           eyebrow="KCF ADMINISTRATION"
           title="Administrator sign in"
-          description="Sign in with an invited Google account to manage content, media, inquiries, and publication history."
-          securityNote="Protected with invited Google accounts and active sessions."
+          description="Welcome back. Sign in to manage the KCF workspace."
           busy={workspace.busy}
           loginToken={workspace.loginToken}
           onToken={workspace.setLoginToken}

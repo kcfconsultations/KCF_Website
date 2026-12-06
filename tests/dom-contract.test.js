@@ -344,8 +344,9 @@ test("isolated event microsite renders recruitment and dashboard routes without 
   );
   assert.equal((eventMarkup.match(/<main\b/g) || []).length, 1);
   assert.equal((eventMarkup.match(/<h1\b/g) || []).length, 1);
-  assert.equal((eventMarkup.match(/data-role-id="/g) || []).length, 7);
-  assert.match(eventMarkup, /Marketing/);
+  assert.equal((eventMarkup.match(/data-role-id="/g) || []).length, 5);
+  assert.match(eventMarkup, /Marketing &amp; Ops/);
+  assert.match(eventMarkup, /Tech &amp; Creative/);
   assert.match(eventMarkup, /Event Management/);
   assert.match(eventMarkup, /data-component="event-faq"/);
   assert.equal((eventMarkup.match(/data-faq-id="/g) || []).length, 10);

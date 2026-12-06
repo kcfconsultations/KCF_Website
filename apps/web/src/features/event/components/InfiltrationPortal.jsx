@@ -1,10 +1,9 @@
-import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import React, { useEffect, useId, useRef } from "react";
+import heistMaskImg from "../assets/heist-mask.jpg";
 
 const PORTAL_WORD = "INFILTRACI\u00D3N";
-const TARGET_CHAR_INDEX = 7; // "A" in INFILTRACIÓN
+const MOBILE_PORTAL_LINES = ["INFIL", "TRACI\u00D3N"];
+const TARGET_CHAR_INDEX = 7; // "A" in INFILTRACIÓN (3rd char of "TRACIÓN")
 const PORTAL_COVER_COLOR = "#242424";
 const PORTAL_FONT_FAMILY = '"Archivo Black", "Arial Black", Impact, sans-serif';
 const SAMPLE_SIZE = 240;
@@ -79,8 +78,10 @@ function measureDeepestGlyphPoint() {
 }
 
 /**
- * Scroll-driven SVG mask portal that zooms through the "A" in INFILTRACIÓN
- * to reveal the recruitment hero beneath it.
+ * Scroll-locked SVG mask portal that zooms through the "A" in INFILTRACIÓN
+ * while keeping the page behind it stationary at scrollY = 0 (no scrollbar jump).
+ * On mobile (< 768px), renders a 2-line poster stack (INFIL / TRACIÓN) over
+ * a Dalí mask backdrop that crossfades into the Hero as the "A" opens.
  */
 export default function InfiltrationPortal({
   portalActive,
@@ -90,32 +91,19 @@ export default function InfiltrationPortal({
   children,
 }) {
   const maskId = useId();
-  const trackRef = useRef(null);
-  const stageRef = useRef(null);
   const siteRef = useRef(null);
-  const spacerRef = useRef(null);
   const overlayRef = useRef(null);
+  const backdropRef = useRef(null);
   const svgRef = useRef(null);
   const maskBgRef = useRef(null);
   const coverRef = useRef(null);
   const textRef = useRef(null);
+  const line0Ref = useRef(null);
+  const line1Ref = useRef(null);
   const transformGroupRef = useRef(null);
   const hintRef = useRef(null);
-  const progressRef = useRef(portalActive ? 0 : 1);
   const hasResetScrollRef = useRef(false);
   const completedRef = useRef(!portalActive);
-  const pendingScrollAdjustRef = useRef(null);
-
-  useIsomorphicLayoutEffect(() => {
-    if (!portalActive && pendingScrollAdjustRef.current) {
-      const { scrollY, spacerHeight } = pendingScrollAdjustRef.current;
-      pendingScrollAdjustRef.current = null;
-      window.scrollTo({
-        top: Math.max(0, scrollY - spacerHeight),
-        behavior: "instant",
-      });
-    }
-  }, [portalActive]);
 
   useEffect(() => {
     if (!hasResetScrollRef.current) {
@@ -128,7 +116,6 @@ export default function InfiltrationPortal({
     const site = siteRef.current;
 
     if (!portalActive) {
-      progressRef.current = 1;
       if (site) {
         site.style.removeProperty("transform");
         site.style.removeProperty("will-change");
@@ -137,24 +124,47 @@ export default function InfiltrationPortal({
       return undefined;
     }
 
-    const track = trackRef.current;
-    const stage = stageRef.current;
     const overlay = overlayRef.current;
+    const backdrop = backdropRef.current;
     const svg = svgRef.current;
     const maskBg = maskBgRef.current;
     const cover = coverRef.current;
     const tx = textRef.current;
+    const l0 = line0Ref.current;
+    const l1 = line1Ref.current;
     const tg = transformGroupRef.current;
     const hint = hintRef.current;
 
-    if (!track || !stage || !site || !overlay || !svg || !maskBg || !cover || !tx || !tg || !hint) {
+    if (
+      !site ||
+      !overlay ||
+      !svg ||
+      !maskBg ||
+      !cover ||
+      !tx ||
+      !l0 ||
+      !l1 ||
+      !tg ||
+      !hint
+    ) {
       return undefined;
     }
+
+    // Lock page scroll at the top while the portal curtain is active
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    const prevOverscroll = html.style.overscrollBehavior;
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
 
     let width = 0;
     let height = 0;
     let target = { x: 0, y: 0 };
     let maxScale = 1;
+    let virtualScroll = 0;
     let cur = 0;
     let goal = 0;
     let ready = false;
@@ -162,6 +172,11 @@ export default function InfiltrationPortal({
     let disposed = false;
     let cachedFontKey = null;
     let cachedUnitPoint = null;
+    let lastTouchY = null;
+
+    function getPortalDistance() {
+      return width < 768 ? 900 : 1400;
+    }
 
     function getUnitPoint() {
       const fontLoaded =
@@ -178,7 +193,6 @@ export default function InfiltrationPortal({
 
     function draw(p) {
       if (!ready) return;
-      progressRef.current = p;
 
       const s = Math.exp(Math.log(Math.max(maxScale, 1.01)) * p);
       const ax = target.x + (width / 2 - target.x) * p;
@@ -190,6 +204,12 @@ export default function InfiltrationPortal({
 
       const portalDone = p > 0.995;
       overlay.style.visibility = portalDone ? "hidden" : "visible";
+      if (backdrop) {
+        // Crossfade the mobile Dalí mask backdrop out as the "A" zooms into the Hero
+        const backdropOpacity =
+          p <= 0.3 ? 1 : Math.max(0, 1 - (p - 0.3) / 0.42);
+        backdrop.style.opacity = String(backdropOpacity);
+      }
       site.style.transform = portalDone
         ? "none"
         : `scale(${1.18 - 0.18 * Math.min(1, p * 1.15)})`;
@@ -199,10 +219,6 @@ export default function InfiltrationPortal({
 
       if (portalDone && !completedRef.current) {
         completedRef.current = true;
-        pendingScrollAdjustRef.current = {
-          scrollY: window.scrollY,
-          spacerHeight: spacerRef.current?.offsetHeight || 0,
-        };
         onPortalComplete?.();
       }
     }
@@ -212,82 +228,183 @@ export default function InfiltrationPortal({
       height = overlay.clientHeight || window.innerHeight;
       if (width <= 0 || height <= 0) return;
 
+      const bleed = 180;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      maskBg.setAttribute("width", String(width));
-      maskBg.setAttribute("height", String(height));
-      cover.setAttribute("width", String(width));
-      cover.setAttribute("height", String(height));
+      maskBg.setAttribute("x", String(-bleed));
+      maskBg.setAttribute("y", String(-bleed));
+      maskBg.setAttribute("width", String(width + bleed * 2));
+      maskBg.setAttribute("height", String(height + bleed * 2));
+      cover.setAttribute("x", String(-bleed));
+      cover.setAttribute("y", String(-bleed));
+      cover.setAttribute("width", String(width + bleed * 2));
+      cover.setAttribute("height", String(height + bleed * 2));
 
-      tx.setAttribute("font-size", "100");
-      tx.setAttribute("x", "0");
-      tx.setAttribute("y", "0");
-      const baseBox = tx.getBBox();
-      const fs = 100 * (0.9 * width) / Math.max(baseBox.width, 1);
-      const y = height / 2 + fs * 0.35;
-
-      tx.setAttribute("font-size", String(fs));
-      tx.setAttribute("x", "0");
-      tx.setAttribute("y", String(y));
-      const measuredBox = tx.getBBox();
-      tx.setAttribute("x", String((width - measuredBox.width) / 2 - measuredBox.x));
-
+      const isMobile = width < 768;
       const unit = getUnitPoint();
+      let fs = 100;
+      let targetBaselineY = height / 2;
+
+      if (isMobile) {
+        // 2-line stacked poster typography: INFIL / TRACIÓN
+        l0.textContent = MOBILE_PORTAL_LINES[0];
+        l1.textContent = MOBILE_PORTAL_LINES[1];
+
+        tx.setAttribute("text-anchor", "middle");
+        tx.setAttribute("font-size", "100");
+        tx.removeAttribute("x");
+        tx.removeAttribute("y");
+
+        l0.setAttribute("x", "0");
+        l0.setAttribute("y", "0");
+        l1.setAttribute("x", "0");
+        l1.setAttribute("y", "92");
+
+        const baseBox = tx.getBBox();
+        const fsByWidth = (100 * (0.88 * width)) / Math.max(baseBox.width, 1);
+        const fsByHeight =
+          (100 * (0.42 * height)) / Math.max(baseBox.height, 1);
+        fs = Math.min(fsByWidth, fsByHeight);
+
+        const lineStep = fs * 0.92;
+        const centerX = width / 2;
+        tx.setAttribute("font-size", String(fs));
+        l0.setAttribute("x", String(centerX));
+        l0.setAttribute("y", "0");
+        l1.setAttribute("x", String(centerX));
+        l1.setAttribute("y", String(lineStep));
+
+        const measuredBox = tx.getBBox();
+        const desiredCenterY = height * 0.44;
+        const offsetY =
+          desiredCenterY - (measuredBox.y + measuredBox.height / 2);
+
+        l0.setAttribute("y", String(offsetY));
+        l1.setAttribute("y", String(offsetY + lineStep));
+        targetBaselineY = offsetY + lineStep;
+      } else {
+        // Desktop: classic single-line INFILTRACIÓN
+        l0.textContent = PORTAL_WORD;
+        l1.textContent = "";
+
+        tx.setAttribute("text-anchor", "start");
+        tx.setAttribute("font-size", "100");
+        l0.setAttribute("x", "0");
+        l0.setAttribute("y", "0");
+        l1.setAttribute("x", "0");
+        l1.setAttribute("y", "0");
+
+        const baseBox = tx.getBBox();
+        fs = (100 * (0.9 * width)) / Math.max(baseBox.width, 1);
+        targetBaselineY = height / 2 + fs * 0.35;
+
+        tx.setAttribute("font-size", String(fs));
+        l0.setAttribute("x", "0");
+        l0.setAttribute("y", String(targetBaselineY));
+        const measuredBox = tx.getBBox();
+        l0.setAttribute(
+          "x",
+          String((width - measuredBox.width) / 2 - measuredBox.x),
+        );
+      }
+
       const k = fs / SAMPLE_FONT_PX;
       const charCount =
         typeof tx.getNumberOfChars === "function" ? tx.getNumberOfChars() : 0;
       const ext =
         charCount > TARGET_CHAR_INDEX && typeof tx.getExtentOfChar === "function"
           ? tx.getExtentOfChar(TARGET_CHAR_INDEX)
-          : {
-              x:
-                (width - measuredBox.width) / 2 +
-                measuredBox.width * (TARGET_CHAR_INDEX / PORTAL_WORD.length),
-            };
+          : { x: width / 2 };
 
-      target = { x: ext.x + unit.dx * k, y: y + unit.dy * k };
-      maxScale = ((Math.hypot(width, height) / 2) / Math.max(unit.r * k, 1)) * 1.08;
+      target = { x: ext.x + unit.dx * k, y: targetBaselineY + unit.dy * k };
+      maxScale =
+        (Math.hypot(width, height) / 2 / Math.max(unit.r * k, 1)) * 1.08;
       ready = true;
       draw(cur);
-    }
-
-    function readScroll() {
-      const scrolled = -track.getBoundingClientRect().top;
-      const max = Math.max(1, track.offsetHeight - stage.offsetHeight);
-      goal = Math.min(1, Math.max(0, scrolled / max));
-      if (scrolled >= max + stage.offsetHeight) {
-        cur = 1;
-      }
     }
 
     function tick() {
       rafId = 0;
       if (disposed) return;
 
-      cur += (goal - cur) * 0.12;
-      if (Math.abs(goal - cur) < 0.0002) {
+      cur += (goal - cur) * 0.14;
+      if (Math.abs(goal - cur) < 0.0005) {
         cur = goal;
       }
       draw(cur);
 
-      if (Math.abs(goal - cur) >= 0.0002) {
+      if (Math.abs(goal - cur) >= 0.0005 && !completedRef.current) {
         rafId = requestAnimationFrame(tick);
       }
     }
 
     function scheduleTick() {
-      if (!rafId && !disposed) {
+      if (!rafId && !disposed && !completedRef.current) {
         rafId = requestAnimationFrame(tick);
       }
     }
 
-    function onScroll() {
-      readScroll();
+    function advanceVirtualScroll(deltaPx) {
+      if (completedRef.current) return;
+      const distance = getPortalDistance();
+      virtualScroll = Math.min(distance, Math.max(0, virtualScroll + deltaPx));
+      goal = virtualScroll / distance;
       scheduleTick();
+    }
+
+    function onWheel(e) {
+      if (completedRef.current) return;
+      e.preventDefault();
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 32;
+      else if (e.deltaMode === 2) dy *= window.innerHeight;
+      advanceVirtualScroll(dy);
+    }
+
+    function onTouchStart(e) {
+      if (completedRef.current || e.touches.length === 0) return;
+      lastTouchY = e.touches[0].clientY;
+    }
+
+    function onTouchMove(e) {
+      if (completedRef.current || e.touches.length === 0) return;
+      e.preventDefault();
+      const yNow = e.touches[0].clientY;
+      if (lastTouchY !== null) {
+        const delta = (lastTouchY - yNow) * 1.6;
+        advanceVirtualScroll(delta);
+      }
+      lastTouchY = yNow;
+    }
+
+    function onTouchEnd() {
+      lastTouchY = null;
+    }
+
+    function onKeyDown(e) {
+      if (completedRef.current) return;
+      if (e.key === "ArrowDown" || e.key === " ") {
+        e.preventDefault();
+        advanceVirtualScroll(240);
+      } else if (e.key === "PageDown") {
+        e.preventDefault();
+        advanceVirtualScroll(480);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        advanceVirtualScroll(-240);
+      } else if (e.key === "PageUp") {
+        e.preventDefault();
+        advanceVirtualScroll(-480);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        advanceVirtualScroll(getPortalDistance());
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        advanceVirtualScroll(-getPortalDistance());
+      }
     }
 
     function onResize() {
       layout();
-      readScroll();
       scheduleTick();
     }
 
@@ -295,17 +412,19 @@ export default function InfiltrationPortal({
       if (disposed) return;
       cachedFontKey = null;
       layout();
-      readScroll();
       draw(cur);
     }
 
     layout();
-    readScroll();
-    cur = goal;
-    draw(cur);
+    draw(0);
 
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
 
     let resizeObserver = null;
     if (typeof ResizeObserver === "function") {
@@ -318,18 +437,27 @@ export default function InfiltrationPortal({
       fontSet.addEventListener("loadingdone", onFontsReady);
     }
     if (fontSet?.load) {
-      fontSet.load('100px "Archivo Black"', PORTAL_WORD).then(onFontsReady, onFontsReady);
+      fontSet
+        .load('100px "Archivo Black"', PORTAL_WORD)
+        .then(onFontsReady, onFontsReady);
     }
 
     return () => {
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
       resizeObserver?.disconnect();
       if (fontSet?.removeEventListener) {
         fontSet.removeEventListener("loadingdone", onFontsReady);
       }
+      html.style.overflow = prevOverflow;
+      html.style.overscrollBehavior = prevOverscroll;
       site.style.removeProperty("transform");
       site.style.removeProperty("will-change");
       onPortalProgress?.(null);
@@ -339,21 +467,16 @@ export default function InfiltrationPortal({
   function handleSiteFocusCapture() {
     if (!portalActive || completedRef.current) return;
     completedRef.current = true;
-    pendingScrollAdjustRef.current = {
-      scrollY: window.scrollY,
-      spacerHeight: spacerRef.current?.offsetHeight || 0,
-    };
     onPortalComplete?.();
   }
 
   return (
     <div
-      ref={trackRef}
       data-component="event-portal-track"
       data-portal-mode={portalActive ? "portal" : "static"}
       className="ev-portal-track"
     >
-      <div ref={stageRef} className="ev-portal-stage">
+      <div className="ev-portal-stage">
         <div
           ref={siteRef}
           className="ev-portal-site"
@@ -364,6 +487,16 @@ export default function InfiltrationPortal({
 
         {portalActive && (
           <div ref={overlayRef} className="ev-portal-overlay" aria-hidden="true">
+            {/* Mobile-only Dalí mask backdrop behind the stacked cutout letters */}
+            <div ref={backdropRef} className="ev-portal-mobile-backdrop">
+              <img
+                src={heistMaskImg}
+                alt=""
+                draggable={false}
+                className="ev-portal-mobile-mask"
+              />
+            </div>
+
             <svg
               ref={svgRef}
               className="ev-portal-svg"
@@ -385,7 +518,8 @@ export default function InfiltrationPortal({
                       fill="#000"
                       fontFamily={PORTAL_FONT_FAMILY}
                     >
-                      {PORTAL_WORD}
+                      <tspan ref={line0Ref}>{PORTAL_WORD}</tspan>
+                      <tspan ref={line1Ref} />
                     </text>
                   </g>
                 </mask>
@@ -407,9 +541,6 @@ export default function InfiltrationPortal({
           </div>
         )}
       </div>
-      {portalActive && (
-        <div ref={spacerRef} className="ev-portal-spacer" aria-hidden="true" />
-      )}
     </div>
   );
 }

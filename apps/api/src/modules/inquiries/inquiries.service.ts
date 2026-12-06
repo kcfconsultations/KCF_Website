@@ -31,7 +31,13 @@ export async function submitPublicInquiry(
   const uow = resolveUnitOfWork(store);
   const input = inquiryInput.parse(rawInput);
   const ipHash = hashIp(ip);
-  await rateLimit(uow.security, `inquiry:${ipHash}`, 5, 3600);
+  await rateLimit(
+    uow.security,
+    `inquiry:${ipHash}`,
+    5,
+    3600,
+    "Too many inquiries submitted from your network. Please try again in an hour.",
+  );
   if (input.website) {
     throw unprocessable("Submission rejected");
   }

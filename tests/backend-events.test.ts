@@ -132,7 +132,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Ananya Mohanty",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: { branch: "CSE", expectations: "Build cool stuff" },
       turnstileToken: "ok",
       requestId: randomUUID(),
@@ -185,7 +185,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       rollNo: "99999999",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: { branch: "CSE", expectations: "Should reject rollNo field" },
       turnstileToken: "ok",
       requestId: randomUUID(),
@@ -200,7 +200,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Ananya Mohanty",
       email: "other9999@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: { branch: "CSE", expectations: "Spoofed email" },
       turnstileToken: "ok",
       requestId: randomUUID(),
@@ -215,7 +215,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "<script>alert(1)</script>",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: { expectations: "Build cool stuff" },
       turnstileToken: "ok",
       requestId: randomUUID(),
@@ -230,7 +230,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Rohan Das",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: {
         branch: "CSE",
         expectations: "Want to build KCF tools",
@@ -251,7 +251,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "  Ananya Mohanty  ",
       email: "  23051234@KIIT.AC.IN ",
       yearOfStudy: "2nd Year",
-      domain: "tech",
+      domain: "tech-creative",
       extraFields: {
         branch: "CSE",
         experience: "Built React apps",
@@ -265,7 +265,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
 
   assert.equal(regRes.body.rollNo, "23051234");
   assert.equal(regRes.body.email, "23051234@kiit.ac.in");
-  assert.equal(regRes.body.domain, "Tech");
+  assert.equal(regRes.body.domain, "Tech & Creative");
   assert.match(regRes.body.shortCode, /^KCF-26-[A-Z0-9]{4}$/);
   assert.match(regRes.body.qrToken, /^kcf:ev:[A-Za-z0-9_-]+$/);
 
@@ -287,7 +287,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Ananya Mohanty",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Tech",
+      domain: "Tech & Creative",
       extraFields: { branch: "CSE", expectations: "Same request" },
       turnstileToken: "ok",
       requestId: reqId,
@@ -304,7 +304,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Duplicate Student",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Marketing",
+      domain: "Marketing & Ops",
       extraFields: { branch: "CSE", expectations: "Trying to register twice" },
       turnstileToken: "ok",
       requestId: randomUUID(),
@@ -374,7 +374,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       rollNo: "23059999",
       email: "kabir@kiit.ac.in",
       yearOfStudy: "1st Year",
-      domain: "Marketing",
+      domain: "Marketing & Ops",
       extraFields: { branch: "ECE", expectations: "Excited to lead campus campaigns" },
       markPresent: true,
       requestId: randomUUID(),
@@ -624,7 +624,7 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
       fullName: "Ananya Mohanty",
       email: "23051234@kiit.ac.in",
       yearOfStudy: "2nd Year",
-      domain: "Marketing",
+      domain: "Marketing & Ops",
       extraFields: {
         branch: "CSE",
         expectations: "Re-registered after POC reset",
@@ -635,5 +635,5 @@ test("Step 1–3 end-to-end: hardened registration, QR pass & CID email, attenda
     .expect(201);
   assert.notEqual(reregRes.body.registrationId, regRes.body.registrationId);
   assert.equal(reregRes.body.rollNo, "23051234");
-  assert.equal(reregRes.body.domain, "Marketing");
+  assert.equal(reregRes.body.domain, "Marketing & Ops");
 });

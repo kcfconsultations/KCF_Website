@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Camera, Download, Trash2, UserPlus } from "lucide-react";
 import {
+  containsDisallowedMarkup,
   DEFAULT_EVENT_EXTRA_FIELDS,
   EVENT_DOMAINS,
+  EVENT_FIELD_LIMITS,
   EVENT_YEARS_OF_STUDY,
+  isKiitEmail,
+  isValidRollNo,
+  KIIT_EMAIL_DOMAIN,
+  validateDriveUrl,
 } from "@kcf/contracts";
 import {
   checkInRegistration,
@@ -22,9 +28,9 @@ import {
   DashboardRefreshButton,
   DashboardSearchInput,
   DeleteIconButton,
-  FeedbackBanner,
   MarkPresentButton,
 } from "./DashboardControls.jsx";
+import { showEventToast } from "./event-toast.js";
 
 export default function AttendanceTab({
   formSchema = DEFAULT_EVENT_EXTRA_FIELDS,
@@ -32,14 +38,11 @@ export default function AttendanceTab({
 }) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [found, setFound] = useState(null);
-  const [lookupError, setLookupError] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
-  const [checkInMessage, setCheckInMessage] = useState("");
 
   // Live Walk-In Registration state
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [walkInSubmitting, setWalkInSubmitting] = useState(false);
-  const [walkInError, setWalkInError] = useState("");
   const [walkInReceipt, setWalkInReceipt] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -48,7 +51,6 @@ export default function AttendanceTab({
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [pendingItems, setPendingItems] = useState([]);
   const [pendingLoading, setPendingLoading] = useState(true);
-  const [pendingError, setPendingError] = useState("");
   const [rowBusyId, setRowBusyId] = useState("");
   const [refreshTick, setRefreshTick] = useState(0);
   const reqSeqRef = useRef(0);
@@ -68,12 +70,15 @@ export default function AttendanceTab({
           ? res.items.filter((item) => item.status === "registered")
           : [];
         setPendingItems(rows);
-        setPendingError("");
         setPendingLoading(false);
       })
       .catch((err) => {
         if (!active || seq !== reqSeqRef.current) return;
-        setPendingError(err?.message || "Could not load pending check-ins");
+        showEventToast({
+          type: "error",
+          title: "Load failed",
+          message: err?.message || "Could not load pending check-ins",
+        });
         setPendingLoading(false);
       });
     return () => {
@@ -99,38 +104,47 @@ export default function AttendanceTab({
     if (found?.id === reg.id) setFound(null);
     if (walkInReceipt?.id === reg.id) setWalkInReceipt(null);
     setPendingItems((prev) => prev.filter((item) => item.id !== reg.id));
-    setCheckInMessage(
-      `Deleted registration for ${reg.fullName} (${reg.rollNo}).`,
-    );
+    showEventToast({
+      type: "success",
+      title: "Registration deleted",
+      message: `${reg.fullName} (${reg.rollNo})`,
+    });
   }
 
   async function runLookup(code) {
     const cleaned = code.trim();
     if (!cleaned) return;
-    setLookupError("");
-    setCheckInMessage("");
     try {
       const res = await lookupRegistrationByCode(cleaned);
       setFound(res.registration);
     } catch (err) {
       setFound(null);
-      setLookupError(err?.message || "Student not found");
+      showEventToast({
+        type: "error",
+        title: "Lookup failed",
+        message: err?.message || "Student not found",
+      });
     }
   }
 
   async function handleMarkPresent() {
     if (!found) return;
     setCheckingIn(true);
-    setLookupError("");
     try {
       const updated = await checkInRegistration(found.id);
       setFound(updated);
       setPendingItems((prev) => prev.filter((item) => item.id !== updated.id));
-      setCheckInMessage(
-        `${updated.fullName} marked present and moved to "Being Evaluated" queue.`,
-      );
+      showEventToast({
+        type: "success",
+        title: "Checked in",
+        message: `${updated.fullName} moved to proctor queue.`,
+      });
     } catch (err) {
-      setLookupError(err?.message || "Failed to mark present");
+      showEventToast({
+        type: "error",
+        title: "Check-in failed",
+        message: err?.message || "Failed to mark present",
+      });
     } finally {
       setCheckingIn(false);
     }
@@ -138,16 +152,21 @@ export default function AttendanceTab({
 
   async function handleRowMarkPresent(reg) {
     setRowBusyId(reg.id);
-    setPendingError("");
     try {
       const updated = await checkInRegistration(reg.id);
       setPendingItems((prev) => prev.filter((item) => item.id !== updated.id));
       if (found?.id === updated.id) setFound(updated);
-      setCheckInMessage(
-        `${updated.fullName} marked present and moved to "Being Evaluated" queue.`,
-      );
+      showEventToast({
+        type: "success",
+        title: "Checked in",
+        message: `${updated.fullName} moved to proctor queue.`,
+      });
     } catch (err) {
-      setPendingError(err?.message || "Failed to mark present");
+      showEventToast({
+        type: "error",
+        title: "Check-in failed",
+        message: err?.message || "Failed to mark present",
+      });
     } finally {
       setRowBusyId("");
     }
@@ -155,19 +174,84 @@ export default function AttendanceTab({
 
   async function handleWalkInSubmit(e) {
     e.preventDefault();
-    setWalkInError("");
     const fd = new FormData(e.currentTarget);
+    const fullName = String(fd.get("fullName") || "").trim();
+    const rollNo = String(fd.get("rollNo") || "").trim();
+    const email = String(fd.get("email") || "").trim();
+
+    if (
+      fullName.length < EVENT_FIELD_LIMITS.fullNameMin ||
+      fullName.length > EVENT_FIELD_LIMITS.fullNameMax ||
+      containsDisallowedMarkup(fullName)
+    ) {
+      showEventToast({
+        type: "error",
+        title: "Invalid name",
+        message: `Enter a plain-text full name (${EVENT_FIELD_LIMITS.fullNameMin}–${EVENT_FIELD_LIMITS.fullNameMax} characters).`,
+      });
+      return;
+    }
+    if (!isValidRollNo(rollNo)) {
+      showEventToast({
+        type: "error",
+        title: "Invalid roll number",
+        message: `Roll number must be ${EVENT_FIELD_LIMITS.rollNoMin} to ${EVENT_FIELD_LIMITS.rollNoMax} digits.`,
+      });
+      return;
+    }
+    if (email.length > EVENT_FIELD_LIMITS.emailMax || !isKiitEmail(email)) {
+      showEventToast({
+        type: "error",
+        title: "Invalid email",
+        message: `Only @${KIIT_EMAIL_DOMAIN} email addresses (up to ${EVENT_FIELD_LIMITS.emailMax} characters) are allowed.`,
+      });
+      return;
+    }
+
     const extraFields = {};
     for (const f of formSchema) {
-      extraFields[f.key] = String(fd.get(`walkin_${f.key}`) || "").trim();
+      const val = String(fd.get(`walkin_${f.key}`) || "").trim();
+      if (f.required && !val) {
+        showEventToast({
+          type: "error",
+          title: "Missing field",
+          message: `${f.label} is required.`,
+        });
+        return;
+      }
+      if (val && val.length > f.maxLength) {
+        showEventToast({
+          type: "error",
+          title: "Text too long",
+          message: `${f.label} must be at most ${f.maxLength} characters.`,
+        });
+        return;
+      }
+      if (val && containsDisallowedMarkup(val)) {
+        showEventToast({
+          type: "error",
+          title: "Invalid input",
+          message: `${f.label} must be plain text without HTML or unsafe links.`,
+        });
+        return;
+      }
+      if (f.type === "drive_url" && val && validateDriveUrl(val) === null) {
+        showEventToast({
+          type: "error",
+          title: "Invalid Drive link",
+          message: `${f.label} must be a valid https://drive.google.com or https://docs.google.com link.`,
+        });
+        return;
+      }
+      extraFields[f.key] = val;
     }
 
     setWalkInSubmitting(true);
     try {
       const created = await createWalkInRegistration({
-        fullName: String(fd.get("fullName") || ""),
-        rollNo: String(fd.get("rollNo") || ""),
-        email: String(fd.get("email") || ""),
+        fullName,
+        rollNo,
+        email,
         yearOfStudy: String(fd.get("yearOfStudy") || ""),
         domain: String(fd.get("domain") || ""),
         extraFields,
@@ -177,9 +261,18 @@ export default function AttendanceTab({
       setWalkInReceipt(created);
       setFound(created);
       setRefreshTick((t) => t + 1);
+      showEventToast({
+        type: "success",
+        title: "Walk-in registered",
+        message: `${created.fullName} (${created.rollNo})`,
+      });
       e.currentTarget.reset();
     } catch (err) {
-      setWalkInError(err?.message || "Walk-in registration failed");
+      showEventToast({
+        type: "error",
+        title: "Walk-in failed",
+        message: err?.message || "Walk-in registration failed",
+      });
     } finally {
       setWalkInSubmitting(false);
     }
@@ -188,15 +281,10 @@ export default function AttendanceTab({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#111115] p-5 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 className="ev-heading-font text-xl font-semibold tracking-tight text-[#fafafa]">
-            On-the-Day Attendance Desk
-          </h2>
-          <span className="mt-1 block text-xs text-[#94a3b8]">
-            Scan a student QR pass, search the pending list, or register a walk-in.
-          </span>
-        </div>
+      <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[var(--ev-dash-surface)] p-5 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="ev-heading-font text-lg font-semibold tracking-tight text-[var(--ev-dash-ink)]">
+          Attendance
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -205,7 +293,7 @@ export default function AttendanceTab({
             className="ev-btn-primary inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs"
           >
             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Scan Student QR</span>
+            <span>Scan QR</span>
           </button>
 
           <button
@@ -217,7 +305,7 @@ export default function AttendanceTab({
             className="ev-btn-glass inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-xl px-4 text-xs"
           >
             <UserPlus className="h-3.5 w-3.5 text-[#f87171]" aria-hidden="true" />
-            <span>{walkInOpen ? "Close Walk-In" : "Walk-In Register"}</span>
+            <span>{walkInOpen ? "Close Walk-In" : "Walk-In"}</span>
           </button>
 
           <a
@@ -226,29 +314,28 @@ export default function AttendanceTab({
             className="ev-btn-glass inline-flex h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Export Sheet</span>
+            <span>Export</span>
           </a>
         </div>
       </div>
 
-      <FeedbackBanner type="error" message={lookupError} />
-      <FeedbackBanner type="success" message={checkInMessage} />
-
       {/* Found Student Quick Check-In Card */}
       {found ? (
-        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-red-500/35 bg-[#111115] p-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-red-500/35 bg-[var(--ev-dash-surface)] p-6 sm:flex-row sm:items-center">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="ev-heading-font text-2xl font-semibold text-[#fafafa]">
+              <h3 className="ev-heading-font text-2xl font-semibold text-[var(--ev-dash-ink)]">
                 {found.fullName}
               </h3>
               <StatusPill status={found.status} />
             </div>
-            <p className="ev-mono text-sm text-[#cbd5e1]">
-              {found.rollNo} · {found.shortCode} · {found.yearOfStudy}
+            <p className="ev-mono flex flex-wrap gap-x-3 text-xs text-[#cbd5e1]">
+              <span>{found.rollNo}</span>
+              <span>{found.shortCode}</span>
+              <span>{found.yearOfStudy}</span>
             </p>
             <p className="text-sm font-medium text-[#f87171]">
-              Domain: {found.domain}
+              {found.domain}
             </p>
           </div>
 
@@ -257,13 +344,13 @@ export default function AttendanceTab({
               <MarkPresentButton
                 size="lg"
                 busy={checkingIn}
-                label="Mark Present → Being Evaluated"
-                busyLabel="Marking present..."
+                label="Mark Present"
+                busyLabel="Saving"
                 onClick={() => void handleMarkPresent()}
               />
             ) : (
               <span className="rounded-md border border-emerald-500/35 bg-emerald-600/15 px-4 py-2 text-xs font-medium text-emerald-300">
-                Already checked in
+                Checked in
               </span>
             )}
             {isOffice ? (
@@ -282,20 +369,10 @@ export default function AttendanceTab({
 
       {/* Live Walk-In Registration Panel */}
       {walkInOpen ? (
-        <div className="rounded-2xl border border-white/[0.1] bg-[#111115] p-6">
-          <h3 className="ev-heading-font text-lg font-medium text-[#fafafa]">
-            Live Walk-In Registration
+        <div className="rounded-2xl border border-white/[0.1] bg-[var(--ev-dash-surface)] p-6">
+          <h3 className="ev-heading-font text-base font-medium text-[var(--ev-dash-ink)]">
+            Walk-In Registration
           </h3>
-          <p className="mt-1 text-sm text-[#94a3b8]">
-            Register an on-spot student directly into the database and optionally
-            send them straight to the Proctor queue.
-          </p>
-
-          {walkInError ? (
-            <div role="alert" className="mt-4 rounded-xl border border-red-500/40 bg-red-600/15 p-3.5 text-sm text-[#fca5a5]">
-              {walkInError}
-            </div>
-          ) : null}
 
           {walkInReceipt ? (
             <div className="mt-4 flex flex-col items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-600/10 p-5 text-center sm:flex-row sm:text-left">
@@ -305,14 +382,14 @@ export default function AttendanceTab({
                 downloadFilename={`${walkInReceipt.shortCode}.png`}
               />
               <div>
-                <p className="text-sm font-medium text-emerald-300">
-                  Walk-in registered &amp; QR pass emailed!
+                <p className="text-xs font-medium text-emerald-300">
+                  Registered and QR emailed
                 </p>
-                <p className="ev-heading-font mt-1 text-2xl font-semibold text-[#fafafa]">
+                <p className="ev-heading-font mt-1 text-2xl font-semibold text-[var(--ev-dash-ink)]">
                   {walkInReceipt.fullName} ({walkInReceipt.shortCode})
                 </p>
-                <p className="mt-1 text-sm text-[#cbd5e1]">
-                  {walkInReceipt.rollNo} · {walkInReceipt.domain} · Status:{" "}
+                <p className="mt-1 text-xs text-[#cbd5e1]">
+                  {walkInReceipt.rollNo} / {walkInReceipt.domain} /{" "}
                   <strong>{walkInReceipt.status}</strong>
                 </p>
               </div>
@@ -325,19 +402,46 @@ export default function AttendanceTab({
                 <label htmlFor="walkin-full-name" className="mb-1 block text-xs font-medium text-[#cbd5e1]">
                   Full Name *
                 </label>
-                <input id="walkin-full-name" name="fullName" required minLength={2} className="ev-field-input" />
+                <input
+                  id="walkin-full-name"
+                  name="fullName"
+                  type="text"
+                  required
+                  minLength={EVENT_FIELD_LIMITS.fullNameMin}
+                  maxLength={EVENT_FIELD_LIMITS.fullNameMax}
+                  className="ev-field-input"
+                />
               </div>
               <div>
                 <label htmlFor="walkin-roll-no" className="mb-1 block text-xs font-medium text-[#cbd5e1]">
                   Roll Number *
                 </label>
-                <input id="walkin-roll-no" name="rollNo" required minLength={5} className="ev-field-input" />
+                <input
+                  id="walkin-roll-no"
+                  name="rollNo"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{5,11}"
+                  required
+                  minLength={EVENT_FIELD_LIMITS.rollNoMin}
+                  maxLength={EVENT_FIELD_LIMITS.rollNoMax}
+                  placeholder="e.g. 24051808"
+                  className="ev-field-input"
+                />
               </div>
               <div>
                 <label htmlFor="walkin-email" className="mb-1 block text-xs font-medium text-[#cbd5e1]">
-                  Email *
+                  KIIT Email *
                 </label>
-                <input id="walkin-email" name="email" type="email" required className="ev-field-input" />
+                <input
+                  id="walkin-email"
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={EVENT_FIELD_LIMITS.emailMax}
+                  placeholder="rollno@kiit.ac.in"
+                  className="ev-field-input"
+                />
               </div>
               <div>
                 <label htmlFor="walkin-year" className="mb-1 block text-xs font-medium text-[#cbd5e1]">
@@ -455,11 +559,9 @@ export default function AttendanceTab({
           </div>
         </div>
 
-        <FeedbackBanner type="error" message={pendingError} />
-
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0B0B0E]">
+        <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[var(--ev-dash-well)]">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-white/[0.08] bg-[#141418] text-xs text-[#94a3b8]">
+            <thead className="border-b border-white/[0.08] bg-[#141418] text-xs text-[var(--ev-dash-muted)]">
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Roll No.</th>
@@ -474,20 +576,20 @@ export default function AttendanceTab({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-sm text-[#94a3b8]"
+                    className="px-4 py-8 text-center text-sm text-[var(--ev-dash-muted)]"
                   >
-                    Loading pending check-ins…
+                    Loading
                   </td>
                 </tr>
               ) : pendingItems.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-sm text-[#94a3b8]"
+                    className="px-4 py-8 text-center text-sm text-[var(--ev-dash-muted)]"
                   >
                     {debouncedQuery
-                      ? "No pending students match your search."
-                      : "All registered students have been checked in."}
+                      ? "No matching students."
+                      : "No pending check-ins."}
                   </td>
                 </tr>
               ) : (

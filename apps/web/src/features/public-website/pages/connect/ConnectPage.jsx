@@ -2,6 +2,11 @@ import { api } from "../../../../shared/api/client.js";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Mail, Send } from "lucide-react";
+import {
+  containsDisallowedMarkup,
+  INQUIRY_FIELD_LIMITS,
+  sanitizeEventText,
+} from "@kcf/contracts";
 import { useContent, useSite } from "../../content/ContentProvider.jsx";
 import Turnstile from "../../../../shared/components/Turnstile.jsx";
 import { socialLinks } from "../../lib/social-links.js";
@@ -20,6 +25,35 @@ export default function ConnectPage() {
     e.preventDefault();
     const form = e.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
+    const name = sanitizeEventText(String(fields.name || ""));
+    const email = sanitizeEventText(String(fields.email || ""));
+    const organization = sanitizeEventText(String(fields.organization || ""));
+    const audience = sanitizeEventText(String(fields.audience || ""));
+    const message = sanitizeEventText(String(fields.message || ""));
+
+    if (!name || !email || message.length < INQUIRY_FIELD_LIMITS.messageMin) {
+      setStatus(
+        `Please fill in your name, email, and a message of at least ${INQUIRY_FIELD_LIMITS.messageMin} characters.`,
+      );
+      return;
+    }
+    if (
+      name.length > INQUIRY_FIELD_LIMITS.nameMax ||
+      email.length > INQUIRY_FIELD_LIMITS.emailMax ||
+      organization.length > INQUIRY_FIELD_LIMITS.organizationMax ||
+      message.length > INQUIRY_FIELD_LIMITS.messageMax
+    ) {
+      setStatus("One or more fields exceed the maximum allowed length.");
+      return;
+    }
+    if (
+      [name, organization, audience, message].some((v) =>
+        containsDisallowedMarkup(v),
+      )
+    ) {
+      setStatus("Form fields must be plain text without HTML tags or unsafe links.");
+      return;
+    }
     setBusy(true);
     setStatus("");
     try {
@@ -27,11 +61,11 @@ export default function ConnectPage() {
         method: "POST",
         body: JSON.stringify({
           // Only send contract fields; Turnstile injects its own hidden input.
-          name: fields.name,
-          email: fields.email,
-          organization: fields.organization,
-          audience: fields.audience,
-          message: fields.message,
+          name,
+          email,
+          organization,
+          audience,
+          message,
           website: fields.website,
           consent: fields.consent === "on",
           source: "connect",
@@ -167,7 +201,13 @@ export default function ConnectPage() {
                   type={name === "email" ? "email" : "text"}
                   autoComplete={name === "email" ? "email" : name}
                   required={name !== "organization"}
-                  maxLength={240}
+                  maxLength={
+                    name === "email"
+                      ? INQUIRY_FIELD_LIMITS.emailMax
+                      : name === "organization"
+                        ? INQUIRY_FIELD_LIMITS.organizationMax
+                        : INQUIRY_FIELD_LIMITS.nameMax
+                  }
                   className="mt-2 block w-full rounded-xl border border-zinc-800 bg-[#121218]/90 p-3.5 text-sm text-white font-sans outline-none transition-all duration-200 focus:border-red-500/70 focus:ring-2 focus:ring-red-500/15 hover:border-zinc-700"
                 />
               </label>
@@ -200,8 +240,8 @@ export default function ConnectPage() {
             <textarea
               name="message"
               required
-              minLength={10}
-              maxLength={5000}
+              minLength={INQUIRY_FIELD_LIMITS.messageMin}
+              maxLength={INQUIRY_FIELD_LIMITS.messageMax}
               rows={5}
               className="mt-2 block w-full resize-y rounded-xl border border-zinc-800 bg-[#121218]/90 p-3.5 text-sm text-white font-sans outline-none transition-all duration-200 focus:border-red-500/70 focus:ring-2 focus:ring-red-500/15 hover:border-zinc-700"
             />

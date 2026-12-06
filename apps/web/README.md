@@ -146,7 +146,7 @@ The public landing page (`HomePage.jsx`, `data-page="home"`) is structured as a 
 HomePage
 ├── Hero (CatalystEmberCanvas + shared public typography + RadarVisual)
 ├── AboutPath (pinned constellation → circuit story; complete static reduced-motion mode)
-├── WorkingTable (seven interactive desk artifacts + domain detail panel)
+├── WorkingTable (five interactive desk artifacts + domain detail panel)
 └── CallToAction (Conviction Closing Card + TitleUnderline)
 ```
 
@@ -162,9 +162,9 @@ HomePage
 - The original AboutSection, AboutCharterWindow and AboutMachineWindow are retained unmounted for rollback. See the folder README for wiring, tuning and the development-only `?apdebug=1` HUD.
 
 ### 3. Strategic Domains Working Table (`home/working-table/`)
-- `WorkingTable.jsx` owns selection, seven native object buttons, the readable domain index, and the detail panel. The Explore link opens `/connect`; the previous join callback is empty.
-- `WorkArtifact.jsx` renders illustrative desk artifacts (chart, checklist, press clipping, hypothesis tree, browser/code wireframe, swatch folio, and event bracket) with HTML/CSS/SVG. These are work studies, not live business metrics.
-- `domains.js` defines the seven KCF domains (`Marketing`, `Operations`, `Public & Corporate Relation`, `Project & R&D`, `Tech`, `Creative`, `Event Management`). `working-table.css` scopes the desk layout, paper treatment, responsive inspector, and finite selection animations.
+- `WorkingTable.jsx` owns selection, five native object buttons, the readable domain index, and the detail panel. The Explore link opens `/connect`; the previous join callback is empty.
+- `WorkArtifact.jsx` renders illustrative desk artifacts (growth/ops chart, press clipping, hypothesis tree, tech/creative wireframe + swatch studio, and event bracket) with HTML/CSS/SVG. These are work studies, not live business metrics.
+- `domains.js` defines the five KCF domains (`Marketing & Ops`, `Public & Corporate Relation`, `Project & R&D`, `Tech & Creative`, `Event Management`). `working-table.css` scopes the desk layout, paper treatment, responsive inspector, and finite selection animations.
 - Motion starts when the desk enters view and respects reduced motion. No external assets, provider calls, or animation dependencies are required.
 - The previous `StrategicDomainsAccordion.jsx` remains available but is not mounted. Change the single import and component in `HomePage.jsx` to switch designs; see the isolated folder's README.
 

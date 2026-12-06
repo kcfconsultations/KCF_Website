@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Trash2,
 } from "lucide-react";
+import { containsDisallowedMarkup } from "@kcf/contracts";
 import { createRequestId } from "../lib/request-id.js";
 import {
   deleteEventRegistration,
@@ -21,8 +22,8 @@ import EventSelect from "../components/EventSelect.jsx";
 import {
   DashboardRefreshButton,
   DashboardSearchInput,
-  FeedbackBanner,
 } from "./DashboardControls.jsx";
+import { showEventToast } from "./event-toast.js";
 import {
   DOMAIN_FILTER_OPTIONS,
   filterRegistrationsByQuery,
@@ -89,7 +90,6 @@ export default function ProctorTerminalTab({
   const [criteria, setCriteria] = useState(() => createDefaultCriteria());
   const [overallComment, setOverallComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState({ type: "", text: "" });
 
   // Local criteria templates
   const [templates, setTemplates] = useState(() => loadSavedTemplates());
@@ -115,7 +115,11 @@ export default function ProctorTerminalTab({
       })
       .catch((err) => {
         if (!active || seq !== reqSeqRef.current) return;
-        setFeedback({ type: "error", text: err?.message || "Failed to load queue" });
+        showEventToast({
+          type: "error",
+          title: "Load failed",
+          message: err?.message || "Failed to load queue",
+        });
         setLoading(false);
       });
     return () => {
@@ -147,23 +151,29 @@ export default function ProctorTerminalTab({
   }
 
   async function selectStudent(id) {
-    setFeedback({ type: "", text: "" });
     try {
       const detail = await fetchRegistrationDetail(id);
       applySelectedStudentDetail(detail);
     } catch (err) {
-      setFeedback({ type: "error", text: err?.message || "Could not load student" });
+      showEventToast({
+        type: "error",
+        title: "Load failed",
+        message: err?.message || "Could not load student",
+      });
     }
   }
 
   async function handleQrDetected(code) {
     setScannerOpen(false);
-    setFeedback({ type: "", text: "" });
     try {
       const res = await lookupRegistrationByCode(code);
       applySelectedStudentDetail(res);
     } catch (err) {
-      setFeedback({ type: "error", text: err?.message || "Student not found" });
+      showEventToast({
+        type: "error",
+        title: "Lookup failed",
+        message: err?.message || "Student not found",
+      });
     }
   }
 
@@ -223,7 +233,11 @@ export default function ProctorTerminalTab({
     setTemplates(next);
     persistTemplates(next);
     setTemplateName("");
-    setFeedback({ type: "success", text: `Saved template "${clean}".` });
+    showEventToast({
+      type: "success",
+      title: "Template saved",
+      message: clean,
+    });
   }
 
   function handleApplyTemplate(tpl) {
@@ -255,6 +269,45 @@ export default function ProctorTerminalTab({
   function handleSubmitEvaluation(e) {
     e.preventDefault();
     if (!selectedDetail?.registration || submitting || !canSubmit) return;
+    if (containsDisallowedMarkup(proctorName)) {
+      showEventToast({
+        type: "error",
+        title: "Invalid proctor name",
+        message: "Proctor name must be plain text.",
+      });
+      return;
+    }
+    if (overallComment && containsDisallowedMarkup(overallComment)) {
+      showEventToast({
+        type: "error",
+        title: "Invalid comment",
+        message: "Overall comment must be plain text without HTML.",
+      });
+      return;
+    }
+    for (const c of namedCriteria) {
+      const marks = Number(c.marks) || 0;
+      const maxMarks = Number(c.maxMarks) || 0;
+      if (maxMarks < 1 || maxMarks > 100 || marks < 0 || marks > maxMarks) {
+        showEventToast({
+          type: "error",
+          title: "Invalid marks",
+          message: `"${c.name.trim()}" marks must be between 0 and max marks (1–100).`,
+        });
+        return;
+      }
+      if (
+        containsDisallowedMarkup(c.name) ||
+        (c.comment && containsDisallowedMarkup(c.comment))
+      ) {
+        showEventToast({
+          type: "error",
+          title: "Invalid criterion text",
+          message: "Criteria names and comments must be plain text.",
+        });
+        return;
+      }
+    }
     setConfirmSubmitOpen(true);
   }
 
@@ -263,7 +316,6 @@ export default function ProctorTerminalTab({
     const submittedName = selectedDetail.registration.fullName;
     const submittedId = selectedDetail.registration.id;
     setSubmitting(true);
-    setFeedback({ type: "", text: "" });
     try {
       await submitProctorEvaluation(submittedId, {
         proctorName: proctorName.trim(),
@@ -276,9 +328,10 @@ export default function ProctorTerminalTab({
         overallComment,
       });
       setConfirmSubmitOpen(false);
-      setFeedback({
+      showEventToast({
         type: "success",
-        text: `Evaluation submitted for ${submittedName} (${liveTotal}/${liveMax}) and sent to Leads.`,
+        title: "Evaluation saved",
+        message: `${submittedName} (${liveTotal}/${liveMax})`,
       });
       setRefreshTick((t) => t + 1);
       setBoardClosing(true);
@@ -289,9 +342,10 @@ export default function ProctorTerminalTab({
       }, 260);
     } catch (err) {
       setConfirmSubmitOpen(false);
-      setFeedback({
+      showEventToast({
         type: "error",
-        text: err?.message || "Failed to submit evaluation",
+        title: "Save failed",
+        message: err?.message || "Failed to submit evaluation",
       });
     } finally {
       setSubmitting(false);
@@ -303,9 +357,10 @@ export default function ProctorTerminalTab({
     if (selectedDetail?.registration?.id === target.id) {
       setSelectedDetail(null);
     }
-    setFeedback({
+    showEventToast({
       type: "success",
-      text: `Deleted registration for ${target.fullName} (${target.rollNo}).`,
+      title: "Registration deleted",
+      message: `${target.fullName} (${target.rollNo})`,
     });
     setRefreshTick((t) => t + 1);
   }
@@ -468,11 +523,6 @@ export default function ProctorTerminalTab({
 
         {/* Right Panel: Student Details + Evaluation Rubric */}
         <div className="space-y-5 lg:col-span-8">
-          <FeedbackBanner
-            type={feedback.type || "error"}
-            message={feedback.text}
-          />
-
           {!reg ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.09] bg-[var(--ev-dash-surface)] px-8 py-16 text-center">
               <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#17171C] text-[#94a3b8]">
@@ -482,7 +532,7 @@ export default function ProctorTerminalTab({
                 No student selected
               </span>
               <span className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--ev-dash-muted)]">
-                Select a student from the Being Evaluated queue or scan their QR pass to open the evaluation rubric.
+                Select a student from the queue or scan a QR pass.
               </span>
             </div>
           ) : (

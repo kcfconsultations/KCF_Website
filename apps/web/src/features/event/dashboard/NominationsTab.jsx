@@ -17,8 +17,8 @@ import {
   DashboardRefreshButton,
   DashboardSearchInput,
   DeleteIconButton,
-  FeedbackBanner,
 } from "./DashboardControls.jsx";
+import { showEventToast } from "./event-toast.js";
 import {
   DOMAIN_FILTER_OPTIONS,
   filterRegistrationsByQuery,
@@ -179,7 +179,6 @@ export default function NominationsTab({
   const [refreshTick, setRefreshTick] = useState(0);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState({ type: "", text: "" });
   const [busyId, setBusyId] = useState("");
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -207,9 +206,10 @@ export default function NominationsTab({
       })
       .catch((err) => {
         if (!active || seq !== reqSeqRef.current) return;
-        setFeedback({
+        showEventToast({
           type: "error",
-          text: err?.message || "Failed to load leads nomination list",
+          title: "Load failed",
+          message: err?.message || "Failed to load nominations",
         });
         setLoading(false);
       });
@@ -220,12 +220,20 @@ export default function NominationsTab({
 
   async function handleMove(row, nominate) {
     setBusyId(row.id);
-    setFeedback({ type: "", text: "" });
     try {
       await toggleNomination(row.id, nominate);
+      showEventToast({
+        type: "success",
+        title: nominate ? "Nominated" : "Removed from nominated",
+        message: row.fullName,
+      });
       setRefreshTick((t) => t + 1);
     } catch (err) {
-      setFeedback({ type: "error", text: err?.message || "Update failed" });
+      showEventToast({
+        type: "error",
+        title: "Update failed",
+        message: err?.message || "Could not update nomination",
+      });
     } finally {
       setBusyId("");
     }
@@ -236,9 +244,10 @@ export default function NominationsTab({
       const detail = await fetchRegistrationDetail(id);
       setSelectedDetail(detail);
     } catch (err) {
-      setFeedback({
+      showEventToast({
         type: "error",
-        text: err?.message || "Could not load student details",
+        title: "Load failed",
+        message: err?.message || "Could not load student details",
       });
     }
   }
@@ -246,20 +255,24 @@ export default function NominationsTab({
   async function handleSendMassInvite(e) {
     e.preventDefault();
     setSendingInvites(true);
-    setFeedback({ type: "", text: "" });
     try {
       const res = await sendMassNominationInvites({
         subject: inviteSubject,
         message: inviteMessage,
       });
-      setFeedback({
+      showEventToast({
         type: "success",
-        text: `Queued selection emails for ${res.queuedCount} nominated student(s).`,
+        title: "Invites queued",
+        message: `${res.queuedCount} nominated student(s)`,
       });
       setInviteOpen(false);
       setRefreshTick((t) => t + 1);
     } catch (err) {
-      setFeedback({ type: "error", text: err?.message || "Mass invite failed" });
+      showEventToast({
+        type: "error",
+        title: "Invite failed",
+        message: err?.message || "Mass invite failed",
+      });
     } finally {
       setSendingInvites(false);
     }
@@ -270,9 +283,10 @@ export default function NominationsTab({
     if (selectedDetail?.registration?.id === reg.id) {
       setSelectedDetail(null);
     }
-    setFeedback({
+    showEventToast({
       type: "success",
-      text: `Deleted registration for ${reg.fullName} (${reg.rollNo}).`,
+      title: "Registration deleted",
+      message: `${reg.fullName} (${reg.rollNo})`,
     });
     setRefreshTick((t) => t + 1);
   }
@@ -296,17 +310,21 @@ export default function NominationsTab({
       {/* Leads Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[var(--ev-dash-surface)] p-5">
         <div>
-          <h2 className="ev-heading-font text-xl font-medium text-[var(--ev-dash-ink)]">
-            Leads Nomination &amp; Mass Invite
+          <h2 className="ev-heading-font text-lg font-semibold text-[var(--ev-dash-ink)]">
+            Nominations
           </h2>
-          <span className="mt-1 block text-xs text-[var(--ev-dash-muted)]">
-            Nominated:{" "}
-            <strong className="text-[var(--ev-dash-ink)]">
-              {totalNominatedCount}
-            </strong>{" "}
-            · Ready to invite:{" "}
-            <strong className="text-[#f87171]">{readyToInviteCount}</strong>
-          </span>
+          <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-[var(--ev-dash-muted)]">
+            <span>
+              Nominated:{" "}
+              <strong className="text-[var(--ev-dash-ink)]">
+                {totalNominatedCount}
+              </strong>
+            </span>
+            <span>
+              Ready to invite:{" "}
+              <strong className="text-[#f87171]">{readyToInviteCount}</strong>
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -316,7 +334,7 @@ export default function NominationsTab({
             className="ev-btn-glass inline-flex h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Export Nominated Sheet</span>
+            <span>Export</span>
           </a>
 
           {isOffice ? (
@@ -351,8 +369,6 @@ export default function NominationsTab({
           )}
         </div>
       </div>
-
-      <FeedbackBanner type={feedback.type || "error"} message={feedback.text} />
 
       {isOffice && inviteOpen ? (
         <MassInvitePanel
