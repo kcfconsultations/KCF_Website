@@ -431,6 +431,95 @@ test("MemberTopbar hides CMS admin button from members and exposes it when signe
   assert.equal(ownerMarkup.includes("CMS admin"), true);
 });
 
+test("MemberTopbar renders Event dashboard link with switch styling only when enabled with HTTPS dashboardUrl", async () => {
+  const { resolveEventDashboardUrl } = await vite.ssrLoadModule(
+    "/src/features/member-website/hooks/useEventDashboardLink.js",
+  );
+  assert.equal(
+    resolveEventDashboardUrl([
+      {
+        type: "site-settings",
+        enabled: true,
+        payload: {
+          eventCta: {
+            enabled: true,
+            url: "https://recruitment.kcfkiit.in",
+            dashboardUrl: "https://recruitment.kcfkiit.in/dashboard",
+          },
+        },
+      },
+    ]),
+    "https://recruitment.kcfkiit.in/dashboard",
+  );
+  assert.equal(
+    resolveEventDashboardUrl([
+      {
+        type: "site-settings",
+        enabled: true,
+        payload: {
+          eventCta: {
+            enabled: false,
+            url: "https://recruitment.kcfkiit.in",
+            dashboardUrl: "https://recruitment.kcfkiit.in/dashboard",
+          },
+        },
+      },
+    ]),
+    null,
+  );
+  assert.equal(
+    resolveEventDashboardUrl([
+      {
+        type: "site-settings",
+        enabled: true,
+        payload: {
+          eventCta: {
+            enabled: true,
+            url: "https://recruitment.kcfkiit.in",
+            dashboardUrl: "",
+          },
+        },
+      },
+    ]),
+    null,
+  );
+
+  const visibleMarkup = await render(
+    "features/member-website/layout/MemberTopbar",
+    {
+      user: { id: "u1", name: "Owner", email: "o@kiit.ac.in", role: "owner" },
+      switchLink: {
+        to: "/tasks/overview",
+        label: "Task workspace",
+        className: "admin-nav-link-tasks",
+      },
+      eventDashboardLink: {
+        href: "https://recruitment.kcfkiit.in/dashboard",
+        label: "Event dashboard",
+        className: "member-nav-link-event-dashboard",
+      },
+    },
+  );
+  assert.equal(visibleMarkup.includes("Event dashboard"), true);
+  assert.equal(
+    visibleMarkup.includes('href="https://recruitment.kcfkiit.in/dashboard"'),
+    true,
+  );
+  assert.equal(
+    visibleMarkup.includes("member-nav-link-switch member-nav-link-event-dashboard"),
+    true,
+  );
+
+  const hiddenMarkup = await render(
+    "features/member-website/layout/MemberTopbar",
+    {
+      user: { id: "u1", name: "Owner", email: "o@kiit.ac.in", role: "owner" },
+      eventDashboardLink: null,
+    },
+  );
+  assert.equal(hiddenMarkup.includes("Event dashboard"), false);
+});
+
 test("MemberAccessDeniedCard renders member denial message and recovery actions", async () => {
   const { MemberAccessDeniedCard } = await vite.ssrLoadModule(
     "/src/features/member-website/layout/MemberAuthGate.jsx",

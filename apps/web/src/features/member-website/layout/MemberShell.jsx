@@ -1,4 +1,6 @@
 import React from "react";
+import { CalendarRange } from "lucide-react";
+import useEventDashboardLink from "../hooks/useEventDashboardLink.js";
 import useWorkspaceTheme from "../hooks/useWorkspaceTheme.js";
 import MemberSidebar from "./MemberSidebar.jsx";
 import MemberTopbar from "./MemberTopbar.jsx";
@@ -17,6 +19,18 @@ export default function MemberShell({
   children,
 }) {
   const { theme, toggleTheme } = useWorkspaceTheme();
+  const eventDashboardUrl = useEventDashboardLink();
+  const eventDashboardLink =
+    topbarProps?.eventDashboardLink !== undefined
+      ? topbarProps.eventDashboardLink
+      : eventDashboardUrl
+        ? {
+            href: eventDashboardUrl,
+            label: "Event dashboard",
+            icon: CalendarRange,
+            className: "member-nav-link-event-dashboard",
+          }
+        : null;
 
   return (
     <div
@@ -36,6 +50,7 @@ export default function MemberShell({
         <ConfirmDialog />
         <MemberTopbar
           {...topbarProps}
+          eventDashboardLink={eventDashboardLink}
           user={user}
           theme={theme}
           onToggleTheme={toggleTheme}

@@ -5,6 +5,7 @@ export default function EventSettingsForm({
     enabled: false,
     label: "Join The Event",
     url: "",
+    dashboardUrl: "",
   },
   onChange,
   locked = false,
@@ -24,8 +25,8 @@ export default function EventSettingsForm({
             </span>
             <span className="text-[11px] text-[var(--member-muted)]">
               {value.enabled
-                ? "Active on public pages"
-                : "Hidden from public pages"}
+                ? "Active on public pages & workspaces"
+                : "Hidden from public pages & workspaces"}
             </span>
           </div>
 
@@ -82,6 +83,32 @@ export default function EventSettingsForm({
               value={value.url || ""}
               disabled={locked}
               onChange={(e) => updateField("url", e.target.value)}
+              className="w-full text-xs font-mono bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg px-3 py-2 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none placeholder-[var(--member-subtle)]"
+            />
+          </label>
+
+          <label className="space-y-1 block md:col-span-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--member-ink)]">
+                Event dashboard URL
+              </span>
+              {value.dashboardUrl && (
+                <a
+                  href={value.dashboardUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-[var(--member-accent)] hover:underline flex items-center gap-1 font-mono"
+                >
+                  Test link ↗
+                </a>
+              )}
+            </div>
+            <input
+              type="url"
+              placeholder="https://..."
+              value={value.dashboardUrl || ""}
+              disabled={locked}
+              onChange={(e) => updateField("dashboardUrl", e.target.value)}
               className="w-full text-xs font-mono bg-[var(--member-surface-elevated)] border border-[var(--member-line)] rounded-lg px-3 py-2 text-[var(--member-ink)] focus:border-[var(--member-accent)] focus:outline-none placeholder-[var(--member-subtle)]"
             />
           </label>

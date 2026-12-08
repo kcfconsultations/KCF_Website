@@ -219,6 +219,14 @@ export default function useSettingsEditors({
         delete: "Setting Deleted",
       };
 
+      if (
+        entry.type === "site-settings" &&
+        ["publish", "unpublish", "rollback"].includes(operation) &&
+        typeof window !== "undefined"
+      ) {
+        window.dispatchEvent(new Event("kcf:site-settings-updated"));
+      }
+
       showToast({
         type: ["delete", "archive"].includes(operation) ? "info" : "success",
         title: toastTitles[operation] || "Success",

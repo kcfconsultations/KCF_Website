@@ -25,6 +25,7 @@ const eventCta = z
     enabled: z.boolean(),
     label: short,
     url: z.union([httpsUrl, z.literal("")]),
+    dashboardUrl: z.union([httpsUrl, z.literal("")]).default(""),
   })
   .refine(
     (v) => !v.enabled || !!v.url,

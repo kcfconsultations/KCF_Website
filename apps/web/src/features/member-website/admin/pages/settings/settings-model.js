@@ -24,6 +24,7 @@ export function sectionFields(payload = {}, sectionKey) {
         enabled: false,
         label: "Join The Event",
         url: "",
+        dashboardUrl: "",
       }
     );
   if (sectionKey === "social")

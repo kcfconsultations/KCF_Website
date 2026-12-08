@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import { useMediaAlt } from '../../content/ContentProvider.jsx';
 
 function GitHubIcon({ className = 'w-4 h-4' }) {
@@ -59,37 +59,76 @@ function getSocialLinks(member) {
 
 export default function MemberCard({ member }) {
   const alt = useMediaAlt(member.photo);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const detailsId = useId();
 
   const socialLinks = getSocialLinks(member);
   const hasAnyLink = Boolean(
     socialLinks.linkedin || socialLinks.github || socialLinks.instagram,
   );
 
+  const handleKeyDown = (event) => {
+    if (event.key === 'Escape' && isRevealed) {
+      setIsRevealed(false);
+    }
+  };
+
   return (
     <article
       data-component="member-card"
-      className="relative group overflow-hidden rounded-xl aspect-[3/4] bg-[#0d0d13] border border-zinc-800/80 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75)] transition-all duration-300 hover:border-red-500/55 hover:shadow-[0_16px_40px_-8px_rgba(220,38,38,0.22)]"
+      data-revealed={isRevealed ? 'true' : 'false'}
+      className={`relative group overflow-hidden rounded-xl aspect-[3/4] bg-[#0d0d13] border shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75)] transition-all duration-300 hover:border-red-500/55 hover:shadow-[0_16px_40px_-8px_rgba(220,38,38,0.22)] ${
+        isRevealed
+          ? 'border-red-500/55 shadow-[0_16px_40px_-8px_rgba(220,38,38,0.22)]'
+          : 'border-zinc-800/80'
+      }`}
     >
+      <button
+        type="button"
+        aria-expanded={isRevealed}
+        aria-controls={detailsId}
+        aria-label={
+          isRevealed
+            ? `Hide details for ${member.name}`
+            : `Show details for ${member.name}`
+        }
+        onClick={() => setIsRevealed((prev) => !prev)}
+        onKeyDown={handleKeyDown}
+        className="absolute inset-0 z-10 w-full h-full cursor-pointer bg-transparent rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+      />
+
       {/* Full-Bleed Portrait or Standard Editorial Placeholder */}
       {member.photo ? (
         <img
           src={member.photo}
           alt={alt || member.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+            isRevealed ? 'scale-105' : ''
+          }`}
           loading="lazy"
         />
       ) : (
         <div
           data-part="member-avatar-placeholder"
-          className="w-full h-full bg-gradient-to-b from-[#151621] via-[#0e0f17] to-[#08080c] flex flex-col items-center justify-center pb-14 transition-transform duration-500 group-hover:scale-105 relative"
+          className={`w-full h-full bg-gradient-to-b from-[#151621] via-[#0e0f17] to-[#08080c] flex flex-col items-center justify-center pb-14 transition-transform duration-500 group-hover:scale-105 relative ${
+            isRevealed ? 'scale-105' : ''
+          }`}
           aria-hidden="true"
         >
           {/* Ambient Studio Rim Glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(239,68,68,0.12),transparent_62%)] opacity-80 group-hover:opacity-100 transition-opacity duration-500" />
+          <div
+            className={`absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(239,68,68,0.12),transparent_62%)] group-hover:opacity-100 transition-opacity duration-500 ${
+              isRevealed ? 'opacity-100' : 'opacity-80'
+            }`}
+          />
           <div className="absolute inset-0 bg-grid-pattern opacity-20" />
 
           {/* Editorial Monogram Crest */}
-          <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#1d1e2b] to-[#0c0d14] border border-zinc-700/60 group-hover:border-red-500/50 flex flex-col items-center justify-center shadow-2xl transition-colors duration-300">
+          <div
+            className={`relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#1d1e2b] to-[#0c0d14] border group-hover:border-red-500/50 flex flex-col items-center justify-center shadow-2xl transition-colors duration-300 ${
+              isRevealed ? 'border-red-500/50' : 'border-zinc-700/60'
+            }`}
+          >
             <span className="font-heading text-2xl sm:text-3xl font-semibold tracking-wider text-zinc-100">
               {getInitials(member.name)}
             </span>
@@ -100,23 +139,28 @@ export default function MemberCard({ member }) {
         </div>
       )}
 
-      {/* Gradient Overlay with Default Name & Hover Reveal */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/50 to-transparent flex flex-col justify-end p-5">
+      {/* Gradient Overlay with Default Name & Hover/Click Reveal */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/50 to-transparent flex flex-col justify-end p-5">
         <h3 className="font-heading text-lg sm:text-xl font-bold text-white tracking-tight leading-snug">
           {member.name}
         </h3>
 
-        {/* Hover Reveal: Role and Dynamic Social Action Symbols */}
-        <div className="max-h-0 opacity-0 group-hover:max-h-20 group-hover:opacity-100 group-hover:mt-2 group-focus-within:max-h-20 group-focus-within:opacity-100 group-focus-within:mt-2 transition-all duration-300 ease-in-out overflow-hidden flex items-center justify-between gap-2">
+        {/* Reveal: Role and Dynamic Social Action Symbols */}
+        <div
+          id={detailsId}
+          className={`group-hover:max-h-20 group-hover:opacity-100 group-hover:mt-2 focus-within:max-h-20 focus-within:opacity-100 focus-within:mt-2 transition-all duration-300 ease-in-out overflow-hidden flex items-center justify-between gap-2 ${
+            isRevealed ? 'max-h-20 opacity-100 mt-2' : 'max-h-0 opacity-0'
+          }`}
+        >
           <div className="min-w-0">
-            <span className={`block text-xs sm:text-sm public-label font-semibold truncate text-public-secondary`}>
+            <span className="block text-xs sm:text-sm public-label font-semibold truncate text-public-secondary">
               {member.role}
             </span>
           </div>
 
           {/* Dynamic Social Symbols (Only rendered if URL exists, handles all cases dynamically) */}
           {hasAnyLink && (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="relative z-20 pointer-events-auto flex items-center gap-1.5 shrink-0">
               {socialLinks.linkedin && (
                 <a
                   href={socialLinks.linkedin}

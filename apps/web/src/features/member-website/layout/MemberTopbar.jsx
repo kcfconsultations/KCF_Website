@@ -7,6 +7,7 @@ export default function MemberTopbar({
   breadcrumbRoot = "KCF workspace",
   breadcrumbCurrent = "Workspace",
   switchLink = null,
+  eventDashboardLink = null,
   user,
   busy,
   onSignOut,
@@ -14,6 +15,7 @@ export default function MemberTopbar({
   onToggleTheme,
 }) {
   const SwitchIcon = switchLink?.icon;
+  const EventDashboardIcon = eventDashboardLink?.icon;
 
   return (
     <header className="member-topbar">
@@ -36,6 +38,20 @@ export default function MemberTopbar({
             {SwitchIcon && <SwitchIcon size={14} aria-hidden="true" />}
             {switchLink.label}
           </Link>
+        )}
+
+        {eventDashboardLink && (
+          <a
+            href={eventDashboardLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`member-nav-link-switch ${eventDashboardLink.className || ""}`.trim()}
+          >
+            {EventDashboardIcon && (
+              <EventDashboardIcon size={14} aria-hidden="true" />
+            )}
+            {eventDashboardLink.label}
+          </a>
         )}
 
         <Link to="/" className="member-nav-link-public">
