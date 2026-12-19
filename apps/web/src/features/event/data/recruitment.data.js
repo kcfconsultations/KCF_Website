@@ -6,6 +6,9 @@
 export const RECRUITMENT_BRAND = {
   title: "KCF",
   subtitle: "Katalyst Consulting Forum",
+  registrationFormUrl:
+    import.meta.env.VITE_RECRUITMENT_FORM_URL ||
+    "https://docs.google.com/forms/d/e/1FAIpQLSfQFJXhOLcwUgHFEX4qUtJZeeKxHgnxMF94MRB_RcNtzZGhTw/viewform",
   whatsappGroupUrl:
     import.meta.env.VITE_RECRUITMENT_WHATSAPP_URL ||
     "https://chat.whatsapp.com/DA1mAGNOzwnDoOBTAsL4Ak?s=cl&p=a&iam=2",

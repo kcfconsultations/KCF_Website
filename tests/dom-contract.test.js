@@ -350,6 +350,13 @@ test("isolated event microsite renders recruitment and dashboard routes without 
   assert.match(eventMarkup, /Event Management/);
   assert.match(eventMarkup, /data-component="event-faq"/);
   assert.equal((eventMarkup.match(/data-faq-id="/g) || []).length, 10);
+  assert.match(eventMarkup, /data-component="event-join-dialog"/);
+  assert.match(
+    eventMarkup,
+    /https:\/\/docs\.google\.com\/forms\/d\/e\/1FAIpQLSfQFJXhOLcwUgHFEX4qUtJZeeKxHgnxMF94MRB_RcNtzZGhTw\/viewform/,
+  );
+  assert.match(eventMarkup, /data-part="join-whatsapp-link"/);
+  assert.doesNotMatch(eventMarkup, /data-component="event-application-dialog"/);
   assert.match(eventMarkup, /data-component="site-footer"/);
   assert.doesNotMatch(
     eventMarkup,

@@ -8,7 +8,7 @@ import TitleUnderline from "../../public-website/components/TitleUnderline.jsx";
 export default function CrewRolesSection({
   selectedRoleId,
   onSelectRole,
-  onApplyForRole,
+  onOpenJoin,
 }) {
   const activeRole =
     CREW_ROLES.find((role) => role.id === selectedRoleId) || CREW_ROLES[0];
@@ -164,7 +164,7 @@ export default function CrewRolesSection({
               <div className="mt-8 flex items-center border-t border-white/[0.07] pt-6">
                 <button
                   type="button"
-                  onClick={() => onApplyForRole(activeRole.id)}
+                  onClick={onOpenJoin}
                   data-part="apply-for-role-cta"
                   className="ev-btn-primary inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-md px-8 py-3.5 text-base font-semibold sm:w-auto"
                 >

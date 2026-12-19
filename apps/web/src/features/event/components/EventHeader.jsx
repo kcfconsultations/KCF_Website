@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Menu, QrCode } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 import { RECRUITMENT_BRAND } from "../data/recruitment.data.js";
 import { isEventHost, MAIN_SITE_ORIGIN } from "../event.manifest.js";
 
@@ -87,10 +87,9 @@ function useActiveSection(menuRef) {
 }
 
 export default function EventHeader({
-  onOpenApply,
+  onOpenJoin,
   headerRef,
   portalActive = false,
-  hasRegistered = false,
 }) {
   const menuRef = useRef(null);
   const isWide = useIsWide();
@@ -211,21 +210,12 @@ export default function EventHeader({
         <div className="ml-auto flex items-center justify-self-end md:ml-0">
           <button
             type="button"
-            onClick={() => onOpenApply()}
+            onClick={onOpenJoin}
             data-part="header-apply-cta"
             className="ev-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-2 text-sm"
           >
-            {hasRegistered ? (
-              <>
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-                <span>Your QR</span>
-              </>
-            ) : (
-              <>
-                <span>Join the crew</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
-            )}
+            <span>Join the crew</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

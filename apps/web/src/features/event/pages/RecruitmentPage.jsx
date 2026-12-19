@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ArrowRight, QrCode } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   CREW_ROLES,
   RECRUITMENT_HERO,
 } from "../data/recruitment.data.js";
-import { fetchApplicantEventState } from "../services/recruitment-client.js";
 import EventHeader from "../components/EventHeader.jsx";
 import InfiltrationPortal from "../components/InfiltrationPortal.jsx";
 import HeistMaskDossier from "../components/HeistMaskDossier.jsx";
@@ -14,38 +13,14 @@ import CrewRolesSection from "../components/CrewRolesSection.jsx";
 import MasterplanSection from "../components/MasterplanSection.jsx";
 import JoinKcfSection from "../components/JoinKcfSection.jsx";
 import RecruitmentFaqSection from "../components/RecruitmentFaqSection.jsx";
-import ApplicationDialog from "../components/ApplicationDialog.jsx";
+import JoinCrewDialog from "../components/JoinCrewDialog.jsx";
 import Footer from "../../public-website/layout/Footer.jsx";
-
-function readInitialOAuthParams() {
-  if (typeof window === "undefined") {
-    return { shouldOpen: false, roleId: "", authError: "" };
-  }
-  const params = new URLSearchParams(window.location.search);
-  const shouldOpen = params.get("apply") === "1" || Boolean(params.get("authError"));
-  const roleParam = params.get("role");
-  const roleId =
-    roleParam && CREW_ROLES.some((r) => r.id === roleParam)
-      ? roleParam
-      : "";
-  return {
-    shouldOpen,
-    roleId,
-    authError: params.get("authError") || "",
-  };
-}
 
 export default function RecruitmentPage() {
   const { hash, key: locationKey } = useLocation();
-  const [initialOAuth] = useState(readInitialOAuthParams);
-  const [selectedRoleId, setSelectedRoleId] = useState(
-    initialOAuth.roleId || CREW_ROLES[0].id,
-  );
-  const [dialogRoleId, setDialogRoleId] = useState(initialOAuth.roleId);
-  const [dialogOpen, setDialogOpen] = useState(initialOAuth.shouldOpen);
-  const [authErrorCode, setAuthErrorCode] = useState(initialOAuth.authError);
-  const [hasRegistered, setHasRegistered] = useState(false);
-  const [portalDismissed, setPortalDismissed] = useState(initialOAuth.shouldOpen);
+  const [selectedRoleId, setSelectedRoleId] = useState(CREW_ROLES[0].id);
+  const [joinDialogOpen, setJoinDialogOpen] = useState(false);
+  const [portalDismissed, setPortalDismissed] = useState(false);
   const headerRef = useRef(null);
   const resetScrollOnMount = locationKey !== "default" && !hash;
   const [portalActive, setPortalActive] = useState(() => {
@@ -53,29 +28,6 @@ export default function RecruitmentPage() {
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   const effectivePortalActive = portalActive && !portalDismissed;
-
-  // Silently check if the visitor already has an active KIIT registration
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    let active = true;
-    fetchApplicantEventState()
-      .then((state) => {
-        if (active) setHasRegistered(Boolean(state?.registration));
-      })
-      .catch(() => {
-        // Ignore unauthenticated / offline checks on initial page load
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Clean OAuth return query params from URL without triggering extra renders
-  useEffect(() => {
-    if (typeof window === "undefined" || !initialOAuth.shouldOpen) return;
-    const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
-    window.history.replaceState(null, "", cleanUrl);
-  }, [initialOAuth.shouldOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -86,15 +38,9 @@ export default function RecruitmentPage() {
     return () => mq.removeEventListener("change", syncPreference);
   }, []);
 
-  function handleOpenApply(roleId) {
-    if (roleId) {
-      setSelectedRoleId(roleId);
-      setDialogRoleId(roleId);
-    } else {
-      setDialogRoleId("");
-    }
-    setDialogOpen(true);
-  }
+  const handleOpenJoin = useCallback(() => {
+    setJoinDialogOpen(true);
+  }, []);
 
   const handlePortalProgress = useCallback((p) => {
     const header = headerRef.current;
@@ -124,8 +70,7 @@ export default function RecruitmentPage() {
       <EventHeader
         headerRef={headerRef}
         portalActive={effectivePortalActive}
-        hasRegistered={hasRegistered}
-        onOpenApply={() => handleOpenApply()}
+        onOpenJoin={handleOpenJoin}
       />
 
       <main id="event-main">
@@ -185,21 +130,12 @@ export default function RecruitmentPage() {
                   <div className="ev-hero-pop ev-hero-pop-3 mt-7 flex flex-wrap items-center gap-3.5 lg:mt-auto lg:pt-4">
                     <button
                       type="button"
-                      onClick={() => handleOpenApply()}
+                      onClick={handleOpenJoin}
                       data-part="hero-primary-cta"
                       className="ev-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-md px-7 py-3.5 text-[15px]"
                     >
-                      {hasRegistered ? (
-                        <>
-                          <QrCode className="h-4 w-4" aria-hidden="true" />
-                          <span>Your QR</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>{RECRUITMENT_HERO.primaryCta}</span>
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </>
-                      )}
+                      <span>{RECRUITMENT_HERO.primaryCta}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -219,17 +155,14 @@ export default function RecruitmentPage() {
         <CrewRolesSection
           selectedRoleId={selectedRoleId}
           onSelectRole={setSelectedRoleId}
-          onApplyForRole={handleOpenApply}
+          onOpenJoin={handleOpenJoin}
         />
 
         {/* Section 02: The Masterplan */}
         <MasterplanSection />
 
         {/* Section 03: Join the KCF Team */}
-        <JoinKcfSection
-          hasRegistered={hasRegistered}
-          onOpenApply={() => handleOpenApply()}
-        />
+        <JoinKcfSection onOpenJoin={handleOpenJoin} />
 
         {/* Section 04: Minimalist Q&A */}
         <RecruitmentFaqSection />
@@ -237,17 +170,9 @@ export default function RecruitmentPage() {
 
       <Footer />
 
-      <ApplicationDialog
-        open={dialogOpen}
-        roleId={dialogRoleId}
-        onRoleChange={(nextRole) => {
-          setDialogRoleId(nextRole);
-          if (nextRole) setSelectedRoleId(nextRole);
-        }}
-        initialAuthError={authErrorCode}
-        onClearAuthError={() => setAuthErrorCode("")}
-        onRegistrationChange={setHasRegistered}
-        onClose={() => setDialogOpen(false)}
+      <JoinCrewDialog
+        open={joinDialogOpen}
+        onClose={() => setJoinDialogOpen(false)}
       />
     </div>
   );

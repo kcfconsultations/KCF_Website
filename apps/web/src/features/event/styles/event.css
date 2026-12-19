@@ -510,6 +510,10 @@
   width: min(100% - 2rem, 29rem);
 }
 
+.kcf-event-dialog[data-view="join"] {
+  width: min(100% - 2rem, 34rem);
+}
+
 .kcf-event-dialog[open] {
   display: flex;
   flex-direction: column;
